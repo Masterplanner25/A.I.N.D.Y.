@@ -40,3 +40,12 @@ def test_the_nightly_copy_is_encrypted_restic_and_tests_on_sundays():
     assert "scripts/backup_stack.py" in text and "scripts/restore_stack.py" in text
     assert "restic backup" in text and "restic forget" in text and "--prune" in text
     assert "restic check" in text
+
+
+def test_restic_groups_by_tag_not_path_so_retention_prunes():
+    # Each night backs up a new timestamped folder; grouped by path (restic's default) every
+    # snapshot is its own group and `forget` keeps all of them forever.
+    lines = NIGHTLY.read_text(encoding="utf-8").splitlines()
+    for command in ("restic backup", "restic forget", "restic snapshots"):
+        line = next(ln for ln in lines if ln.strip().startswith(command))
+        assert "--group-by host,tags" in line, command
