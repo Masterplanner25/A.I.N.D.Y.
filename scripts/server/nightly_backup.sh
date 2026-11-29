@@ -41,12 +41,15 @@ fi
 
 if [ -n "${RESTIC_REPOSITORY:-}" ]; then
   restic cat config >/dev/null 2>&1 || restic init
-  restic backup --host aindy-server --tag nightly "$BACKUPS/$stamp"
-  restic forget --host aindy-server --keep-daily 14 --keep-weekly 8 --keep-monthly 6 --prune
+  # Every night's folder has a new name, and restic groups snapshots by host AND paths unless told
+  # otherwise: each night was a group of one, so forget kept everything and backup found no parent.
+  # Group by host and tag instead (restic >= 0.14).
+  restic backup --host aindy-server --tag nightly --group-by host,tags "$BACKUPS/$stamp"
+  restic forget --host aindy-server --tag nightly --group-by host,tags --keep-daily 14 --keep-weekly 8 --keep-monthly 6 --prune
   if [ "$(date -u +%u)" = "7" ]; then
     restic check --read-data-subset=5%
   fi
-  restic snapshots --host aindy-server --latest 1
+  restic snapshots --host aindy-server --group-by host,tags --latest 1
 else
   echo "off-server copy: SKIPPED ($OFFSITE_ENV not found). A backup on the same disk is not a backup."
 fi
