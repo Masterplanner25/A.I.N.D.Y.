@@ -84,4 +84,14 @@ stays because it is what makes a local run match a fresh CI checkout.
 Released per `docs/operations/DEPLOYMENT.md` §7: CI publishes the image, then on the server `git pull` and
 `python3 scripts/deploy_stack.py <sha>`. Confirm with
 `docker exec <api> python -c "import AINDY._version as v, importlib.metadata as m; print(v.__version__, m.version('nodus-lang'))"`,
-expecting `2.42.0 6.0.1`. The deploy's result is recorded below once it has run.
+expecting `2.42.0 6.0.1`.
+
+**Live 2026-11-29 15:36:56Z** on the server: image `ab5f716` (main after #645 and #646), deployed by
+`deploy_stack.py` in instance mode after App CI passed on main. Backup first (`20261129T153627Z`, 134 tables).
+Confirm line: `2.42.0 6.0.1`; boot `default-apps`, 16 plugins; heads `rc1driver0001` / `0022`; api `healthy`,
+`restarts=0`; no continuation, fallback or traceback line in the api log; `mcp` healthy and answering the public
+OAuth discovery. Counters at the recreate: 278 server-key OpenAI calls, 332 gate reservations. Rollback:
+`deploy_stack.py 4ae855778d204ac9692eee6fd7215ac9ac6b9d65`.
+
+**Owed:** the first scheduled `.nd` runs on nodus 6 (the daily Infinity recalc; the Resolution Check on Monday
+07:30Z) show no `nodus.fallback`.
