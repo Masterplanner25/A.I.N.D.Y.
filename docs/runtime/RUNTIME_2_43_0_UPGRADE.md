@@ -55,4 +55,11 @@ cliff, and `api`'s pool (20 + 40) kept it far away. **`mcp`'s pool (5 + 5) did n
 Released per `docs/operations/DEPLOYMENT.md` §7: CI publishes the image, then on the server `git pull` and
 `python3 scripts/deploy_stack.py <sha>`. Confirm with
 `docker exec <api> python -c "import AINDY._version as v, importlib.metadata as m; print(v.__version__, m.version('nodus-lang'))"`,
-expecting `2.43.0 6.0.1`. Rollback: `deploy_stack.py` with the 2.42.0 image's sha.
+expecting `2.43.0 6.0.1`.
+
+**Live 2026-11-30 05:04:40Z** on the server: image `9bf1650` (main after #648–#652), deployed by
+`deploy_stack.py` in instance mode after App CI and `publish-image` passed on main. Backup first
+(`20261130T050410Z`, 134 tables). Confirm line: `2.43.0 6.0.1`; boot `default-apps`, 16 plugins; heads
+`rc1driver0001` / `0022`; `api` and `mcp` healthy, `restarts=0`; no traceback, fallback or continuation line in the
+api log. Counters at the recreate (window opened 2026-11-29 15:36:56Z): 53 server-key OpenAI calls, 155 gate
+reservations. Rollback: `deploy_stack.py ab5f716696fe910f0869dbd30156d6739d8ddbf9`.
