@@ -115,6 +115,9 @@ settings.
   `failure` (job, conclusion, URL), `task_id`, `created_at`. The domain is `automation`, which already owns
   scheduled work.
 - **`release_handoff_watch`**, a scheduled job every minute (`register_scheduled_job`) in the api process.
+  - **Could be a Nodus loop** (offered, the owner's call; noted 2026-11-29): since FR-55 closed (runtime 2.41.0), a
+    tick-driven job can be one `.nd` workflow that waits between checks, as the Resolution Check became
+    (`resolution_check_v1.nd`). Not scoped.
   For each handoff not in `done` / `failed` it reads the run, its jobs, its pending deployments and its
   approvals, and moves the stage forward. Four GitHub calls per active handoff per minute, against a
   limit of 5,000 an hour.

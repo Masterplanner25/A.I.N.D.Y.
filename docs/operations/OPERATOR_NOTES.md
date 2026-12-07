@@ -315,6 +315,16 @@ read them before a rebuild.
 **Applies when:** checking a migration or `bootstrap-schema`. **Seen:** 2026-09-23 (FR-43).
 A column widening is invisible to `bootstrap-schema`'s exit code. **Fix:** check the column, not the exit code.
 
+### OPS-044: watcher minutes read zero because the watcher was not running
+**Applies when:** `GET /apps/directing/summary` shows `watcher_minutes` 0.0 on recent days, or `focus_quality` stops
+moving. **Seen:** 2026-12-04..12-06 (found 12-06). **Retire when:** the watcher reports its own absence.
+After the laptop rebooted (12-04 00:30 local), the sign-in task started `aindy-watcher`, which exited at once leaving
+an empty `watcher.log` (the redirect truncates it on every start), so nothing said why and three days went
+uncounted. Started by hand it ran normally. **Fix:** `~/.aindy/start-watcher.ps1` now checks the process 60 s after
+starting it and retries, three attempts in all, recording each in `~/.aindy/watcher-start.log` and keeping a dead
+attempt's logs as `watcher.log.failed-N` (`scripts/CLAUDE.md`). Read that log first; the days lost stay lost, so
+leave them out of any read that compares watcher minutes.
+
 ## The server
 
 ### OPS-043: the nightly backup hangs at the off-server copy
