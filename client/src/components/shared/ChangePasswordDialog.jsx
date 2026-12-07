@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { refusalMessage } from "../../lib/apiError.js";
-
-// Mirrors the runtime's MIN_PASSWORD_LENGTH so the obvious failure is caught before a
-// round trip. The server still enforces it — this is a courtesy, not the guard.
-const MIN_PASSWORD_LENGTH = 8;
+import { newPasswordProblem } from "../../lib/password.js";
 
 export default function ChangePasswordDialog({ onClose }) {
   const { changePassword } = useAuth();
@@ -19,8 +16,9 @@ export default function ChangePasswordDialog({ onClose }) {
     event.preventDefault();
     setError("");
 
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Your new password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const problem = newPasswordProblem(newPassword, { label: "Your new password" });
+    if (problem) {
+      setError(problem);
       return;
     }
     if (newPassword !== confirmPassword) {

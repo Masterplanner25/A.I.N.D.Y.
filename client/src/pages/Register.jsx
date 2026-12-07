@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
+import { newPasswordProblem } from "../lib/password.js";
 
 export default function RegisterPage() {
   const { isAuthenticated, register } = useAuth();
@@ -10,9 +11,6 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
-
-  // Mirrors the runtime's MIN_PASSWORD_LENGTH, which register enforces from 2.0.0.
-  const MIN_PASSWORD_LENGTH = 8;
 
   if (isAuthenticated) {
     return <Navigate to="/dashboard" replace />;
@@ -24,8 +22,9 @@ export default function RegisterPage() {
       setError("Email and password are required.");
       return;
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Your password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const problem = newPasswordProblem(password);
+    if (problem) {
+      setError(problem);
       return;
     }
 

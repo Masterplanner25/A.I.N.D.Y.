@@ -3,9 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { resetPassword } from "../api/auth.js";
 import { useAuth } from "../context/AuthContext";
-
-// Mirrors the runtime's MIN_PASSWORD_LENGTH.
-const MIN_PASSWORD_LENGTH = 8;
+import { newPasswordProblem } from "../lib/password.js";
 
 /**
  * Landing page for the emailed password-reset link (aindy-runtime >= 2.0.0).
@@ -40,8 +38,9 @@ export default function ResetPasswordPage() {
       setError("That link is missing its reset token.");
       return;
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Your new password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const problem = newPasswordProblem(password, { label: "Your new password" });
+    if (problem) {
+      setError(problem);
       return;
     }
     if (password !== confirm) {
