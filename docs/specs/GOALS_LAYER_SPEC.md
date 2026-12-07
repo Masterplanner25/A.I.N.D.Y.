@@ -165,6 +165,7 @@ than only through the loop's recommendation.
 6. **Score effect: DECIDED, none yet.** Goal progress stays information until it has been measured for a while; the
    question comes back in phase D.
    - Not chosen: blending it in now.
+   - **Phase D, 2026-12-06 (owner): still none.** Four weeks of real goals left nothing worth blending (§10).
 
 **Found live, decided 2026-11-09 (owner):**
 - **An objectives goal never completes by itself.** Its percentage is planned work done out of planned work: *Partnership
@@ -195,7 +196,41 @@ than only through the loop's recommendation.
   - `GoalsPanel.jsx`, above Phases on the MasterPlan page: proposals with objective checkboxes, confirm or drop; each goal's measure and progress, or *no measurement yet* / *declared*; mark done (declared only), reopen, drop; add your own;
   - the planner block lists the active goals, one line each, from `masterplan.planning_context` (`goal_lines`), with or without a plan;
   - **added 2026-11-11 (owner):** a priority control on each active goal (low 0.3, normal 0.5, high 0.7, top 0.9; `PATCH /apps/goals/{id}`), and an optional target (number, unit, date) on a goal you add. **A stated goal's target is shown only:** the goal stays `declared` or `objectives`, so it never completes by itself, never steers the loop (decision 4) and is not in the planner line. Set at creation; to change one, drop the goal and add it again | none |
-| **D** | Watch the readers act on real goals for a while (§3); then the score question (decision 6) | none |
+| **D** ✅ **read 2026-12-06** | Watch the readers act on real goals for a while (§3); then the score question (decision 6). Read in §10; decision 6 stays *none* (owner) | none |
 
 Each phase is one PR. A reaches nothing until B writes the first goal, so A ships behind no flag and changes no
 behaviour on its own.
+
+## 10. Phase D read (2026-12-06, the server, the owner's goals since 2026-11-09)
+
+| Goal | Measure | Priority | Progress | Last moved |
+|---|---|---|---|---|
+| Financial Freedom | anchor | top (0.9) | no measurement yet | 11-16 |
+| Sustainable funding models in place | declared | high (0.7) | none (declared) | 11-16 |
+| Successful deployment of enabling platforms | objectives (1 linked) | normal | 0.147 | 11-09 |
+| Formation of strategic partnerships | objectives (1 linked) | normal | 1.0, not marked done | 11-09 |
+
+Progress moves only when a measure does, and no work was attributed to either linked objective. Two goals were dropped
+at confirmation.
+
+What the readers in §3 did:
+- **The loop's next action** read the goals in every decision, about 155 (`loop_adjustments`): 66
+  `continue_highest_priority_task`, 88 `reprioritize_tasks`, 1 `review_plan`. The top goal was Financial Freedom
+  (ranked 0.555) from 11-16 on. **`goal_alignment` was 0.00 in every one**, and the one `review_plan` came from
+  `focus_below_threshold`, not a goal.
+  - `calculate_goal_alignment` is still keyword overlap between the next action's text and the goal's name and
+    description: the measure decision 3 retired for progress. Task titles share no words with these goals, so the
+    goal weighting has done nothing.
+  - The override needs `ranked_priority` ≥ 0.70 (decision 4). `rank_goals` gives an unmeasured goal a gap of 0.5, so a
+    top-priority unmeasured goal ranks 0.9 × 0.45 + 0.5 × 0.30 = 0.555. Only a measured goal at top priority and near 0%
+    progress reaches 0.70.
+- **The planner line, agent ranking and the autonomy gate:** not exercised. No agent run since 11-09.
+- **Completion:** never fired. An objectives goal does not complete by itself (§8, found live).
+
+**Decision 6 stays *none*** (owner, 2026-12-06). Blending now would add one number that has not moved since 11-09 and
+three that are empty or static. What a later read would need:
+1. **The anchor measured.** Financial Freedom is USD and nothing records revenue (freelance revenue is
+   observability-only, 2026-07-16), so the top goal reads *no measurement yet* indefinitely.
+2. **Alignment from the goal's measure, not its words.** Scoring alignment against the linked objectives, as progress
+   now is, would let the loop's goal weighting act. Not scoped.
+
