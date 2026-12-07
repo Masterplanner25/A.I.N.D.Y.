@@ -199,6 +199,9 @@ ignored (DEC-103).
   - the KPI page: one line in the Focus Quality tile, *"Directing agents: 3 h 10 m over 6 sessions in the last 7 days (not in the score)."*, only when there are prompts (`client/src/utils/directing.js`);
   - the shadow is derived, not stored (§4);
   - `tests/unit/test_directing_read.py`, `client/src/test/kpi-directing-line.test.jsx` | none |
-| **D** | Two normal weeks of shadow; then the score question (decision 5) | none |
+| **D** | Two normal weeks of shadow; then the score question (decision 5). **Read 2026-12-06, not yet decided:**
+  - 11-23 → 12-06: 4,444.8 directing minutes over 67 sessions and 499 prompts; 953.1 watcher minutes; the score fell steadily, 33.7 → 26.7, with `focus_quality` 43–46.
+  - **12-04 → 12-06 have no watcher minutes**: the watcher was down (OPERATOR_NOTES OPS-044). Leave those days out, or read after ~5 clean days (from 12-07, so about 12-11).
+  - **12-06 shows one session of 617.6 minutes and 159 prompts.** Check that it is real (T = 20 min joins every prompt less than 20 min apart) before it feeds the decision | none |
 
 Each phase is one PR. A and B change nothing the score reads.
