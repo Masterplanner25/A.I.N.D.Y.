@@ -72,4 +72,13 @@ Released per `docs/operations/DEPLOYMENT.md` §7: CI publishes the image, then o
 `docker exec <api> python -c "import AINDY._version as v, importlib.metadata as m; print(v.__version__, m.version('nodus-lang'))"`,
 expecting `2.44.0 6.4.0`.
 
-**Not yet live.** Rollback from it: `deploy_stack.py 9bf165053c31e7b636ba0380bfebd6486773ea13` (2.43.0).
+**Live 2026-12-07 05:33:20Z** on the server: image `7fdaf4a` (main after #661), deployed by `deploy_stack.py` in
+instance mode after App CI and `publish-image` passed on main. Backup first (`20261207T053249Z`, 134 tables).
+Confirm line: `2.44.0 6.4.0` (bcrypt `5.1.0`); boot `default-apps`, 16 plugins; heads `rc1driver0001` / `0022`; `api`
+and `mcp` healthy, `restarts=0`; no traceback in the api log; `/health` 200; the public MCP answers OAuth discovery
+(200) and refuses an unauthenticated `/mcp` (401). Counters at the recreate (window opened 2026-11-30 05:04:40Z): 676
+server-key OpenAI calls, 1 server-key Perplexity call, 555 gate reservations. Rollback:
+`deploy_stack.py 9bf165053c31e7b636ba0380bfebd6486773ea13`.
+
+**Owed:** the first scheduled `.nd` runs on nodus 6.4.0 (the daily Infinity recalc, 07:00Z; the Resolution Check, Mon
+12-07 07:30Z) show no `nodus.fallback`.
