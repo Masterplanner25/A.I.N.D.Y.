@@ -1,6 +1,6 @@
 ---
 title: "Runtime Feature Requests — handoff to aindy-runtime"
-last_verified: "2026-11-22"
+last_verified: "2026-12-06"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -19,6 +19,9 @@ owner: "app-team"
 > **Numbering is the runtime's.** Its `CLAUDE.md` `APP-FR-*` ledger says *next available*; it also
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
+>
+> **Open as of 2026-12-06:** **FR-71 (P3: `GET /platform/observability/requests` fails every time: its flow returns a
+> raw `datetime`, and the `execution.completed` event cannot store it)**.
 >
 > **Open as of 2026-11-25:** none of ours. **FR-55 is closed** on our report of the ported loop's first real run (`RUNTIME_2_41_0_UPGRADE.md` §2). **FR-6 is closed:** items 2–3 shipped in 2.0.0 and the runtime's 2.40.0 handoff
 > said so. The scoped-traces question (`RUNTIME_2_34_0_UPGRADE.md` §6) is answered by DEC-137 and closed on our live re-read (584 nodes,
@@ -92,6 +95,36 @@ owner: "app-team"
 > denial) · FR-14 recurrence half · FR-6 items 2–3 · FR-37 (FR-19's client half, the ui-kit's —
 > ours is the cleanup after). **FR-32 … FR-36 all shipped in 2.20.0**, the day after four of them
 > were filed; FR-33's app half (declaring `args_schema`) is ours and pending.
+## FR-71 — `GET /platform/observability/requests` fails on every call: its flow returns a raw `datetime`, and `execution.completed` cannot store it 🔴 OPEN — filed 2026-12-06, P3
+
+**What we see.** On the server (runtime 2.43.0), every call since at least 2026-10-25 has failed: six on 10-25,
+two on 12-06 at 02:21Z (traces `a4d44ab7-45c0-4d67-978d-25c19b082709`, `69f1f856-4f4c-4d40-ab93-773956d6fe4a`),
+and the second pair raised `feedback.repeated_failure`. The last successes were on 2026-09-07. The node
+itself succeeds (`flow.node.completed`, `SUCCESS`, 28–46 ms). Then:
+
+```
+[SystemEvent] could not add execution.completed to the handler's session
+  ((builtins.TypeError) Object of type datetime is not JSON serializable
+   [SQL: INSERT INTO system_events (...) VALUES (..., %(payload)s::JSONB, ...)]
+   ... 'created_at': datetime.datetime(2026, 9, 6, 0, 4, 33, 354782)}]}}
+[SyscallDispatcher] handler error 'sys.v1.flow.run': This Session's transaction has been rolled back ...
+RuntimeError: sys.v1.flow.run failed: ...   (routes/observability_router.py:39, _run_flow_observability)
+```
+
+**Where.** `AINDY/runtime/flow_definitions_observability.py:143`: `observability_requests_node`'s `_s(row)` returns
+`"created_at": row.created_at`, a `datetime`, in `recent` and `recent_errors`. The flow's output goes into the
+`execution.completed` payload (JSONB), whose serializer refuses it, and the failed flush rolls back the session, so
+the syscall and the route fail. A caller with no `request_metrics` rows would succeed, which may be why tests pass.
+
+**Who sees it.** Our operator Execution Console calls the route (`client/src/components/platform/ExecutionConsole.jsx:197`)
+and swallows the failure (`.catch(() => null)`), so its request panel is just empty.
+
+**Ask** (either is enough; the runtime chooses):
+1. **The node returns ISO strings**: `row.created_at.isoformat()` (the other observability nodes may be worth the
+   same check).
+2. **Or the system-event writer serializes payloads JSON-safely** (a `default=` encoder for `datetime`/`UUID`), so no
+   flow's output can fail its own `execution.completed` event. This fixes the class, not only this node.
+
 ## FR-70 — an app route cannot accept a watcher-only key, so a laptop-side activity source has no narrow credential ✅ SHIPPED in 2.37.0 (#978, DEC-133: `get_activity_caller`, our option 1); adopted 2026-11-18, the route uses it (`RUNTIME_2_37_0_UPGRADE.md` §1); **closed 2026-11-18**: the hook posted with the owner's watcher-only key (`{watcher.signals}`) and got 2xx (05:51:47Z: 2 duplicates, 1 extended; the backfill then 696 accepted), and the same key on `GET /apps/goals` got 403 — filed 2026-11-16, P3
 
 **apps-monolith ref:** `DIRECTING_TIME_SPEC.md` decision 6 (owner, 2026-11-16). Read on 2.36.0. The number is ours to
