@@ -80,7 +80,10 @@ count for anyone (FR-65, shipped).
   (`--dry-run` first to see what it would send; set the URL, since the SDK defaults to `localhost`).
 - **On the owner's laptop it starts at sign-in** (2026-11-11): the scheduled task "A.I.N.D.Y. watcher" runs
   `~/.aindy/start-watcher.ps1` 2 minutes after sign-in, which does the line above unless a watcher is already running
-  (log `~/.aindy/watcher.log`). "A.I.N.D.Y. client (Vite)" does the same for `npm run dev` (`~/.aindy/start-vite.ps1`,
+  (log `~/.aindy/watcher.log`). **Since 2026-12-06 it checks the watcher is alive 60 s later and retries, three
+  attempts in all**, after one died at sign-in with empty logs and `focus_quality` lost 12-04..12-06 unnoticed. Its
+  own record is `~/.aindy/watcher-start.log`; a dead attempt's logs are kept as `watcher.log.failed-N`. **Zero
+  `watcher_minutes` on recent days in `GET /apps/directing/summary` means the watcher is down:** read that log first. "A.I.N.D.Y. client (Vite)" does the same for `npm run dev` (`~/.aindy/start-vite.ps1`,
   log `~/.aindy/vite.log`). Both scripts live outside the repo, and both follow the user environment variable
   `AINDY_API_URL`, set since the cutover (2026-11-26) to the server's tailnet address. The laptop's own stack no
   longer starts: it was stopped at cutover, and `restart: unless-stopped` keeps a stopped container stopped.
