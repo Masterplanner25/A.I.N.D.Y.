@@ -93,5 +93,7 @@ Confirm line: `2.42.0 6.0.1`; boot `default-apps`, 16 plugins; heads `rc1driver0
 OAuth discovery. Counters at the recreate: 278 server-key OpenAI calls, 332 gate reservations. Rollback:
 `deploy_stack.py 4ae855778d204ac9692eee6fd7215ac9ac6b9d65`.
 
-**Owed:** the first scheduled `.nd` runs on nodus 6 (the daily Infinity recalc; the Resolution Check on Monday
-07:30Z) show no `nodus.fallback`.
+**Owed, then read 2026-12-06:** the first scheduled `.nd` runs on nodus 6 show no `nodus.fallback`. None since
+the deploy. The daily Infinity recalc ran at 07:00Z every day from 11-30 to 12-06, four users each, all
+`nodus.execute.completed` `success`. The Resolution Check on Mon 11-30 started 07:30:53Z, resumed all five of its
+waits (`nodus.event.wait_resumed`, 5/5), and completed `success` at 07:38:06Z.
