@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-11-24"
+last_verified: "2026-12-06"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -18,7 +18,7 @@ the audit's question. Live row counts are not here (they change): `python script
 |---|---|---|
 | Domains | 16 (3 core) | |
 | `/apps` routes | 295 (197 called by the client, 98 not) | 35 (mounted under `/apps`) |
-| Syscalls | 88 | 23 |
+| Syscalls | 88 | 24 |
 | Agent tools | 17 | 0 |
 | Scheduled jobs | 16 | 0 |
 | Registered jobs | 36 | 0 |
@@ -47,7 +47,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | search |  | analytics, rippletrace | 35 | 12 | 9 | 4 | 0 | 2 | 8 | 0 | 7 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | tasks | yes |  | 7 | 2 | 18 | 2 | 5 | 7 | 8 | 0 | 1 |
-| (runtime) | | | 35 | 23 | 23 | 0 | 0 | 0 | 1 | 0 | 39 |
+| (runtime) | | | 35 | 23 | 24 | 0 | 0 | 0 | 1 | 0 | 39 |
 
 ## agent
 
