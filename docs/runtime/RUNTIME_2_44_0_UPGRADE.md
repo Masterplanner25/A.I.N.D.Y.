@@ -80,5 +80,9 @@ and `mcp` healthy, `restarts=0`; no traceback in the api log; `/health` 200; the
 server-key OpenAI calls, 1 server-key Perplexity call, 555 gate reservations. Rollback:
 `deploy_stack.py 9bf165053c31e7b636ba0380bfebd6486773ea13`.
 
-**Owed:** the first scheduled `.nd` runs on nodus 6.4.0 (the daily Infinity recalc, 07:00Z; the Resolution Check, Mon
-12-07 07:30Z) show no `nodus.fallback`.
+**Owed, then read 2026-12-11:** the first scheduled `.nd` runs on nodus 6.4.0 show no `nodus.fallback`. None since
+the deploy, and no fallback or traceback line in the api log (api still up since the deploy, `restarts=0`). The daily
+Infinity recalc ran at 07:00Z every day from 12-07 to 12-11, four users each, all `nodus.execute.completed` `success`.
+The Resolution Check on Mon 12-07 started 07:30Z, resumed all five of its waits (`nodus.event.wait_resumed`, 5/5;
+each resume logs another `nodus.execute.started`, hence 26 started to 21 completed), and completed `success` at
+07:38Z.
