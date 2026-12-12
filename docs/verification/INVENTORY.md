@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-06"
+last_verified: "2026-12-11"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -18,7 +18,7 @@ the audit's question. Live row counts are not here (they change): `python script
 |---|---|---|
 | Domains | 16 (3 core) | |
 | `/apps` routes | 295 (197 called by the client, 98 not) | 35 (mounted under `/apps`) |
-| Syscalls | 88 | 24 |
+| Syscalls | 89 | 24 |
 | Agent tools | 17 | 0 |
 | Scheduled jobs | 16 | 0 |
 | Registered jobs | 36 | 0 |
@@ -35,7 +35,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | analytics | yes | arm, identity | 35 | 20 | 9 | 1 | 1 | 8 | 7 | 2 | 25 |
 | arm |  | analytics | 10 | 3 | 4 | 3 | 0 | 1 | 6 | 0 | 4 |
 | authorship |  |  | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
-| automation |  |  | 12 | 6 | 9 | 0 | 2 | 1 | 21 | 0 | 9 |
+| automation |  |  | 12 | 6 | 10 | 0 | 2 | 1 | 21 | 0 | 9 |
 | autonomy |  |  | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
@@ -179,7 +179,7 @@ the audit's question. Live row counts are not here (they change): `python script
 - — `POST /apps/releases/{handoff_id}/approve`
 - — `POST /apps/releases/{handoff_id}/reject`
 
-**Syscalls (9):** `sys.v1.agent.suggest_tools` (agent.suggest_tools), `sys.v1.automation.create_loop_adjustment` (automation.write), `sys.v1.automation.list_feedback` (automation.read), `sys.v1.automation.list_logs` (automation.read), `sys.v1.automation.list_loop_adjustments` (automation.read), `sys.v1.automation.update_loop_adjustment` (automation.write), `sys.v1.score.feedback` (score.feedback), `sys.v1.watcher.ingest` (watcher.ingest), `sys.v1.watcher.query` (watcher.query)
+**Syscalls (10):** `sys.v1.agent.suggest_tools` (agent.suggest_tools), `sys.v1.automation.create_loop_adjustment` (automation.write), `sys.v1.automation.list_feedback` (automation.read), `sys.v1.automation.list_logs` (automation.read), `sys.v1.automation.list_loop_adjustments` (automation.read), `sys.v1.automation.update_loop_adjustment` (automation.write), `sys.v1.directing.daily_minutes` (directing.read), `sys.v1.score.feedback` (score.feedback), `sys.v1.watcher.ingest` (watcher.ingest), `sys.v1.watcher.query` (watcher.query)
 
 **Scheduled jobs (2):** `owner_notices_tick` (interval minutes=15), `release_handoff_watch` (interval minutes=1)
 

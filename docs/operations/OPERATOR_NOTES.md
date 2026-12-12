@@ -324,6 +324,11 @@ uncounted. Started by hand it ran normally. **Fix:** `~/.aindy/start-watcher.ps1
 starting it and retries, three attempts in all, recording each in `~/.aindy/watcher-start.log` and keeping a dead
 attempt's logs as `watcher.log.failed-N` (`scripts/CLAUDE.md`). Read that log first; the days lost stay lost, so
 leave them out of any read that compares watcher minutes.
+**Seen again 2026-12-09..12-11 (found 12-11), and the check said "alive":** after each reboot `Start-Process`
+returned no process (the log shows `started pid ` with no number), and `-not $null.HasExited` is true, so the check
+passed with nothing running. The script now logs a failed start's error (`failed to start: ...` or `returned no
+process`) and counts as alive only a process `Get-Process -Id` still finds. Why the start returns nothing at sign-in
+is not known yet: the next failure's log line says.
 
 ## The server
 

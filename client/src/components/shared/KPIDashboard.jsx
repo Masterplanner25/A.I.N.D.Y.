@@ -22,7 +22,7 @@ const C = {
 const KPI_META = {
   execution_speed: { label: "Execution Speed", blurb: "Completion velocity vs. your baseline" },
   decision_efficiency: { label: "Decision Efficiency", blurb: "Completion rate + ARM quality" },
-  ai_productivity_boost: { label: "AI Productivity Boost", blurb: "ARM usage + code-quality trend" },
+  ai_productivity_boost: { label: "AI Productivity Boost", blurb: "ARM usage + code-quality trend + directing agents" },
   focus_quality: { label: "Focus Quality", blurb: "Watcher sessions: duration, distractions" },
   masterplan_progress: { label: "MasterPlan Progress", blurb: "% tasks done + schedule" },
 };
@@ -311,7 +311,7 @@ export default function KPIDashboard() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
             {safeMap(Object.entries(KPI_META), ([key, { label, blurb }]) => (
               <KpiTile key={key} label={label} blurb={blurb} value={kpis[key]} weight={weights[key]}
-                note={key === "focus_quality" ? directingNote(directing) : null} />
+                note={key === "ai_productivity_boost" ? directingNote(directing) : null} />
             ))}
           </div>
         </div>
