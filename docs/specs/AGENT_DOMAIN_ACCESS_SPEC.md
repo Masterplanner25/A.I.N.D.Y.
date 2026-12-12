@@ -1,0 +1,261 @@
+---
+title: "Agent domain access: the agent sees, references and helps work on the MasterPlan, SEO and RippleTrace"
+last_verified: "2026-12-12"
+api_version: "1.0"
+status: draft
+owner: "app-team"
+---
+
+# Agent domain access: the MasterPlan, AI SEO and RippleTrace
+
+**Status:** scoped 2026-12-12. §8's decisions are the owner's and none is taken. Nothing is built.
+
+**Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
+then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
+while scoping planner memory injection (soak register row 5a, §9), and it decided the order. **The agent needs a
+reason to be used before a soak can collect evidence.** There have been no agent runs since October (24 from August
+to October, none since), so any flag that only acts during a run has nothing to measure. This spec builds the reason.
+Other domains may be added later; these three are first because they are the owner's.
+
+---
+
+## 1. What the agent has today (read 2026-12-12, on the server)
+
+The planner writes the whole plan before any step runs. It knows what its prompt says, plus one line per tool. Today's
+prompt for the owner is about 11,400 characters (~2,900 tokens), before the tool list:
+
+| Block | Chars | What it says |
+|---|---|---|
+| base rules | 1,154 | how to plan |
+| plan | 1,212 | the plan's ID, the current phase's name, the open strategies with task counts, the goals |
+| work | 6,828 | the confirmed Works, with one Resolution Check line each |
+| market | 1,402 | the confirmed market model |
+| kpi, reasoning, date | 848 | scores and the loop's last decision |
+
+### 1.1 The MasterPlan
+
+- **Sees:** `masterplan.planning_context` gives it the plan ID, the current phase's name, the open strategies and the
+  goals. Each piece was added after a run failed without it; the IDs came after the planner invented a `strategy_id`
+  (run `abf834d4`, 2026-09-26).
+- **Does not see:** the vision and the locked V1 text; the 3 objectives and their intent; the 5 phases, their order,
+  durations and status; finished strategies and their outcomes; the targets (`revenue_target`, `wcu_target`,
+  `books_required`, the target date); the ETA. No tool lists any of it.
+- **Can do:** `task.create` attached to a strategy (the one real link); `genesis.message`, high risk, which needs a
+  session id the tool cannot look up; `content.draft` can write plan-like prose that nothing reads back.
+- **Cannot do:** propose a strategy, an objective change, a phase change or a target. Phase-advance and
+  strategy-conclude proposals exist (`STRATEGY_LAYER_SPEC`), but they are raised by rules and answered in the UI, not
+  by the agent.
+- Memory holds the plan in exactly two nodes: the two "Masterplan locked: V1" decisions of 2026-09-05.
+
+### 1.2 AI SEO (the `search` domain)
+
+- **The owner has** the editing aid built on their own definitions (`SEO_EDITING_AID_SPEC`,
+  `ARTICLE_ANSWERS_SPEC`): usability is the questions a text answers in AI search; authority is links to the owner's
+  own relevant pieces. Routes under `/apps/search/seo/`: `answers`, `claims`, `structure`, `structure/patterns`,
+  `own_links`, `title`, `suggest`, and saved drafts (13 for the owner) with `analyze` and `prune`.
+- **The agent has** `search.query` with `search_type=seo_analysis`. That is the old keyword-density and readability
+  analysis, and it analyses the `query` argument as if it were the article: an agent calling it gets statistics about
+  its own search phrase. None of the owner's SEO tools is an agent tool, and nothing about the drafts reaches the
+  planner.
+
+### 1.3 RippleTrace
+
+- **The owner has** 241 stored pieces (`drop_points`): what each answers (`piece_answers`), its links to and from the
+  owner's other pieces, series order, hand-recorded citations, share drafts, and the causal, narrative, prediction,
+  playbook and strategy reads. About 40 routes.
+- **The agent has** no RippleTrace tool. Two things reach it indirectly:
+  - `memory.recall` returns the published text (`published_work` chunks, 1,201 nodes), but not what RippleTrace
+    knows about the pieces: answers, links, series, citations, which pieces nothing links to;
+  - the Resolution Check line in the Work block names, per Work, the questions AI search missed and which of the
+    owner's pieces answer them (`ARTICLE_ANSWERS_SPEC` phase C). It is the only SEO or RippleTrace signal the agent
+    gets.
+
+**The shape across all three:** a working engine with a page in front of it, and the agent beside it with generic
+tools and a short prompt block. Nobody decided the agent should not have more; it was never built. This is the
+repo's dead-twin pattern in another form (`docs/verification/RECURRING_DEFECT_PATTERNS.md`): built for the page,
+one wire short for the agent.
+
+---
+
+## 2. The rule: decide from the prompt, work from tools, change by proposal
+
+Since runtime 2.26.0 a step can pass an earlier step's result into a later one (`{"$from_step": N}`, FR-46), which is
+how `content.draft` takes research. A run still cannot **plan** from a result: the plan exists before any step runs.
+So access comes in three kinds:
+
+1. **To decide with, it goes in the prompt**, compactly. *Which strategy is stalled, which question nothing answers,
+   which piece nothing links to.* If it is behind a tool, the planner cannot choose on it.
+2. **To work with, it is a read tool** whose result feeds a later step: a piece's full text and answers handed to
+   `content.draft`, a draft's structure analysis handed to a rewrite.
+3. **To change the owner's systems, it proposes and the owner confirms**, as `market.propose` already does (and as
+   Work proposals do). The agent never edits the plan, a draft or a piece directly.
+
+Every new tool declares `args_schema` and, if a later step may reference it, a closed `result_schema` in
+`apps/_shared/tool_results.py` (`CLAUDE.md`; enforce mode refuses a mismatch). A domain's prompt block is read
+through a registered job or syscall, never a cross-app import, as `masterplan.planning_context` is.
+
+---
+
+## 3. The MasterPlan
+
+### 3.1 See: the plan in the prompt
+
+Replace the plan block with the whole plan, compact (estimate ~1,000 more characters for the owner's plan):
+- the vision, one paragraph, from the locked version;
+- the targets and the target date, with the ETA if one is computed;
+- each objective with its intent, one line;
+- each phase in order: status, duration, dependencies; the current one marked;
+- every strategy under its phase and objective: open ones with task counts (as today), finished ones with their
+  outcome and note, so the agent does not re-propose what was tried;
+- the goals, as today.
+
+Read through `masterplan.planning_context`, extended. The IDs stay, so `task.create` still attaches correctly.
+
+### 3.2 Reference
+
+With §3.1 in the prompt the agent can answer "what should I do this week toward Foundation Building?" from the plan,
+and its tasks and drafts can name the real objective. No new tool is needed for this.
+
+### 3.3 Help work on it: `masterplan.propose`
+
+One propose-only tool. Kinds (decision 2 settles which ship first):
+- **a new strategy** under a phase and objective;
+- **a strategy concluded**, with an outcome and a note (the judged path that has never been used, §1.1);
+- **an objective's intent revised**;
+- **a phase change**: advance, reorder, change a duration;
+- **a target change**.
+
+Each lands as a proposal the owner confirms or dismisses. A confirmed proposal applies through the existing verbs.
+Whether a change edits the locked plan or makes a new version is decision 3, and it belongs with
+`MASTERPLAN_REFINE_VS_REVISE_SPEC` (refine = change inside the plan; revise = a new version).
+
+---
+
+## 4. AI SEO
+
+### 4.1 See
+
+A short block: the saved drafts (13 for the owner), each with its title, when it was last analysed, and the one
+finding that most needs work (an unanswered question, a missing own-link), capped at the most recent N (decision 1).
+
+### 4.2 Work with: read tools
+
+- **`seo.read_draft`**: a saved draft's text and latest analysis, for a later step to work on;
+- **`seo.analyze`**: the owner's own analysis of a text: what it answers and claims, its structure, its own-link
+  suggestions. It wraps the existing `answers`, `claims`, `structure` and `own_links` services.
+
+### 4.3 Change: `seo.propose`
+
+An edit to a saved draft (a new title, a section, own links to add), shown beside the draft for the owner to accept
+or dismiss. The agent never overwrites a draft.
+
+### 4.4 Retire the broken path
+
+`search.query`'s `seo_analysis` mode analyses the query string. Remove that mode from the tool's description and
+schema, or point it at `seo.analyze` (decision 5).
+
+---
+
+## 5. RippleTrace
+
+### 5.1 See
+
+A summary block, not the 241 pieces:
+- pieces per Work and per series, with the latest date;
+- **gaps:** pieces nothing links to; series with a missing neighbour link; questions the Resolution Check missed that
+  no piece answers;
+- what has a pending share draft.
+
+### 5.2 Work with: read tools
+
+- **`rippletrace.read_piece`**: one piece's text, answers, links to and from it, series neighbours and citations
+  (the existing `/drop_points/{id}/answers` and `/links` reads);
+- **`rippletrace.find_pieces`**: pieces by Work, series, theme or an unanswered question, so a plan can pick its
+  sources.
+
+### 5.3 Change: proposals
+
+- a link to add between two pieces (the owner edits the piece on its platform; A.I.N.D.Y. records the intent);
+- a share draft for a piece;
+- a citation to verify.
+
+---
+
+## 6. The Collaborator
+
+The Collaborator (the chat face) and agent runs read the same planner context (`render_work_block` is shared for
+this reason). This spec assumes the Collaborator gets the same access (decision 4).
+
+---
+
+## 7. What it does not do
+
+- The agent never changes the plan, a draft or a piece without the owner's confirmation.
+- It does not publish anything or edit a piece on its platform.
+- It does not add paid calls of its own. The read tools read stored data; `seo.analyze` uses the services the
+  owner's page already uses, paid through `provider_keys` like every other call (FR-59).
+- It does not cover the other 13 domains. They may be added later on the same rule (§2).
+
+---
+
+## 8. Decisions: the owner's, none taken
+
+1. **Prompt budget.** The prompt is ~2,900 tokens today. Recommended: **cap each domain's block** (plan ~1,500
+   characters, SEO ~800, RippleTrace ~1,200), so the prompt grows by about a quarter, and say in the block when
+   something was cut. Alternative: let the Work block shrink to make room.
+2. **Which proposal kinds ship first.** Recommended: **a new strategy, and a strategy concluded**: the two the owner
+   meets most often, and the second opens the judged-outcome path. The rest later.
+3. **A confirmed MasterPlan change: edit the locked plan, or a new version?** Recommended: **strategies and phases
+   change in place** (they are the strategy layer, built to change), **objectives and targets make a new version**,
+   following refine vs revise. Settle together with `MASTERPLAN_REFINE_VS_REVISE_SPEC` §5.
+4. **The Collaborator gets the same access.** Recommended: **yes**, since they share one context.
+5. **`search.query`'s `seo_analysis` mode.** Recommended: **remove it** from the agent's tool and leave the route for
+   the page.
+6. **Where proposals are answered.** Recommended: **on each domain's own page**, beside what they change (a strategy
+   proposal on the plan, a draft edit beside the draft), with a count on the Collaborator. Alternative: one review
+   queue for all.
+
+---
+
+## 9. Parked: planner memory injection (soak register row 5a), scoped 2026-12-12
+
+**Revisit after phase A here has given the agent a reason to be used.** Recorded so it is not re-derived.
+
+- **The flag:** `AINDY_PLANNER_MEMORY_INJECTION` (runtime, `AINDY/agents/agent_runtime/planning.py`
+  `_recall_planner_memory`). On, the planner recalls up to 6 of the user's nodes of type `outcome`, `insight` or
+  `decision` most relevant to the objective (~700 tokens), adds them to the prompt under "Relevant prior memory", and
+  emits `recall.used` with `operation_type = agent_planning`. Recall is scoped to the user's own nodes. Never on
+  anywhere; first of the chain 5a → 5b (`AINDY_ASYNC_JOB_LOOP_CLOSURE`) → 5c (`AINDY_NEXT_ACTION_ACTING`) in the
+  runtime's `docs/upgrades/SOAK_REGISTER.md`.
+- **What it would recall for the owner (2026-12-12):** 1,745 nodes of those types. 1,201 published-writing chunks;
+  **366 "Latency spike detected at N ms" insights** (source `system_event:feedback`, still written, newest 12-07),
+  which are system noise; 21 agent findings; about 40 task and release outcomes; 2 MasterPlan lock decisions.
+  Recall matches on meaning, so the noise should surface only for objectives about latency, but it is a defect of
+  its own.
+- **Our own planner memory block is dead:** `apps/agent/agents/runtime_extensions.py` (`enrich_context` with tags
+  `agent_planning` and the run type) matches nodes tagged that way, and the owner has **0**. It has never added
+  anything. Remove it when the flag goes on, so the prompt does not carry two memory blocks, one always empty.
+- **The steps, when revisited:**
+  1. preview: run the recall in the server's api for 3–4 objectives the owner would give, and show what it injects;
+  2. one PR: `AINDY_PLANNER_MEMORY_INJECTION` on the api service in `docker-compose.prod.yml` (off unless `.env`
+     sets it), our dead block removed, a test that the prompt carries one memory block;
+  3. set it in the server's `.env`; deploy;
+  4. optional, separate: stop the latency-spike feedback from being stored as insights;
+  5. the read after real runs: presence `recall.used` / `agent_planning`; failure, a plan citing memory not the
+     user's (report at once); quality by the owner's judgement. Record it in a `docs/runtime/` note for the runtime.
+- **Cost:** one embedding per plan, on the server's key for the owner. **Risk:** low; the flag only changes the prompt.
+- **Why it waits:** with §3.1 in the prompt, the plan no longer depends on memory to reach the agent, and the
+  remaining value of injection is prior findings and outcomes. It needs runs either way, and runs need §3–§5.
+
+---
+
+## 10. Phases
+
+| Phase | What | Schema |
+|---|---|---|
+| **A** | **See.** The three prompt blocks (§3.1, §4.1, §5.1) within decision 1's budget; `seo_analysis` handled (decision 5). Tests: each block's content and cap; the prompt total. Then the owner uses the agent on real work, which is the point | none |
+| **B** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema` | none |
+| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6) | a proposals table per domain, or one shared (decided with 6) |
+| **D** | Revisit §9 (memory injection) once runs exist | none |
+
+Each phase is one PR per domain where that keeps it reviewable. A changes only what the planner reads.
