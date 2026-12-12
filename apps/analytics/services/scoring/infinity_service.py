@@ -14,7 +14,8 @@ Score sources:
 │                         │ ARM analysis quality trend         │
 ├─────────────────────────┼────────────────────────────────────┤
 │ ai_productivity_boost   │ ARM usage frequency,               │
-│                         │ code quality improvement trend     │
+│                         │ code quality improvement trend,    │
+│                         │ directing minutes (capped per day) │
 ├─────────────────────────┼────────────────────────────────────┤
 │ focus_quality           │ watcher session data,              │
 │                         │ distraction ratio                  │
@@ -155,6 +156,11 @@ def _ensure_orchestrated() -> None:
 
 # ── Scoring window ───────────────────────────────────────────────────────────
 SCORING_WINDOW_DAYS = 14
+
+# ── Directing time in ai_productivity_boost (DIRECTING_TIME_SPEC decision 5, owner 2026-12-11) ──
+# A day's directing minutes count up to this cap: the 20-minute join counts short breaks, so a long day overstates
+# (12-06 read 869.8 minutes in one session). At the cap every day of the window, the component is 100.
+DIRECTING_DAILY_CAP_MINUTES = 240.0
 
 
 # ── Score normalization helpers ──────────────────────────────────────────────
@@ -302,17 +308,50 @@ def calculate_decision_efficiency(user_id: str, db: Session) -> tuple:
         return 50.0, 0
 
 
+def _directing_component(user_id: str, db: Session) -> tuple:
+    """Directing time's part of `ai_productivity_boost` (0-100), or None when the user has none in the window.
+
+    Read through `sys.v1.directing.daily_minutes` (automation owns directing events; analytics imports nothing from it).
+    Each day counts up to DIRECTING_DAILY_CAP_MINUTES; the component is the window's mean capped day over the cap.
+
+    Returns (component: float | None, days_with_directing: int)
+    """
+    try:
+        from AINDY.kernel.syscall_dispatcher import get_dispatcher, make_syscall_ctx_from_tool
+
+        syscall_ctx = make_syscall_ctx_from_tool(str(user_id), capabilities=["directing.read"])
+        syscall_ctx.metadata["_db"] = db
+        result = get_dispatcher().dispatch(
+            "sys.v1.directing.daily_minutes", {"window_days": SCORING_WINDOW_DAYS}, syscall_ctx,
+        )
+        if result.get("status") != "success":
+            return None, 0
+        days = [float(day.get("minutes") or 0) for day in (result.get("data") or {}).get("days") or []]
+        days = [minutes for minutes in days if minutes > 0]
+        if not days:
+            return None, 0
+        capped = sum(min(minutes, DIRECTING_DAILY_CAP_MINUTES) for minutes in days)
+        component = capped / SCORING_WINDOW_DAYS / DIRECTING_DAILY_CAP_MINUTES * 100
+        return round(min(100.0, component), 2), len(days)
+    except Exception as e:
+        logger.warning("directing component failed: %s", e)
+        return None, 0
+
+
 def calculate_ai_productivity_boost(user_id: str, db: Session) -> tuple:
     """
     AI Productivity Boost Score (0-100).
 
-    Measures: ARM usage frequency + code quality improvement trend.
+    Measures: ARM usage frequency + code quality improvement trend, and the time the
+    person spends directing agents (DIRECTING_TIME_SPEC decision 5, 2026-12-11).
 
     Formula:
       usage_freq = ARM analyses in 14 days
       quality_trend = latest ARM avg score - earliest ARM avg score (in window)
-      score = sigmoid(usage_freq, midpoint=5) × 0.5 +
-              normalized_trend(-5..+5 → 0..100) × 0.5
+      arm = sigmoid(usage_freq, midpoint=5) × 0.5 +
+            normalized_trend(-5..+5 → 0..100) × 0.5
+      directing = mean over 14 days of min(day's directing minutes, 240) / 240 × 100
+      score = arm × 0.5 + directing × 0.5, or arm alone when there is no directing time
 
     Returns (score: float, data_points_used: int)
     """
@@ -328,7 +367,10 @@ def calculate_ai_productivity_boost(user_id: str, db: Session) -> tuple:
         trend_score = _normalize(signals["quality_trend"], -5.0, 5.0)
 
         score = round((usage_score * 0.5) + (trend_score * 0.5), 2)
-        return min(100.0, score), usage_count
+        directing, directing_days = _directing_component(user_id, db)
+        if directing is not None:
+            score = round((score * 0.5) + (directing * 0.5), 2)
+        return min(100.0, score), usage_count + directing_days
 
     except Exception as e:
         logger.warning("ai_productivity_boost calc failed: %s", e)

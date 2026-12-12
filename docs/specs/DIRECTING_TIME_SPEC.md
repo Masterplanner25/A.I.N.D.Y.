@@ -11,7 +11,8 @@ owner: "app-team"
 **Status:** scoped 2026-11-16; §8 decided the same day (all seven as recommended; 6 resolved to FR-70). Phase A built
 2026-11-16. FR-70 shipped in runtime 2.37.0 (2026-11-18). **Phase B built 2026-11-18**: the hook is installed, the backfill ran
 (698 prompts), and the sign-in task runs it daily. FR-70 closed on it. **Phase C built 2026-11-18**: sessions, the
-summary, the shadow and the KPI line; phase D (two normal weeks) starts.
+summary, the shadow and the KPI line; phase D (two normal weeks) starts. **Phase D read and decision 5 taken
+2026-12-11:** directing time feeds `ai_productivity_boost`, capped at 240 minutes a day (§9 row D).
 
 **Origin.** On 2026-11-16 the watcher's signal volume fell from 100–270 a day to 10–35. The watcher was working
 correctly: the owner's time at the laptop had become prompting Claude Code and watching it work. The watcher counts
@@ -157,6 +158,12 @@ ignored (DEC-103).
    least two normal weeks. Then the owner decides whether it joins focus quality, gets its own KPI, or feeds
    `ai_productivity_boost` (as Goals decision 6).
    - Alternative: blend now.
+   - **Taken 2026-12-11 (owner): it feeds `ai_productivity_boost`, with a cap.** As built: automation serves
+     `sys.v1.directing.daily_minutes` (the caller's minutes per UTC day, capability `directing.read`), so analytics
+     still imports nothing from automation. Each day counts up to 240 minutes; the component is the 14-day window's
+     mean capped day over 240, × 100. The KPI is half the ARM formula and half this component; with no directing time
+     in the window (or a failed read) it is the ARM formula alone, so other users are unchanged. `focus_quality` is
+     untouched. The KPI page's line moved under AI Productivity Boost and says it counts up to 4 h a day.
 6. **The hook's key.** The runtime's watcher keys are scoped to `watcher.signals`, and phase A checks whether an app
    route can require that scope. Recommended: **reuse the watcher key** (`~/.aindy/watcher_key`) if the scope check is
    available to app routes; **otherwise mint a dedicated key** with the narrowest scope that reaches
@@ -202,6 +209,9 @@ ignored (DEC-103).
 | **D** | Two normal weeks of shadow; then the score question (decision 5). **Read 2026-12-06, not yet decided:**
   - 11-23 → 12-06: 4,444.8 directing minutes over 67 sessions and 499 prompts; 953.1 watcher minutes; the score fell steadily, 33.7 → 26.7, with `focus_quality` 43–46.
   - **12-04 → 12-06 have no watcher minutes**: the watcher was down (OPERATOR_NOTES OPS-044). Leave those days out, or read after ~5 clean days (from 12-07, so about 12-11).
-  - **12-06 shows one session of 617.6 minutes and 159 prompts.** Check that it is real (T = 20 min joins every prompt less than 20 min apart) before it feeds the decision | none |
+  - **12-06 shows one session of 617.6 minutes and 159 prompts.** Check that it is real (T = 20 min joins every prompt less than 20 min apart) before it feeds the decision.
+  - **Read 2026-12-11** (America/Phoenix days, 11-23 → 12-11): 5,970.4 directing minutes over 82 sessions and 719 prompts; 1,373.2 watcher minutes. The watcher was down again 12-09 → 12-11 (OPS-044), so the clean days are 11-23 → 12-03 and 12-07 → 12-08: 3,727 directing minutes against 1,188 watcher minutes, about 3×, and the two do not move together (12-02: 590 against 59; 12-07: 224 against 197). `focus_quality` stayed 43.4–44.6 while the master fell 33.7 → 26.7; `ai_productivity_boost` sat at 28.8 every day (no ARM analyses, so nothing fed it).
+  - **The 12-06 session is real:** 869.8 minutes (617.6 was read mid-day), 08:56 → 23:26, 261 prompts across four repos, prompts in every hour, the longest gap 27.8 minutes (joined because the agent was still working), median agent stretch 2.6 minutes. It is an upper bound, since breaks under 20 minutes count: hence the daily cap.
+  - **Decision 5 taken: into `ai_productivity_boost`, capped** (§8). On this read the owner's KPI goes from 28.8 to about 59 (component ≈ 89.6), so the master rises by about the KPI's weight times 30. The KPI page line moved to the AI Productivity Boost tile and now says "(counts up to 4 h a day)" | none |
 
 Each phase is one PR. A and B change nothing the score reads.

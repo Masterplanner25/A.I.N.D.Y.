@@ -183,3 +183,29 @@ def test_the_sessions_route_bounds_the_range(client, as_caller, monkeypatch):
 
 def test_route_names_fit_the_event_source_column():
     assert max(len("automation.directing.sessions"), len("automation.directing.summary")) <= 32
+
+
+# ── the score's read (decision 5, 2026-12-11) ────────────────────────────────────────
+
+
+def test_daily_minutes_sums_sessions_by_utc_day(db_session, owner):
+    _event(db_session, owner, "e1", 0, 10)            # 10 minutes
+    _event(db_session, owner, "e2", 3 * 60, 3 * 60 + 5)  # a second session the same UTC day: 5 minutes
+    db_session.commit()
+    out = dr.daily_minutes(db_session, str(owner), 14, now=T0 + timedelta(days=1))
+    assert out == [{"date": "2026-11-17", "minutes": 15.0}]
+    assert dr.daily_minutes(db_session, str(owner), 14, now=T0 + timedelta(days=30)) == []
+
+
+def test_the_syscall_reads_the_caller_never_a_payload_user(db_session, owner):
+    from AINDY.kernel.syscall_registry import SyscallContext
+
+    from apps.automation.syscalls.syscall_handlers import handle_directing_daily_minutes
+
+    _event(db_session, owner, "e1", 0, 10)
+    db_session.commit()
+    other = str(uuid.uuid4())
+    ctx = SyscallContext(execution_unit_id="t", user_id=other, capabilities=["directing.read"], trace_id="t",
+                         metadata={"_db": db_session})
+    out = handle_directing_daily_minutes({"user_id": str(owner), "window_days": 92}, ctx)
+    assert out == {"days": [], "gap_minutes": 20}

@@ -118,6 +118,20 @@ def sessions_between(db: Session, user_id: str, start: datetime, end: datetime) 
     return [s for s in derive_sessions(prompts) if start <= s.start < end]
 
 
+def daily_minutes(db: Session, user_id: str, days: int, now: Optional[datetime] = None) -> list[dict]:
+    """Directing minutes per UTC day over the last `days` days, uncapped; days without a session are left out.
+
+    The score's read (decision 5, 2026-12-11): `ai_productivity_boost` caps each day and averages over its window.
+    A session counts on the UTC day it starts, as `summary` counts it on the local day.
+    """
+    now = now or datetime.now(timezone.utc)
+    totals: dict[date, float] = {}
+    for session in sessions_between(db, user_id, now - timedelta(days=days), now):
+        day = session.start.astimezone(timezone.utc).date()
+        totals[day] = totals.get(day, 0.0) + session.minutes
+    return [{"date": day.isoformat(), "minutes": round(minutes, 1)} for day, minutes in sorted(totals.items())]
+
+
 def resolve_zone(name: Optional[str]) -> ZoneInfo:
     try:
         return ZoneInfo(name) if name else ZoneInfo("UTC")

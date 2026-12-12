@@ -588,6 +588,33 @@ def _handle_automation_update_loop_adjustment(payload: dict, context: SyscallCon
             db.close()
 
 
+def handle_directing_daily_minutes(payload: dict, ctx: SyscallContext) -> dict:
+    """The CALLER's directing minutes per UTC day (DIRECTING_TIME_SPEC decision 5): analytics reads it for
+    `ai_productivity_boost` without importing automation.
+
+    Payload: ``window_days`` (1..92, default 14). A payload ``user_id`` is never read.
+    Returns: ``{"days": [{"date", "minutes"}], "gap_minutes": int}``, uncapped; the score applies its own cap.
+    """
+    from AINDY.db.database import SessionLocal
+    from AINDY.platform_layer.user_ids import require_user_id
+    from apps.automation.services import directing_read
+
+    caller_user_id = require_user_id(ctx.user_id)
+    window_days = max(1, min(int(payload.get("window_days") or 14), directing_read.MAX_RANGE_DAYS))
+
+    external_db = (ctx.metadata or {}).get("_db")
+    db = external_db or SessionLocal()
+    owns_session = external_db is None
+    try:
+        return {
+            "days": directing_read.daily_minutes(db, str(caller_user_id), window_days),
+            "gap_minutes": int(directing_read.GAP.total_seconds() // 60),
+        }
+    finally:
+        if owns_session:
+            db.close()
+
+
 def handle_watcher_query(payload: dict, ctx: SyscallContext) -> dict:
     """
     Query the CALLER's stored WatcherSignal records. Returns serialized dicts only.
@@ -897,6 +924,7 @@ def register_all_domain_handlers() -> None:
         ("sys.v1.automation.update_loop_adjustment", _handle_automation_update_loop_adjustment, "automation.write", "Update a loop adjustment record", False, None),
         ("sys.v1.watcher.ingest", _handle_watcher_ingest, "watcher.ingest", "Persist watcher signals", False, None),
         ("sys.v1.watcher.query", handle_watcher_query, "watcher.query", "Query stored watcher signals", False, None),
+        ("sys.v1.directing.daily_minutes", handle_directing_daily_minutes, "directing.read", "The caller's directing minutes per day", False, None),
         ("sys.v1.agent.suggest_tools", _handle_agent_suggest_tools, "agent.suggest_tools", "KPI-driven tool suggestions", False, None),
     ]
 
