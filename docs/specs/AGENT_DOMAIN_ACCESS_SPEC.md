@@ -8,7 +8,8 @@ owner: "app-team"
 
 # Agent domain access: the MasterPlan, AI SEO and RippleTrace
 
-**Status:** scoped 2026-12-12. §8's decisions are the owner's and none is taken. Nothing is built.
+**Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). Nothing is built; phase A
+is next.
 
 **Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
 then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
@@ -126,7 +127,8 @@ One propose-only tool. Kinds (decision 2 settles which ship first):
 - **a target change**.
 
 Each lands as a proposal the owner confirms or dismisses. A confirmed proposal applies through the existing verbs.
-Whether a change edits the locked plan or makes a new version is decision 3, and it belongs with
+Whether a change edits the locked plan or makes a new version is decision 3 (taken: strategies and phases in place,
+objectives and targets as a new version), and it belongs with
 `MASTERPLAN_REFINE_VS_REVISE_SPEC` (refine = change inside the plan; revise = a new version).
 
 ---
@@ -198,22 +200,23 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
 
 ---
 
-## 8. Decisions: the owner's, none taken
+## 8. Decisions: the owner's, **all six taken 2026-12-12, as recommended**
 
 1. **Prompt budget.** The prompt is ~2,900 tokens today. Recommended: **cap each domain's block** (plan ~1,500
    characters, SEO ~800, RippleTrace ~1,200), so the prompt grows by about a quarter, and say in the block when
-   something was cut. Alternative: let the Work block shrink to make room.
+   something was cut. Alternative: let the Work block shrink to make room. **Taken: capped per domain.**
 2. **Which proposal kinds ship first.** Recommended: **a new strategy, and a strategy concluded**: the two the owner
-   meets most often, and the second opens the judged-outcome path. The rest later.
+   meets most often, and the second opens the judged-outcome path. The rest later. **Taken.**
 3. **A confirmed MasterPlan change: edit the locked plan, or a new version?** Recommended: **strategies and phases
    change in place** (they are the strategy layer, built to change), **objectives and targets make a new version**,
-   following refine vs revise. Settle together with `MASTERPLAN_REFINE_VS_REVISE_SPEC` §5.
-4. **The Collaborator gets the same access.** Recommended: **yes**, since they share one context.
+   following refine vs revise. Settle together with `MASTERPLAN_REFINE_VS_REVISE_SPEC` §5. **Taken: strategies and
+   phases in place, objectives and targets as a new version.**
+4. **The Collaborator gets the same access.** Recommended: **yes**, since they share one context. **Taken.**
 5. **`search.query`'s `seo_analysis` mode.** Recommended: **remove it** from the agent's tool and leave the route for
-   the page.
+   the page. **Taken.**
 6. **Where proposals are answered.** Recommended: **on each domain's own page**, beside what they change (a strategy
    proposal on the plan, a draft edit beside the draft), with a count on the Collaborator. Alternative: one review
-   queue for all.
+   queue for all. **Taken: on each domain's page, with a count on the Collaborator.**
 
 ---
 
