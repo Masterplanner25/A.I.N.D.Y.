@@ -70,8 +70,14 @@ def build_planning_context(*, user_id: Any, db: Session) -> dict[str, Any] | Non
     counts = strategy_task_counts(db, masterplan_id=plan.id, user_id=user_id)
 
     strategies = []
+    finished = []
     for s in layer.list_strategies(db, masterplan_id=plan.id):
         if s["status"] not in OPEN_STRATEGY_STATUSES:
+            # AGENT_DOMAIN_ACCESS_SPEC §3.1: what was tried and how it ended, so the agent does not
+            # propose it again.
+            finished.append({"name": s["name"], "status": s["status"], "outcome": s.get("outcome"),
+                             "note": s.get("outcome_note") or "", "objective": objective_names.get(s["objective_id"]),
+                             "phase": phase_names.get(s["phase_id"])})
             continue
         c = counts.get(s["id"]) or {}
         strategies.append({
@@ -89,4 +95,34 @@ def build_planning_context(*, user_id: Any, db: Session) -> dict[str, Any] | Non
         "current_phase": {"id": current.id, "name": current.name} if current else None,
         "strategies": strategies,
         "goals": goals,
+        # AGENT_DOMAIN_ACCESS_SPEC §3.1 (2026-12-12): the plan itself, not only its IDs.
+        "plan": _plan_summary(plan),
+        "objectives": [{"id": o["id"], "name": o["name"], "intent": o.get("intent") or ""}
+                       for o in layer.list_objectives(db, masterplan_id=plan.id)],
+        "phases": [{"id": p["id"], "name": p["name"], "status": p.get("status"),
+                    "duration_months": p.get("duration_months"), "description": p.get("description") or "",
+                    "current": bool(current and p["id"] == current.id)} for p in phases],
+        "finished_strategies": finished,
+    }
+
+
+def _plan_summary(plan) -> dict[str, Any]:
+    """The plan's own words and numbers: the vision and how it works (from Genesis's synthesis), the target and the ETA."""
+    structure = plan.structure_json if isinstance(plan.structure_json, dict) else {}
+    success = structure.get("success_criteria")
+    if isinstance(success, list):
+        success = "; ".join(str(item) for item in success if item)
+    return {
+        "version": plan.version_label,
+        "posture": plan.posture,
+        "target_date": plan.target_date.date().isoformat() if plan.target_date else None,
+        "vision": str(structure.get("vision_statement") or ""),
+        "mechanism": str(structure.get("primary_mechanism") or ""),
+        "success": str(success or ""),
+        "goal_value": plan.goal_value,
+        "goal_unit": plan.goal_unit,
+        "goal_description": (plan.goal_description or "").strip(),
+        "eta": plan.projected_completion_date.isoformat() if plan.projected_completion_date else None,
+        "eta_confidence": plan.eta_confidence,
+        "days_ahead_behind": plan.days_ahead_behind,
     }

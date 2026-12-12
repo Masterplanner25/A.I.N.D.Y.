@@ -175,13 +175,21 @@ def _goal_line(goal: dict) -> str:
     return f"- {goal['name']} ({how})"
 
 
+PLAN_BLOCK_CAP = 2800  # characters (AGENT_DOMAIN_ACCESS_SPEC decision 1)
+
+
 def _build_plan_context_block(user_id, db) -> str:
-    """The user's active MasterPlan with its real IDs, so a plan can attach work to it.
+    """The user's active MasterPlan: the plan itself, with its real IDs, so a plan can attach work to it.
 
     On 2026-09-26 the planner invented `strategy_id: "aindy-runtime-gtm"` for five `task.create`
     steps (run `abf834d4`): it planned a recall to find the ID, but a step cannot read an earlier
     step's result (FR-46) and no tool lists strategies. The IDs have to be here, before the plan is
     written. Read through the `masterplan.planning_context` job — no cross-app import.
+
+    Since 2026-12-12 (AGENT_DOMAIN_ACCESS_SPEC §3.1) it carries the plan too: the vision, the target and ETA, the
+    objectives, the phases in order and the strategies that ended, so the agent can reason from the plan and not
+    only attach work to it. The IDs, the current phase, the open strategies and the goals are always kept; the rest
+    is added while it fits PLAN_BLOCK_CAP.
     """
     try:
         from AINDY.platform_layer.registry import get_job
@@ -192,37 +200,135 @@ def _build_plan_context_block(user_id, db) -> str:
         plan = planning_context(user_id=user_id, db=db)
         if not plan:
             return ""
-
-        lines = [""]
-        if plan.get("masterplan_id") is not None:
-            lines += [
-                "## User's MasterPlan (use these exact IDs; never invent one)",
-                f"masterplan_id: {plan['masterplan_id']}",
-            ]
-            phase = plan.get("current_phase")
-            if phase:
-                lines.append(f"Current phase: {phase['name']} (phase_id: {phase['id']})")
-            strategies = plan.get("strategies") or []
-            if strategies:
-                lines.append(
-                    "Open strategies. To attach a task to one, pass BOTH masterplan_id and "
-                    "strategy_id to task.create:"
-                )
-                for s in strategies:
-                    serves = f", serves {s['objective']}" if s.get("objective") else ""
-                    lines.append(
-                        f"- {s['name']} (strategy_id: {s['id']}{serves}; "
-                        f"{s['tasks_completed']}/{s['tasks_total']} tasks done)"
-                    )
-            else:
-                lines.append("No open strategies: create tasks with masterplan_id only.")
-        goals = plan.get("goals") or []
-        if goals:
-            lines.append("## What the user is working toward (their goals, highest priority first)")
-            lines += [_goal_line(g) for g in goals]
-        return "\n".join(lines) + "\n"
+        return _render_plan_block(plan)
     except Exception as exc:
         logger.warning("[planner_context] plan context skipped: %s", exc)
+        return ""
+
+
+def _render_plan_block(plan: dict) -> str:
+    from apps._shared.context_block import clip
+
+    # (line, required). Printed in this order; optional lines are chosen by OPTIONAL_PRIORITY within the cap.
+    lines: list[tuple[str, str]] = [("", "required")]
+    if plan.get("masterplan_id") is not None:
+        lines.append(("## User's MasterPlan (use these exact IDs; never invent one)", "required"))
+        meta = plan.get("plan") or {}
+        about = [f"masterplan_id: {plan['masterplan_id']}"]
+        if meta.get("version"):
+            about.append(f"version {meta['version']}" + (f", {meta['posture']}" if meta.get("posture") else ""))
+        if meta.get("target_date"):
+            about.append(f"target date {meta['target_date']}")
+        lines.append(("; ".join(about), "required"))
+        if meta.get("vision"):
+            lines.append((f"Vision: {clip(meta['vision'], 400)}", "vision"))
+        if meta.get("mechanism"):
+            lines.append((f"How it works: {clip(meta['mechanism'], 240)}", "vision"))
+        if meta.get("success"):
+            lines.append((f"Success looks like: {clip(meta['success'], 240)}", "vision"))
+        target = _plan_target_line(meta)
+        if target:
+            lines.append((target, "target"))
+        objectives = plan.get("objectives") or []
+        if objectives:
+            lines.append(("Objectives:", "objectives"))
+            for o in objectives:
+                intent = f": {clip(o['intent'], 140)}" if o.get("intent") else ""
+                lines.append((f"- {o['name']} (objective_id: {o['id']}){intent}", "objectives"))
+        phases = plan.get("phases") or []
+        if phases:
+            lines.append(("Phases, in order:", "phases"))
+            for n, p in enumerate(phases, 1):
+                detail = [p.get("status") or "pending"]
+                if p.get("duration_months"):
+                    detail.append(f"{p['duration_months']} months")
+                desc = f": {clip(p['description'], 120)}" if p.get("description") else ""
+                mark = " <- current" if p.get("current") else ""
+                lines.append((f"{n}. {p['name']} ({'; '.join(detail)}){desc}{mark}", "phases"))
+        phase = plan.get("current_phase")
+        if phase:
+            lines.append((f"Current phase: {phase['name']} (phase_id: {phase['id']})", "required"))
+        strategies = plan.get("strategies") or []
+        if strategies:
+            lines.append((
+                "Open strategies. To attach a task to one, pass BOTH masterplan_id and "
+                "strategy_id to task.create:", "required"))
+            for s in strategies:
+                serves = f", serves {s['objective']}" if s.get("objective") else ""
+                lines.append((
+                    f"- {s['name']} (strategy_id: {s['id']}{serves}; "
+                    f"{s['tasks_completed']}/{s['tasks_total']} tasks done)", "required"))
+        else:
+            lines.append(("No open strategies: create tasks with masterplan_id only.", "required"))
+        finished = plan.get("finished_strategies") or []
+        if finished:
+            lines.append(("Strategies that ended (do not propose them again as new):", "finished"))
+            for s in finished:
+                how = s.get("outcome") or s.get("status") or "ended"
+                note = f": {clip(s['note'], 120)}" if s.get("note") else ""
+                lines.append((f"- {s['name']} ({how}){note}", "finished"))
+    goals = plan.get("goals") or []
+    if goals:
+        lines.append(("## What the user is working toward (their goals, highest priority first)", "required"))
+        lines += [(_goal_line(g), "required") for g in goals]
+
+    used = sum(len(text) + 1 for text, kind in lines if kind == "required")
+    chosen: set[str] = set()
+    for kind in OPTIONAL_PRIORITY:
+        size = sum(len(text) + 1 for text, k in lines if k == kind)
+        if size and used + size <= PLAN_BLOCK_CAP:
+            chosen.add(kind)
+            used += size
+    left_out = [kind for kind in OPTIONAL_PRIORITY if kind not in chosen and any(k == kind for _, k in lines)]
+    out = [text for text, kind in lines if kind == "required" or kind in chosen]
+    if left_out:
+        out.append(f"(Not shown, for space: {', '.join(left_out)}.)")
+    return "\n".join(out) + "\n"
+
+
+# What is added first when the plan block is near its cap: the vision and target say what the plan is for, the
+# phases and objectives how it is shaped, the ended strategies what was already tried.
+OPTIONAL_PRIORITY = ("vision", "target", "phases", "objectives", "finished")
+
+
+def _plan_target_line(meta: dict) -> str:
+    parts = []
+    if meta.get("goal_value"):
+        unit = f" {meta['goal_unit']}" if meta.get("goal_unit") else ""
+        what = f" ({meta['goal_description']})" if meta.get("goal_description") else ""
+        parts.append(f"Target: {meta['goal_value']:,.0f}{unit}{what}")
+    if meta.get("eta"):
+        ahead = meta.get("days_ahead_behind")
+        pace = ""
+        if isinstance(ahead, int) and ahead:
+            pace = f", {abs(ahead)} days {'ahead' if ahead > 0 else 'behind'}"
+        parts.append(f"ETA {meta['eta']}{pace}")
+    elif meta.get("eta_confidence") == "insufficient_data":
+        parts.append("ETA: not enough completed work to project")
+    return "; ".join(parts)
+
+
+# A domain's own block is capped by the domain; this is the backstop if one comes back larger.
+DOMAIN_BLOCK_BACKSTOP = 1600
+
+
+def _build_domain_block(job_name: str, user_id, db) -> str:
+    """A domain's summary block for the planner, read through its registered job (AGENT_DOMAIN_ACCESS_SPEC §4.1,
+    §5.1): `search.seo_planning_context`, `rippletrace.planning_context`. Best-effort: the prompt stands without it."""
+    try:
+        from AINDY.platform_layer.registry import get_job
+
+        job = get_job(job_name)
+        if job is None:
+            return ""
+        block = ((job(user_id=user_id, db=db) or {}).get("block") or "").strip()
+        if not block:
+            return ""
+        if len(block) > DOMAIN_BLOCK_BACKSTOP:
+            block = block[: DOMAIN_BLOCK_BACKSTOP - 1].rstrip() + "…"
+        return "\n" + block + "\n"
+    except Exception as exc:
+        logger.warning("[planner_context] %s skipped: %s", job_name, exc)
         return ""
 
 
@@ -310,6 +416,8 @@ def build_planner_context(context: dict) -> dict:
             + _build_plan_context_block(user_id, db)
             + _build_work_context_block(user_id, db)
             + _build_market_context_block(user_id, db)
+            + _build_domain_block("rippletrace.planning_context", user_id, db)
+            + _build_domain_block("search.seo_planning_context", user_id, db)
             + _build_kpi_context_block(user_id, db)
             + _build_reasoning_context_block(user_id, db)
         )

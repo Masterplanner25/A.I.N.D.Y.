@@ -23,7 +23,7 @@ def register() -> None:
         result_schema=TOOL_RESULTS["search.query"],  # FR-48 (2.25.0): apps/_shared/tool_results.py
         risk="medium",
         description=(
-            "Unified search over leadgen, research, SEO, and memory surfaces. "
+            "Unified search over leadgen, research and memory surfaces. "
             "Returns {query, search_type, results[], search_score, memory}, a ranked SearchResponse; "
             "each result has title, snippet and url."
         ),
@@ -34,7 +34,7 @@ def register() -> None:
                 "query": {"type": "string"},
                 "search_type": {
                     "type": "string",
-                    "description": "research | leadgen | seo_analysis | memory (default research)",
+                    "description": "research | leadgen | memory (default research)",
                 },
                 "limit": {"type": "integer"},
             },
@@ -125,6 +125,10 @@ def register() -> None:
 
 
 def search_query(args: dict, user_id: str, db) -> dict:
+    # AGENT_DOMAIN_ACCESS_SPEC decision 5 (2026-12-12): not for the agent. The mode analyses the `query` string as if
+    # it were an article, so an agent got keyword statistics about its own search phrase. The page's route keeps it.
+    if str((args or {}).get("search_type") or "").strip() == "seo_analysis":
+        raise ValueError("search.query does not analyse SEO for the agent; the user's SEO drafts are in the context")
     return _dispatch_tool_syscall(
         "sys.v1.search.query", args, user_id, capability="search.query"
     )

@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-11"
+last_verified: "2026-12-12"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -21,7 +21,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | Syscalls | 89 | 24 |
 | Agent tools | 17 | 0 |
 | Scheduled jobs | 16 | 0 |
-| Registered jobs | 36 | 0 |
+| Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
 | Tables | 90 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
@@ -43,8 +43,8 @@ the audit's question. Live row counts are not here (they change): `python script
 | masterplan |  | identity | 80 | 12 | 18 | 3 | 3 | 14 | 16 | 1 | 24 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 1 | 0 | 3 | 8 |
-| search |  | analytics, rippletrace | 35 | 12 | 9 | 4 | 0 | 2 | 8 | 0 | 7 |
+| rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 2 | 0 | 3 | 8 |
+| search |  | analytics, rippletrace | 35 | 12 | 9 | 4 | 0 | 3 | 8 | 0 | 7 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | tasks | yes |  | 7 | 2 | 18 | 2 | 5 | 7 | 8 | 0 | 1 |
 | (runtime) | | | 35 | 23 | 24 | 0 | 0 | 0 | 1 | 0 | 39 |
@@ -435,7 +435,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Scheduled jobs (5):** `rippletrace_archive_published_work` (interval minutes=10), `rippletrace_detect_mentions` (interval minutes=360), `rippletrace_piece_answers` (interval minutes=10), `rippletrace_poll_content_sources` (interval minutes=60), `rippletrace_share_drafts` (interval minutes=10)
 
-**Registered jobs (1):** `rippletrace.confirmed_containers`
+**Registered jobs (2):** `rippletrace.confirmed_containers`, `rippletrace.planning_context`
 
 **Nodus workflows (3):** `apps/rippletrace/nodus/archive_published_work_v1.nd`, `apps/rippletrace/nodus/piece_answers_v1.nd`, `apps/rippletrace/nodus/share_drafts_v1.nd`
 
@@ -485,7 +485,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Agent tools (4):** `leadgen.act` (risk medium), `leadgen.search` (risk medium), `research.query` (risk low), `search.query` (risk medium)
 
-**Registered jobs (2):** `search.retire_lead`, `search.unactioned_leads`
+**Registered jobs (3):** `search.retire_lead`, `search.seo_planning_context`, `search.unactioned_leads`
 
 **Python flow graphs (8):** `leadgen_list` (1 nodes), `leadgen_preview_search` (1 nodes), `research_create` (1 nodes), `research_list` (1 nodes), `research_query` (1 nodes), `search_history_delete` (1 nodes), `search_history_get` (1 nodes), `search_history_list` (1 nodes)
 
