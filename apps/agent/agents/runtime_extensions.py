@@ -175,7 +175,7 @@ def _goal_line(goal: dict) -> str:
     return f"- {goal['name']} ({how})"
 
 
-PLAN_BLOCK_CAP = 2800  # characters (AGENT_DOMAIN_ACCESS_SPEC decision 1)
+PLAN_BLOCK_CAP = 3200  # characters (AGENT_DOMAIN_ACCESS_SPEC decision 1; 2,800 cut the owner's objectives, 2026-12-12)
 
 
 def _build_plan_context_block(user_id, db) -> str:
