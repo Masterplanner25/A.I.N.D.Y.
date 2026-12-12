@@ -8,8 +8,8 @@ owner: "app-team"
 
 # Agent domain access: the MasterPlan, AI SEO and RippleTrace
 
-**Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). Nothing is built; phase A
-is next.
+**Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). **Phase A built 2026-12-12**
+(§10).
 
 **Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
 then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
@@ -256,7 +256,14 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
 
 | Phase | What | Schema |
 |---|---|---|
-| **A** | **See.** The three prompt blocks (§3.1, §4.1, §5.1) within decision 1's budget; `seo_analysis` handled (decision 5). Tests: each block's content and cap; the prompt total. Then the owner uses the agent on real work, which is the point | none |
+| **A** ✅ **built 2026-12-12** | **See.** The three prompt blocks (§3.1, §4.1, §5.1) within decision 1's budget; `seo_analysis` handled (decision 5). Tests: each block's content and cap; the prompt total. Then the owner uses the agent on real work, which is the point. As built:
+  - **MasterPlan:** `masterplan.planning_context` now also returns `plan` (version, target date, vision, mechanism and success criteria from `structure_json`, the goal value, ETA and pace), `objectives`, `phases` (in order, the current one marked) and `finished_strategies` (with outcome and note). `_render_plan_block` in `apps/agent/agents/runtime_extensions.py` always keeps the IDs, the current phase, the open strategies and the goals, then adds vision, target, phases, objectives and ended strategies in that priority while they fit, and names what it cut. **Cap 2,800 characters for the whole block** (decision 1's "~1,500" read as what the plan adds to the ~1,200 the block already was);
+  - **RippleTrace:** job `rippletrace.planning_context` (`apps/rippletrace/services/agent_context.py`, cap 1,200): pieces and date range, orphans (no inbound link from the owner's other pieces, most recent named), series whose pieces do not link to the next, each series with its Work (through `masterplan.works_by_container`: pieces map to Works by series, not directly), pieces with unread links, share drafts made. The missed Resolution Check questions are **not repeated** here: the Work block already carries them with the pieces that answer them;
+  - **SEO:** job `search.seo_planning_context` (`apps/search/services/agent_context.py`, cap 800): the 6 most recent drafts, each published or not, words, last analysed and whether edited since, and the first `warn` suggestion of its latest analysis. Stored analyses only: no new analysis, no paid call;
+  - both read through `_build_domain_block` (a 1,600-character backstop), placed after the market block; `apps/_shared/context_block.py` fits lines under a cap;
+  - `search.query` refuses `seo_analysis` for the agent and no longer lists it; the page's route keeps it;
+  - the Collaborator starts agent runs, so it gets all of this with no change of its own (decision 4);
+  - `tests/unit/test_agent_domain_access.py` | none |
 | **B** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema` | none |
 | **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6) | a proposals table per domain, or one shared (decided with 6) |
 | **D** | Revisit §9 (memory injection) once runs exist | none |

@@ -59,6 +59,14 @@ def _register_jobs() -> None:
     # are proposed as market entities, and retired from leads once the owner answers.
     register_job("search.unactioned_leads", _unactioned_leads)
     register_job("search.retire_lead", _retire_lead)
+    # Read by the agent's planner context (AGENT_DOMAIN_ACCESS_SPEC §4.1): the SEO drafts, summarised.
+    register_job("search.seo_planning_context", _seo_planning_context)
+
+
+def _seo_planning_context(*, user_id, db):
+    from apps.search.services.agent_context import planning_summary
+
+    return planning_summary(user_id=user_id, db=db)
 
 
 def _unactioned_leads(*args, **kwargs):

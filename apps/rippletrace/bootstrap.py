@@ -180,6 +180,14 @@ def _register_jobs() -> None:
     from AINDY.platform_layer.registry import register_job
 
     register_job("rippletrace.confirmed_containers", _confirmed_containers)
+    # Read by the agent's planner context (AGENT_DOMAIN_ACCESS_SPEC §5.1): the pieces, summarised.
+    register_job("rippletrace.planning_context", _planning_context)
+
+
+def _planning_context(*, user_id, db):
+    from apps.rippletrace.services.agent_context import planning_summary
+
+    return planning_summary(user_id=user_id, db=db)
 
 
 def _confirmed_containers(*, user_id, db):
