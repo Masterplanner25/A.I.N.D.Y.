@@ -12,7 +12,7 @@ owner: "app-team"
 2026-11-16. FR-70 shipped in runtime 2.37.0 (2026-11-18). **Phase B built 2026-11-18**: the hook is installed, the backfill ran
 (698 prompts), and the sign-in task runs it daily. FR-70 closed on it. **Phase C built 2026-11-18**: sessions, the
 summary, the shadow and the KPI line; phase D (two normal weeks) starts. **Phase D read and decision 5 taken
-2026-12-11:** directing time feeds `ai_productivity_boost`, capped at 240 minutes a day (§9 row D).
+2026-12-11:** directing time feeds `ai_productivity_boost`, capped at 240 minutes a day (§9 row D); live 2026-12-12 (#667).
 
 **Origin.** On 2026-11-16 the watcher's signal volume fell from 100–270 a day to 10–35. The watcher was working
 correctly: the owner's time at the laptop had become prompting Claude Code and watching it work. The watcher counts
@@ -212,6 +212,7 @@ ignored (DEC-103).
   - **12-06 shows one session of 617.6 minutes and 159 prompts.** Check that it is real (T = 20 min joins every prompt less than 20 min apart) before it feeds the decision.
   - **Read 2026-12-11** (America/Phoenix days, 11-23 → 12-11): 5,970.4 directing minutes over 82 sessions and 719 prompts; 1,373.2 watcher minutes. The watcher was down again 12-09 → 12-11 (OPS-044), so the clean days are 11-23 → 12-03 and 12-07 → 12-08: 3,727 directing minutes against 1,188 watcher minutes, about 3×, and the two do not move together (12-02: 590 against 59; 12-07: 224 against 197). `focus_quality` stayed 43.4–44.6 while the master fell 33.7 → 26.7; `ai_productivity_boost` sat at 28.8 every day (no ARM analyses, so nothing fed it).
   - **The 12-06 session is real:** 869.8 minutes (617.6 was read mid-day), 08:56 → 23:26, 261 prompts across four repos, prompts in every hour, the longest gap 27.8 minutes (joined because the agent was still working), median agent stretch 2.6 minutes. It is an upper bound, since breaks under 20 minutes count: hence the daily cap.
-  - **Decision 5 taken: into `ai_productivity_boost`, capped** (§8). On this read the owner's KPI goes from 28.8 to about 59 (component ≈ 89.6), so the master rises by about the KPI's weight times 30. The KPI page line moved to the AI Productivity Boost tile and now says "(counts up to 4 h a day)" | none |
+  - **Decision 5 taken: into `ai_productivity_boost`, capped** (§8). On this read the owner's KPI goes from 28.8 to about 59 (component ≈ 89.6), so the master rises by about the KPI's weight times 30. The KPI page line moved to the AI Productivity Boost tile and now says "(counts up to 4 h a day)" (#667).
+  - **Live 2026-12-12 ~05:20Z** (image `c754b52`). In the deployed api: `sys.v1.directing.daily_minutes` registered, the owner's component 91.0, the KPI computing 59.9. After the 07:00Z recalc the stored `ai_productivity_boost` was 60.31 and 60.43, and the master went from 26.7 to 28.31, less than the predicted 6 points, likely because of the learned KPI weights (not read yet) | none |
 
 Each phase is one PR. A and B change nothing the score reads.
