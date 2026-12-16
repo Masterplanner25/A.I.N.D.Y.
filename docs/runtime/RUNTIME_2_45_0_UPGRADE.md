@@ -1,6 +1,6 @@
 ---
 title: "Runtime 2.45.0 adoption"
-last_verified: "2026-12-15"
+last_verified: "2026-12-16"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -65,5 +65,16 @@ Released per `docs/operations/DEPLOYMENT.md` §7: CI publishes the image, then o
 `docker exec <api> python -c "import AINDY._version as v, importlib.metadata as m; print(v.__version__, m.version('nodus-lang'))"`,
 expecting `2.45.0 6.7.0`.
 
-**Owed after the deploy:** the confirm line; `GET /platform/observability/requests` answers 200 with rows (closes
-FR-71); and after the next 07:00Z recalc, the five workflows' runs are `success` with no new `nodus.fallback`.
+**Live 2026-12-16 04:08:17Z** on the server: image `d9c77ec` (main after #677), deployed by `deploy_stack.py` in
+instance mode after App CI and `publish-image` passed on main. Backup first (`20261216T040724Z`). Confirm line:
+`2.45.0 6.7.0` (starlette `1.10.0`); boot `default-apps`, 16 plugins; heads `rc1driver0001` / `0022`; `api` and
+`mcp` healthy; `/health` 200; no traceback in the api log. Counters at the recreate (window opened 2026-12-13
+00:37Z): 301 server-key OpenAI calls, 1 server-key Anthropic call, 66 gate reservations. Rollback:
+`deploy_stack.py 5ecafde328f016d07ef8080dab8681ca7517b343`.
+
+**FR-71 closed live:** `GET /platform/observability/requests` as the owner (an operator; a read-only GET) answered
+200 with `summary`, `recent`, `recent_errors` and `execution_envelope`; `recent` held 50 rows with ISO
+`created_at` (`2026-12-16T04:06:15.516385`). It had failed on every call since at least 2026-10-25.
+
+**Owed:** after the next 07:00Z recalc, the five flow-graph workflows' runs are `success` with no new
+`nodus.fallback` (DEC-149 would now show a hidden step failure as `failed`).
