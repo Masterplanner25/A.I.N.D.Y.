@@ -1,6 +1,6 @@
 ---
 title: "Runtime Feature Requests — handoff to aindy-runtime"
-last_verified: "2026-12-06"
+last_verified: "2026-12-16"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -20,7 +20,7 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
-> **Open as of 2026-12-15:** none of ours. **FR-71 shipped in 2.45.0** (#1066), adopted 2026-12-15; it closes on one live look at the request panel (`RUNTIME_2_45_0_UPGRADE.md` §4).
+> **Open as of 2026-12-16:** none of ours. **FR-71 closed** on 2.45.0, live 2026-12-16: the route answered 200 with 50 rows (`RUNTIME_2_45_0_UPGRADE.md` §4).
 >
 > **Open as of 2026-12-06:** **FR-71 (P3: `GET /platform/observability/requests` fails every time: its flow returns a
 > raw `datetime`, and the `execution.completed` event cannot store it)**.
@@ -97,7 +97,7 @@ owner: "app-team"
 > denial) · FR-14 recurrence half · FR-6 items 2–3 · FR-37 (FR-19's client half, the ui-kit's —
 > ours is the cleanup after). **FR-32 … FR-36 all shipped in 2.20.0**, the day after four of them
 > were filed; FR-33's app half (declaring `args_schema`) is ours and pending.
-## FR-71 — `GET /platform/observability/requests` fails on every call: its flow returns a raw `datetime`, and `execution.completed` cannot store it ✅ SHIPPED in 2.45.0 (#1066: both options, ISO dates and a JSON-safe event writer); adopted 2026-12-15 (`RUNTIME_2_45_0_UPGRADE.md`); closes on the live read — filed 2026-12-06, P3
+## FR-71 — `GET /platform/observability/requests` fails on every call: its flow returns a raw `datetime`, and `execution.completed` cannot store it ✅ SHIPPED in 2.45.0 (#1066: both options, ISO dates and a JSON-safe event writer); adopted 2026-12-15 (`RUNTIME_2_45_0_UPGRADE.md`); **closed 2026-12-16**: live on the server, `GET /platform/observability/requests` answered 200 with 50 rows and ISO `created_at` — filed 2026-12-06, P3
 
 **What we see.** On the server (runtime 2.43.0), every call since at least 2026-10-25 has failed: six on 10-25,
 two on 12-06 at 02:21Z (traces `a4d44ab7-45c0-4d67-978d-25c19b082709`, `69f1f856-4f4c-4d40-ab93-773956d6fe4a`),
