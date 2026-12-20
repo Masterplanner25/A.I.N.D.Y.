@@ -1,8 +1,9 @@
 """What the agent's planner is told about the owner's published pieces (AGENT_DOMAIN_ACCESS_SPEC §5.1, phase A).
 
 A summary, not the pieces: how many, by series, and the gaps the owner's authority definition cares about
-(links to your own relevant pieces): pieces nothing of yours links to, and series whose next piece is not linked
-from the one before it (the *What's Next?* footer). Read-only over `drop_points`, the caller's own only, no paid
+(links to your own relevant pieces): pieces nothing of yours links to, and in each series how often a piece links
+the one before and how often the one before was updated to link it (the *What's Next?* footer). Links resolve
+through `link_resolver`, so a link to a copy never stored (the LinkedIn articles) still counts. Read-only over `drop_points`, the caller's own only, no paid
 call. Registered as the job `rippletrace.planning_context`, so the agent imports nothing of ours.
 
 Pieces are grouped by series; a series names its Work when the owner tied one to it (`works.container_id`, read
@@ -23,8 +24,7 @@ ORPHAN_TITLES = 4
 def planning_summary(*, user_id: Any, db: Session) -> dict[str, Any] | None:
     """The summary and its rendered block, or None when the caller has no pieces."""
     from apps.rippletrace.drop import DropPointDB
-    from apps.rippletrace.services.content_fetch import normalize_url
-    from apps.rippletrace.services.piece_links import _confirmed_series, _pieces, _targets, _uid
+    from apps.rippletrace.services.piece_links import _confirmed_series, _pieces, _resolver, _targets, _uid
     from apps.rippletrace.services.share_drafts import MADE
 
     owner = _uid(user_id)
@@ -32,8 +32,8 @@ def planning_summary(*, user_id: Any, db: Session) -> dict[str, Any] | None:
     if not pieces:
         return None
 
-    by_url = {normalize_url(c["url"]): p["key"] for p in pieces.values() for c in p["copies"] if c["url"]}
-    links_to = {key: _targets(piece, by_url)[0] for key, piece in pieces.items()}
+    resolver = _resolver(pieces)
+    links_to = {key: _targets(piece, resolver)[0] for key, piece in pieces.items()}
     inbound = {key: 0 for key in pieces}
     for targets in links_to.values():
         for target in targets:
@@ -50,9 +50,15 @@ def planning_summary(*, user_id: Any, db: Session) -> dict[str, Any] | None:
         members = [p for p in dated if normalized in p["entities"]]
         if not members:
             continue
-        unlinked = sum(1 for prev, nxt in zip(members, members[1:]) if nxt["key"] not in links_to[prev["key"]])
+        pairs = list(zip(members, members[1:]))
+        # Both directions (2026-12-20): the owner's footers link back to every earlier piece ("catch up on the
+        # series"), while the What's Next update (the earlier piece linking the new one) is a practice not
+        # started yet. Counting only the forward link read a well-linked series as 100% unlinked.
+        unlinked = sum(1 for prev, nxt in pairs if nxt["key"] not in links_to[prev["key"]])
+        links_previous = sum(1 for prev, nxt in pairs if prev["key"] in links_to[nxt["key"]])
         series.append({"name": name, "pieces": len(members), "latest": members[-1]["date"].date().isoformat(),
-                       "next_not_linked": unlinked, "works": works.get(normalized, [])})
+                       "links_previous": links_previous, "next_not_linked": unlinked,
+                       "works": works.get(normalized, [])})
 
     share_made = (db.query(DropPointDB.id).filter(DropPointDB.user_id == owner, DropPointDB.share_drafts == MADE)
                   .count())
@@ -99,10 +105,12 @@ def render_block(summary: dict[str, Any]) -> str:
         titles = "; ".join(clip(t, 70) for t in summary.get("orphan_titles") or [])
         lines.append(f"- {summary['orphans']} pieces have no link from any other piece of theirs (authority gap)"
                      + (f". Most recent: {titles}" if titles else ""))
-    gaps = [s for s in summary.get("series") or [] if s["next_not_linked"]]
-    if gaps:
-        lines.append("- Series where a piece does not link to the next one (the What's Next footer): "
-                     + "; ".join(f"{s['name']} ({s['next_not_linked']} of {s['pieces'] - 1})" for s in gaps))
+    linked = [s for s in summary.get("series") or [] if s["pieces"] > 1]
+    if linked:
+        lines.append("- Links between neighbours in a series, of the pairs: a piece links the one before / "
+                     "the one before was updated to link it (the What's Next footer): "
+                     + "; ".join(f"{s['name']} {s['links_previous']} / {s['pieces'] - 1 - s['next_not_linked']}"
+                                 f" of {s['pieces'] - 1}" for s in linked))
     if summary.get("links_unknown"):
         lines.append(f"- {summary['links_unknown']} pieces have copies whose links were never read, so the gaps above "
                      "may be fewer")

@@ -152,12 +152,12 @@ def test_rippletrace_summary_names_the_authority_gaps(db_session):
     # Another user's link to Part Three does not count for the owner.
     assert summary["orphans"] == 1 and summary["orphan_titles"] == ["Part Three"]
     assert summary["series"] == [{"name": "Agents Series", "pieces": 3, "latest": "2026-09-15",
-                                  "next_not_linked": 2, "works": []}]
+                                  "links_previous": 2, "next_not_linked": 2, "works": []}]
     assert summary["links_unknown"] == 1
     block = summary["block"]
     assert "3 pieces, 2026-09-01 to 2026-09-15; latest: Part Three" in block
     assert "1 pieces have no link from any other piece of theirs (authority gap). Most recent: Part Three" in block
-    assert "Agents Series (2 of 2)" in block
+    assert "Agents Series 2 / 0 of 2" in block  # each links the one before; neither earlier piece links forward
     assert len(block) <= BLOCK_CAP
     assert planning_summary(user_id=uuid.uuid4(), db=db_session) is None
 
