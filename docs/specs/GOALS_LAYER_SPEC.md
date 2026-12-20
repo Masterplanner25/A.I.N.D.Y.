@@ -234,3 +234,95 @@ three that are empty or static. What a later read would need:
 2. **Alignment from the goal's measure, not its words.** Scoring alignment against the linked objectives, as progress
    now is, would let the loop's goal weighting act. Not scoped.
 
+
+## 11. The two §10 follow-ups, scoped (2026-12-20)
+
+Owner, 2026-12-20: scope the alignment fix; revenue is entered by the owner, and a goal measured that way needs a
+weekly or monthly check-in reminder. Lead-finding, the route that was to bring revenue in through Freelance, is
+parked (MARKET_MODEL_SPEC §8.1), so nothing else will ever record it.
+
+### 11.1 Alignment: why it reads 0.00, and what replaces it
+
+Read live on 2026-12-20: all 81 `loop_adjustments` of the last 14 days carry `goal_alignment` 0.0.
+
+**It could never have been anything else, and not only because of the words.** `_apply_goal_weighting`
+(`apps/analytics/services/reasoning/decision_engine.py`) runs inside `decide()`, **before the loop picks a task**.
+At that point the next action is the generic *"Continue the highest-priority in-progress task"* or *"Reprioritize
+current tasks around execution bottlenecks"*; `run_loop` fills in the real task (`_get_top_incomplete_task`,
+`_reprioritize_tasks`) afterwards. So the keyword overlap compares a fixed sentence with the goals' names.
+
+**What the links already say** (live, 2026-12-20):
+
+| Goal | Measure | Priority | Linked objectives |
+|---|---|---|---|
+| Financial Freedom | anchor (USD 1,000,000) | 0.9 | none |
+| Sustainable funding models in place | declared | 0.7 | none |
+| Formation of strategic partnerships | objectives | 0.5 | Partnership Development |
+| Successful deployment of enabling platforms | objectives | 0.5 | Platform Enablement |
+
+Open tasks: 13 under a Platform Enablement strategy, 2 under no strategy.
+
+**The change:**
+1. **A task serves a goal** when the task's strategy serves an objective the goal is linked to
+   (task → `strategy_id` → strategy's `objective_id` → `goal_objectives`). No words are read. A task with no
+   strategy serves no goal.
+2. **Alignment is computed after the task is chosen**, in `run_loop`, for the task it names (for `reprioritize_tasks`,
+   the share of the reprioritized tasks that serve a goal). It is the `ranked_priority` of the highest-ranked goal the
+   task serves, 0 when it serves none. It is recorded on the adjustment as today (`goal_summary.goal_alignment`,
+   `next_action.goal_alignment`), now with the goal it serves.
+3. **The override moves with it.** Today: top goal ranked ≥ 0.70, measured, and alignment < 0.25 → `review_plan`.
+   After: the top goal is ranked ≥ 0.70 and measured, and **no open task serves it** → `review_plan` with the title
+   *"No open task serves {goal}"*. That is a fact the person can act on (link the goal to an objective, or plan work
+   under one), where "realign work" was not.
+4. **Any goal may be linked to objectives**, an anchor or declared one included, for alignment only. Its progress
+   still comes from its measure (§4). Without this, Financial Freedom can never be served by any task.
+5. **`calculate_goal_alignment`'s keyword overlap is retired**, as decision 3 retired it for progress. The autonomy
+   gate's `goal_alignment` (`apps/agent/agents/triggers.py`) scores scheduled jobs (`task_recurrence_check`,
+   the recalc), which serve no goal of the person's; it takes the trigger type's default, as it does when the job is
+   missing.
+
+**What it changes on the live data, once built:** the 13 Platform Enablement tasks read as serving *Successful
+deployment of enabling platforms* (0.5 priority). Financial Freedom serves nothing until it is linked (decision 11.4).
+
+**What it does not do:** pick a different task. `_get_top_incomplete_task` keeps its order; alignment is read and
+recorded, and the override names the gap. Steering the choice is decision 11.3.
+
+### 11.2 Check-ins: the person records an anchor's value, and is asked to
+
+**A check-in** is a reading the person records against an anchor goal: an amount, a date, an optional note. A new
+table `goal_check_ins` (goal_id, user_id, amount, recorded_on, note, created_at), migration with `IF NOT EXISTS`.
+
+- **The goal's value** is the sum of its check-ins (*amount earned since the last one*), for a goal that has a
+  check-in cadence. A goal without one keeps its domain resolver (§4): USD reads Freelance, tasks read tasks.
+  Both at once would count Freelance revenue twice the day it is entered by hand as well.
+- **A cadence per goal:** `weekly` or `monthly` (or none). Set on the goal in the Goals panel.
+- **Due** when no check-in was recorded in the current week (Monday start) or calendar month.
+- **The reminder:**
+  - **Email**, through the runtime's `email_channel.send_email`, as the release handoff sends (§6 of
+    RELEASE_HANDOFF_SPEC): once per due period, recorded on the goal so a failed send is not retried every run.
+    A daily job, `schedule_job(..., outward=True)` with `@outward_job`, so the laptop's dev stack never mails.
+  - **In the app:** the Goals panel shows *"Check-in due"* on the goal with the amount field, and the planner's goal
+    line says when it was last checked in.
+- **Nothing is manufactured.** A missed check-in does not record 0: the goal reads *last checked in N days ago*, its
+  progress unchanged. "No measurement yet" stays until the first check-in.
+- **Not in this scope:** replying to the reminder email with the amount (the release handoff's Sent Mail pattern,
+  RELEASE_HANDOFF_SPEC phase 3b, would carry it; later if the email is where the person wants to answer).
+
+**What it changes:** Financial Freedom gets a number at its first check-in. Ranked as today, a measured goal at 0.9
+priority and near 0% progress ranks about 0.705, which is over the override's 0.70. **With 11.1 built and the goal
+linked to no objective, every loop decision would then say "No open task serves Financial Freedom"** (the thrash guard
+holds a repeated decision for 60 minutes). That is decision 11.4's reason.
+
+### 11.3 Decisions: the owner's
+
+1. **Build order.** *Recommended:* 11.1 (alignment) and 11.2 (check-ins) as two PRs, alignment first; it needs no
+   data from the person.
+2. **Check-in amount.** *Recommended:* amount earned since the last check-in, summed. Alternative: the running total
+   to date, latest wins (simpler to answer if the person keeps a total elsewhere, but one wrong entry is the value).
+3. **Steering.** *Recommended:* none yet: record alignment and name the gap, as above. Alternative: among the ready
+   tasks of the same priority, prefer one that serves the highest-ranked goal.
+4. **Financial Freedom's objectives.** Which plan objectives serve it, if any (the plan has three: Ethical AI
+   Framework, Partnership Development, Platform Enablement)? *Recommended:* link it before or with 11.2, or the override in 11.2's last
+   paragraph fires on every decision.
+5. **Cadence.** Weekly or monthly for Financial Freedom. *Recommended:* monthly (income arrives monthly, and a weekly
+   zero is noise); the per-goal setting allows either.
