@@ -191,6 +191,17 @@ def test_the_planner_block_carries_relations_and_objectives(db_session, plan, mo
     assert "do not invent more" in block
 
 
+def test_the_planner_sees_every_work(db_session):
+    """Owner, 2026-12-20: the agent sees all the works. A cap of 12 hid a finished series once 13 existed."""
+    for n in range(15):
+        _work(db_session, f"Work {n:02d}", summary=f"Summary {n}.")
+    _work(db_session, "Old series", summary="Finished.", kind="series", status="finished")
+    ctx = ws.work_context(user_id=USER, db=db_session)
+    assert len(ctx["works"]) == 16 and ctx["works"][-1]["name"] == "Old series"  # every one, finished last
+    assert "- Old series (series, creator, finished): Finished." in ctx["block"]
+    assert "not shown" not in ctx["block"]
+
+
 def test_no_works_adds_nothing_to_the_plan(db_session, monkeypatch):
     assert ws.work_context(user_id=USER, db=db_session) is None
 
