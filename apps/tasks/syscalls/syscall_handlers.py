@@ -288,12 +288,17 @@ def _handle_task_complete(payload: dict, ctx: SyscallContext) -> dict:
 
 
 def _handle_task_complete_full(payload: dict, ctx: SyscallContext) -> dict:
-    from apps.tasks.services.task_service import execute_task_completion
+    from apps.tasks.services.task_service import execute_task_completion, find_task
 
     name = _task_name(payload, "sys.v1.task.complete_full")
     user_id = _context_user_id(ctx)
     db, owns_session = _session_from_context(ctx)
     try:
+        # An unknown name is an error, as in `sys.v1.task.delete`. `complete_task` answers it with a
+        # "not found" message inside a success, so run 2e410537 (2026-12-20) "completed" a task that
+        # never existed and its plan, built on 15 tasks where 3 existed, read as working.
+        if find_task(db, name, user_id=user_id) is None:
+            raise ValueError(f"No task named {name!r}")
         result = execute_task_completion(
             db=db, name=name, user_id=user_id, defer_infinity=bool(payload.get("defer_infinity"))
         )
