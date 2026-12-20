@@ -33,7 +33,9 @@ function pct(value) {
   return value != null ? `${Math.round(value * 100)}%` : "—";
 }
 
-export default function PlanStructure({ structure, compact = false }) {
+// `wide`: the dashboard's full-width active plan. The plan's words in two columns (what it is on
+// the left, how it is judged on the right) instead of one long column.
+export default function PlanStructure({ structure, compact = false, wide = false }) {
   if (!structure) return null;
 
   const phases = structure.phases || [];
@@ -45,7 +47,7 @@ export default function PlanStructure({ structure, compact = false }) {
   return (
     <div style={{ fontSize: compact ? "12px" : "13px" }}>
       {/* Core fields */}
-      <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : "1fr 1fr", gap: "12px", marginBottom: "20px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: compact ? "1fr" : wide ? "minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr)" : "1fr 1fr", gap: wide ? "16px 32px" : "12px", marginBottom: "20px" }}>
         <Field label="Vision" value={structure.vision_statement} />
         <Field label="Mechanism" value={structure.primary_mechanism} />
         <Field label="Horizon" value={structure.time_horizon_years ? `${structure.time_horizon_years} years` : "—"} />
@@ -53,52 +55,57 @@ export default function PlanStructure({ structure, compact = false }) {
         <Field label="Confidence" value={pct(structure.confidence_at_synthesis)} />
       </div>
 
-      {domains.length > 0 &&
-        <Section label="Core Domains">
-          {safeMap(domains, (d, i) =>
-            <div key={i} style={{ marginBottom: "6px" }}>
-              <span style={{ color: "#00ffaa", fontWeight: "600" }}>{d.name}</span>
-              {d.intent && <p style={{ color: "#a1a1aa", margin: "2px 0 0 0" }}>{d.intent}</p>}
-            </div>)
+      <div style={wide ? { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(380px, 100%), 1fr))", gap: "8px 32px" } : undefined}>
+        <div>
+          {domains.length > 0 &&
+            <Section label="Core Domains">
+              {safeMap(domains, (d, i) =>
+                <div key={i} style={{ marginBottom: "6px" }}>
+                  <span style={{ color: "#00ffaa", fontWeight: "600" }}>{d.name}</span>
+                  {d.intent && <p style={{ color: "#a1a1aa", margin: "2px 0 0 0" }}>{d.intent}</p>}
+                </div>)
+              }
+            </Section>
           }
-        </Section>
-      }
 
-      {phases.length > 0 &&
-        <Section label="Phases">
-          {safeMap(phases, (p, i) =>
-            <div key={i} style={{ marginBottom: "8px" }}>
-              <span style={{ color: "#00ffaa", fontWeight: "600" }}>{p.name}</span>
-              {p.duration_months && <span style={{ color: "#71717a", marginLeft: "8px" }}>{p.duration_months}mo</span>}
-              {p.description && <p style={{ color: "#a1a1aa", margin: "2px 0 0 0" }}>{p.description}</p>}
-            </div>)
+          {phases.length > 0 &&
+            <Section label="Phases">
+              {safeMap(phases, (p, i) =>
+                <div key={i} style={{ marginBottom: "8px" }}>
+                  <span style={{ color: "#00ffaa", fontWeight: "600" }}>{p.name}</span>
+                  {p.duration_months && <span style={{ color: "#71717a", marginLeft: "8px" }}>{p.duration_months}mo</span>}
+                  {p.description && <p style={{ color: "#a1a1aa", margin: "2px 0 0 0" }}>{p.description}</p>}
+                </div>)
+              }
+            </Section>
           }
-        </Section>
-      }
+        </div>
+        <div>
+          {criteria.length > 0 &&
+            <Section label="Success Criteria">
+              <ul style={{ margin: 0, paddingLeft: "16px", color: "#a1a1aa" }}>
+                {safeMap(criteria, (c, i) => <li key={i}>{typeof c === "string" ? c : c?.description || c?.name || JSON.stringify(c)}</li>)}
+              </ul>
+            </Section>
+          }
 
-      {criteria.length > 0 &&
-        <Section label="Success Criteria">
-          <ul style={{ margin: 0, paddingLeft: "16px", color: "#a1a1aa" }}>
-            {safeMap(criteria, (c, i) => <li key={i}>{typeof c === "string" ? c : c?.description || c?.name || JSON.stringify(c)}</li>)}
-          </ul>
-        </Section>
-      }
+          {assets.length > 0 &&
+            <Section label="Key Assets">
+              <ul style={{ margin: 0, paddingLeft: "16px", color: "#a1a1aa" }}>
+                {safeMap(assets, (a, i) => <li key={i}>{typeof a === "string" ? a : a?.name || JSON.stringify(a)}</li>)}
+              </ul>
+            </Section>
+          }
 
-      {assets.length > 0 &&
-        <Section label="Key Assets">
-          <ul style={{ margin: 0, paddingLeft: "16px", color: "#a1a1aa" }}>
-            {safeMap(assets, (a, i) => <li key={i}>{typeof a === "string" ? a : a?.name || JSON.stringify(a)}</li>)}
-          </ul>
-        </Section>
-      }
-
-      {risks.length > 0 &&
-        <Section label="Risk Factors">
-          <ul style={{ margin: 0, paddingLeft: "16px", color: "#f87171" }}>
-            {safeMap(risks, (r, i) => <li key={i}>{typeof r === "string" ? r : r?.description || JSON.stringify(r)}</li>)}
-          </ul>
-        </Section>
-      }
+          {risks.length > 0 &&
+            <Section label="Risk Factors">
+              <ul style={{ margin: 0, paddingLeft: "16px", color: "#f87171" }}>
+                {safeMap(risks, (r, i) => <li key={i}>{typeof r === "string" ? r : r?.description || JSON.stringify(r)}</li>)}
+              </ul>
+            </Section>
+          }
+        </div>
+      </div>
 
       {structure.synthesis_notes &&
         <Section label="Synthesis Notes">

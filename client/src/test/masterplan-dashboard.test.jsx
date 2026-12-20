@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 import { AppProviders } from "./utils";
 
@@ -131,6 +131,46 @@ describe("MasterPlanDashboard", () => {
 
     expect(await screen.findByText(/no master plans yet\./i)).toBeInTheDocument();
     expect(screen.getByText(/create your first plan to begin tracking objectives/i)).toBeInTheDocument();
+  });
+
+  it("gives the active plan the page's width and lists the other versions below it", async () => {
+    // Owner, 2026-12-20: one plan was a 280px card in a grid built for many, everything stacked in
+    // a column with the rest of the screen empty.
+    mockListMasterPlans.mockResolvedValue({
+      plans: [
+        { id: 7, version_label: "Plan Alpha", status: "active", is_active: true },
+        { id: 3, version_label: "Plan Beta", status: "locked", is_active: false },
+      ],
+    });
+
+    render(
+      <AppProviders>
+        <MasterPlanDashboard />
+      </AppProviders>,
+    );
+
+    const active = await screen.findByTestId("active-plan");
+    expect(within(active).getByText("Plan Alpha")).toBeInTheDocument();
+    expect(within(active).getByTestId("plan-readouts")).toBeInTheDocument();
+    expect(within(active).getByTestId("plan-workspace")).toBeInTheDocument();
+    expect(within(active).queryByText("Plan Beta")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Other versions" })).toBeInTheDocument();
+    expect(screen.getByText("Plan Beta")).toBeInTheDocument();
+  });
+
+  it("shows no 'Other versions' heading when the active plan is the only one", async () => {
+    mockListMasterPlans.mockResolvedValue({
+      plans: [{ id: 7, version_label: "Plan Alpha", status: "active", is_active: true }],
+    });
+
+    render(
+      <AppProviders>
+        <MasterPlanDashboard />
+      </AppProviders>,
+    );
+
+    await screen.findByTestId("active-plan");
+    expect(screen.queryByRole("heading", { name: "Other versions" })).not.toBeInTheDocument();
   });
 
   const ACTIVE_PLAN = {
