@@ -167,7 +167,14 @@ def _goal_line(goal: dict) -> str:
     if measure == "anchor":
         target = f"{goal.get('target_value'):,.0f} {goal.get('unit') or ''}".strip() if goal.get("target_value") else "a number"
         due = f" by {goal['target_date']}" if goal.get("target_date") else ""
-        how = f"target {target}{due}; " + (reading or "no measurement yet")
+        check_in = goal.get("check_in")
+        if check_in:
+            # §11.2: the user checks this goal in; the number is theirs, entered by hand.
+            last = f"last {check_in['last_on']}" if check_in.get("last_on") else "no check-in yet"
+            how = (f"target {target}{due}; " + (reading or "no measurement yet")
+                   + f"; the user checks it in {check_in['cadence']}, {last}" + ("; due now" if check_in.get("due") else ""))
+        else:
+            how = f"target {target}{due}; " + (reading or "no measurement yet")
     elif measure == "objectives":
         how = f"through objectives {', '.join(goal.get('objectives') or [])}; " + (reading or "no work planned yet")
     else:

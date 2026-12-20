@@ -206,6 +206,8 @@ Claude Code's `aindy` MCP keeps its `docker exec` and gains `DOCKER_HOST=ssh://<
    pieces the other four act on. Seven inward jobs run: the 07:00 Infinity and 06:00 ETA recalculations, task
    reminders and recurrence, the lease heartbeat, the wait recovery poll and the resume watchdog. Also off: real mail
    (mailpit), both GitHub tokens, the ngrok token, durable agent continuation. ✅ **Confirmed 2026-11-25 (owner).**
+   Since 2026-12-20 a tenth outward job, `goal_check_in_reminders` (it mails; GOALS_LAYER_SPEC §11.2), by the
+   same rule.
 7. **The laptop stack afterwards.** Kept as the dev stack, not started at sign-in (**recommended**), or removed.
    ✅ **Taken 2026-11-25 (owner): kept as the dev stack**, started by hand with the overlay (phase F does the
    sign-in change).

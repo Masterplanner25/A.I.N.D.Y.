@@ -38,3 +38,12 @@ export function createGoal({ name, description, objectiveIds = [], priority = 0.
     }),
   });
 }
+
+// GOALS_LAYER_SPEC §11.2: an amount earned (or, negative, lost) since the last check-in, against a goal measured by a
+// number. The goal's value is the sum of its check-ins.
+export function checkInGoal(id, { amount, recordedOn, note }) {
+  return authRequest(`/apps/goals/${encodeURIComponent(id)}/check-ins`, {
+    method: "POST",
+    body: JSON.stringify({ amount, recorded_on: recordedOn || null, note: note || null }),
+  });
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { confirmGoal, createGoal, dropGoal, getGoalsOverview, updateGoal } from "../../api/goals.js";
+import { checkInGoal, confirmGoal, createGoal, dropGoal, getGoalsOverview, updateGoal } from "../../api/goals.js";
 import { safeMap } from "../../utils/safe";
 import { refusalMessage } from "../../lib/apiError.js";
 
@@ -19,6 +19,7 @@ function unwrap(response) {
 function progressText(goal) {
   if (goal.measure === "declared") return "declared: you mark it done";
   if (goal.progress === null || goal.progress === undefined) {
+    if (goal.check_in?.cadence && !goal.check_in.count) return "no check-in yet";
     return goal.measure === "anchor" ? "no measurement yet" : "no work planned yet";
   }
   // An objectives goal at 100% has done all its planned work; it is still the person's to call done (owner, 2026-11-09).
@@ -107,7 +108,58 @@ function Proposal({ goal, objectives, busy, onConfirm, onDrop }) {
   );
 }
 
-function Goal({ goal, busy, onDone, onReopen, onDrop, onPriority }) {
+// GOALS_LAYER_SPEC §11.2 (owner, 2026-12-20): a goal measured by a number that nothing else measures (revenue) is
+// checked in by you, weekly or monthly: the amount earned, or lost (negative), since the last check-in.
+const CADENCES = [["none", "no check-ins"], ["weekly", "weekly"], ["monthly", "monthly"]];
+
+function money(value, unit) {
+  return `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${unit || ""}`.trim();
+}
+
+function CheckIn({ goal, busy, onCadence, onCheckIn }) {
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const info = goal.check_in;
+  const cadence = info?.cadence || "none";
+  const number = Number(amount);
+  const valid = amount.trim() !== "" && Number.isFinite(number);
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!valid) return;
+    if (await onCheckIn(goal.id, { amount: number, note: note.trim() })) {
+      setAmount("");
+      setNote("");
+    }
+  };
+  return (
+    <div className="space-y-2 pt-1" data-testid="goal-check-in">
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
+        <label className="flex items-center gap-1">
+          check-ins
+          <select aria-label={`Check-ins for ${goal.name}`} disabled={busy} value={cadence}
+            onChange={(e) => onCadence(goal.id, e.target.value)}
+            className="rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[11px] text-zinc-300">
+            {safeMap(CADENCES, ([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+        {info?.count > 0 &&
+          <span>{money(info.total, goal.unit)} recorded · last {info.last_on}</span>}
+        {info?.due && <span className="font-bold text-amber-400" data-testid="check-in-due">Check-in due</span>}
+      </div>
+      {cadence !== "none" &&
+        <form className="flex flex-wrap items-center gap-2" onSubmit={submit}>
+          <input aria-label={`Amount for ${goal.name}`} type="number" step="any" placeholder="earned (− for a loss)"
+            value={amount} onChange={(e) => setAmount(e.target.value)} className={`w-40 ${INPUT}`} />
+          <input aria-label={`Note for ${goal.name}`} placeholder="note (optional)" maxLength={500} value={note}
+            onChange={(e) => setNote(e.target.value)} className={`min-w-0 flex-1 ${INPUT}`} />
+          <button type="submit" className={PRIMARY} disabled={busy || !valid}>Check in</button>
+        </form>
+      }
+    </div>
+  );
+}
+
+function Goal({ goal, busy, onDone, onReopen, onDrop, onPriority, onCadence, onCheckIn }) {
   const progress = goal.progress;
   const done = goal.status === "completed";
   return (
@@ -122,6 +174,8 @@ function Goal({ goal, busy, onDone, onReopen, onDrop, onPriority }) {
           <div className="h-1 rounded bg-[#00ffaa]" style={{ width: `${Math.round(progress * 100)}%` }} />
         </div>
       }
+      {goal.status === "active" && goal.measure === "anchor" &&
+        <CheckIn goal={goal} busy={busy} onCadence={onCadence} onCheckIn={onCheckIn} />}
       <div className="flex flex-wrap items-center gap-2 pt-1">
         {goal.status === "active" && <PrioritySelect goal={goal} busy={busy} onPriority={onPriority} />}
         {goal.status === "active" && goal.measure !== "anchor" &&
@@ -243,7 +297,9 @@ export default function GoalsPanel() {
             onDone={(id) => run(() => updateGoal(id, { status: "completed" }))}
             onReopen={(id) => run(() => updateGoal(id, { status: "active" }))}
             onDrop={(id) => run(() => dropGoal(id))}
-            onPriority={(id, priority) => run(() => updateGoal(id, { priority }))} />
+            onPriority={(id, priority) => run(() => updateGoal(id, { priority }))}
+            onCadence={(id, cadence) => run(() => updateGoal(id, { check_in_cadence: cadence }))}
+            onCheckIn={(id, entry) => run(() => checkInGoal(id, entry))} />
         ))}
       </ul>
       <AddGoal objectives={objectives} busy={busy} onAdd={(goal) => run(() => createGoal(goal))} />

@@ -51,6 +51,7 @@
     "/apps/genesis/synthesize",
     "/apps/goals",
     "/apps/goals/:p",
+    "/apps/goals/:p/check-ins",
     "/apps/goals/:p/confirm",
     "/apps/goals/:p/drop",
     "/apps/goals/overview",

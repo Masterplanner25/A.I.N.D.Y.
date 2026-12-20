@@ -83,6 +83,17 @@ def measure_goal(db, goal: Goal) -> dict[str, Any]:
     ``None`` is never 0: an anchor whose unit nothing measures, or objectives with no planned work, are *unmeasured*,
     and a declared goal has no number by design. Nothing is manufactured (audit D4)."""
     measure = goal.measure or MEASURE_DECLARED
+    if measure == MEASURE_ANCHOR and getattr(goal, "check_in_cadence", None):
+        # §11.2 (owner, 2026-12-20): a goal the person checks in is measured by the sum of the check-ins, not by a
+        # domain resolver; both at once would count the same income twice. A net loss reads 0%, a real reading.
+        from apps.masterplan.services.goal_check_ins import total
+
+        amount, count = total(db, goal)
+        if count == 0:
+            return {"progress": None, "reason": "no_check_in_yet"}
+        if not goal.target_value or goal.target_value <= 0:
+            return {"progress": None, "reason": "no_goal_value"}
+        return {"progress": round(max(0.0, min(1.0, amount / float(goal.target_value))), 4), "reason": None}
     if measure == MEASURE_ANCHOR:
         from AINDY.platform_layer.registry import get_job
 

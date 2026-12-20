@@ -166,6 +166,8 @@ class GoalEdit(BaseModel):
     description: str | None = None
     priority: float | None = Field(default=None, ge=0.0, le=1.0)
     objective_ids: list[str] | None = None
+    # §11.2: "weekly" | "monthly", or "none" to stop. An anchor goal only.
+    check_in_cadence: str | None = None
 
 
 class GoalUpdate(GoalEdit):
@@ -259,3 +261,30 @@ def update_goal_route(
 
     return _execute_goals(request, "goals.update", handler, db=db, user_id=user_id)
 
+
+class GoalCheckInBody(BaseModel):
+    amount: float  # earned since the last check-in; negative for a loss
+    recorded_on: date | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+@router.post("/{goal_id}/check-ins")
+@limiter.limit("30/minute")
+def check_in_goal_route(
+    request: Request,
+    goal_id: str,
+    body: GoalCheckInBody,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Record an amount earned or lost since the last check-in, against a goal measured by a number
+    (GOALS_LAYER_SPEC §11.2). The goal's value is the sum of its check-ins."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.masterplan.services.goal_seeding import check_in_goal
+
+        return _goal_call(lambda: check_in_goal(db, user_id, goal_id, amount=body.amount,
+                                                recorded_on=body.recorded_on, note=body.note))
+
+    return _execute_goals(request, "goals.check_in", handler, db=db, user_id=user_id)
