@@ -271,8 +271,9 @@ Practice: AI Search Optimization.
 ```
 
 - **Only confirmed Works.** A proposal the owner has not answered is not a fact the agent may use.
-- **A budget.** A fixed cap on lines, most relevant Works first (active, linked to the current
-  phase's strategies), so the block cannot crowd out the plan.
+- **Every Work, active first.** Built with a fixed cap of 12 so the block could not crowd out the plan;
+  **removed by the owner 2026-12-20** ("the agent should be able to see all the works") when the cap hid
+  a finished series. All 13 Works measured 6,666 characters.
 - **Depth through memory, not the block.** The block says *what* exists; `memory.recall` over
   `published_work` returns *what it says*. The marketing run of 2026-09-25 would then have known
   the series exist, what they demonstrate, and could have cited them.

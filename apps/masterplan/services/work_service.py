@@ -30,9 +30,6 @@ from apps.masterplan.work_model import (
 
 logger = logging.getLogger(__name__)
 
-#: What the planner block may carry at most (§6): the block must never crowd out the plan.
-PLANNER_WORK_LIMIT = 12
-
 _TRACKED_FIELDS = ("name", "kind", "summary", "role", "status", "url", "declared_target", "success_criteria",
                    "shared_name")
 
@@ -444,9 +441,6 @@ def render_work_block(ctx: dict | None) -> str:
             # Measured by the Resolution Check (RESOLUTION_CHECK_SPEC §4): where AI search work is needed.
             line += f". {work['search']}"
         lines.append(line)
-    hidden = int(ctx.get("total") or 0) - len(ctx["works"])
-    if hidden > 0:
-        lines.append(f"({hidden} more not shown)")
     return "\n".join(lines) + "\n"
 
 
@@ -463,7 +457,10 @@ def _search_lines(db: Session, uid) -> dict[str, str]:
 
 def work_context(*, user_id: Any, db: Session) -> dict | None:
     """The owner's works, compact, for the planner block. Only what the owner stated or confirmed
-    exists in this table, so all of it may be used. Active first, capped at PLANNER_WORK_LIMIT."""
+    exists in this table, so all of it may be used. Every work, active first.
+
+    Owner, 2026-12-20: the agent sees ALL the works. The cap of 12 (§6's "budget") hid the 2025 Duality of Progress
+    Series once the three planned books were added; all 13 measured 6,666 characters against 6,394 for 12."""
     uid = parse_user_id(user_id)
     if uid is None:
         return None
@@ -472,7 +469,7 @@ def work_context(*, user_id: Any, db: Session) -> dict | None:
     if not works:
         return None
     order = {"active": 0, "planned": 1, "paused": 2, "finished": 3}
-    works = sorted(works, key=lambda w: (order.get(w["status"], 9), w["name"].lower()))[:PLANNER_WORK_LIMIT]
+    works = sorted(works, key=lambda w: (order.get(w["status"], 9), w["name"].lower()))
     names = {w["id"]: w["name"] for w in listing["works"]}
     relations: dict[str, list[str]] = {}
     for link in listing["links"]:
