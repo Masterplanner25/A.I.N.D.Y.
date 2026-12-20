@@ -9,6 +9,7 @@ owner: "app-team"
 # Goals layer: what the person is working toward, above any one plan
 
 **Status:** scoped 2026-11-09; §8 decided the same day (all six as recommended). Not built.
+§11 (alignment from links, owner check-ins) scoped and decided 2026-12-20.
 
 **Origin.** The 2026-11-01 audit found Goals to be a dead twin (finding 6), and the owner decided on 2026-11-08 (D2) to
 **wire it up as a separate user-level layer**, the model `STRATEGY_LAYER_SPEC` §6 Q1 and Q6 preserved. The owner asked
@@ -292,7 +293,7 @@ recorded, and the override names the gap. Steering the choice is decision 11.3.
 **A check-in** is a reading the person records against an anchor goal: an amount, a date, an optional note. A new
 table `goal_check_ins` (goal_id, user_id, amount, recorded_on, note, created_at), migration with `IF NOT EXISTS`.
 
-- **The goal's value** is the sum of its check-ins (*amount earned since the last one*), for a goal that has a
+- **The goal's value** is the sum of its check-ins (*amount earned or lost since the last one*; decision 2), for a goal that has a
   check-in cadence. A goal without one keeps its domain resolver (§4): USD reads Freelance, tasks read tasks.
   Both at once would count Freelance revenue twice the day it is entered by hand as well.
 - **A cadence per goal:** `weekly` or `monthly` (or none). Set on the goal in the Goals panel.
@@ -313,16 +314,12 @@ priority and near 0% progress ranks about 0.705, which is over the override's 0.
 linked to no objective, every loop decision would then say "No open task serves Financial Freedom"** (the thrash guard
 holds a repeated decision for 60 minutes). That is decision 11.4's reason.
 
-### 11.3 Decisions: the owner's
+### 11.3 Decisions: **all five taken by the owner, 2026-12-20**
 
-1. **Build order.** *Recommended:* 11.1 (alignment) and 11.2 (check-ins) as two PRs, alignment first; it needs no
-   data from the person.
-2. **Check-in amount.** *Recommended:* amount earned since the last check-in, summed. Alternative: the running total
-   to date, latest wins (simpler to answer if the person keeps a total elsewhere, but one wrong entry is the value).
-3. **Steering.** *Recommended:* none yet: record alignment and name the gap, as above. Alternative: among the ready
-   tasks of the same priority, prefer one that serves the highest-ranked goal.
-4. **Financial Freedom's objectives.** Which plan objectives serve it, if any (the plan has three: Ethical AI
-   Framework, Partnership Development, Platform Enablement)? *Recommended:* link it before or with 11.2, or the override in 11.2's last
-   paragraph fires on every decision.
-5. **Cadence.** Weekly or monthly for Financial Freedom. *Recommended:* monthly (income arrives monthly, and a weekly
-   zero is noise); the per-goal setting allows either.
+1. **Build order: as recommended.** 11.1 (alignment) and 11.2 (check-ins) as two PRs, alignment first.
+2. **A check-in records the amount earned or lost** since the last one, and the goal's value is their sum. A loss is
+   a negative amount; the value can go down.
+3. **Steering: none.** Record alignment and flag the gap, as 11.1 describes; the task order is unchanged.
+4. **Financial Freedom is served by Platform Enablement.** The link is made when 11.1 is live, so the override does not
+   fire on every decision once the goal is measured.
+5. **Monthly** check-ins for Financial Freedom.
