@@ -818,7 +818,22 @@ def _recalculate_active_masterplan_eta(db: Session, owner_user_id) -> tuple[bool
     return False, None, None
 
 
-def orchestrate_task_completion(db: Session, name: str, user_id: str | uuid.UUID | None) -> dict:
+def orchestrate_task_completion(
+    db: Session,
+    name: str,
+    user_id: str | uuid.UUID | None,
+    *,
+    defer_infinity: bool = False,
+) -> dict:
+    """Everything a completion sets off: memory, the ETA, the Infinity re-score, automations.
+
+    `defer_infinity` skips the Infinity re-score, and only that. An agent run passes it
+    (the `task.complete` tool): the run's completion hook re-scores once when the run
+    ends (`handle_agent_run_completed`), and every syscall here counts against the run's
+    100-syscall cap. With the re-score in each completion, the fifth `task.complete` of
+    run 2e410537 (2026-12-20) was refused at 104 > 100. A run that fails before it ends
+    gets no hook; the daily 07:00Z recalc scores its completions.
+    """
     owner_user_id = _user_uuid(user_id)
     task = find_task(db, name, user_id=user_id)
     if not task or not owner_user_id:
@@ -915,20 +930,21 @@ def orchestrate_task_completion(db: Session, name: str, user_id: str | uuid.UUID
     )
 
     orchestration = {"next_action": None}
-    try:
-        from AINDY.platform_layer.registry import get_job
+    if not defer_infinity:
+        try:
+            from AINDY.platform_layer.registry import get_job
 
-        execute_infinity_orchestrator = get_job("analytics.infinity_execute")
-        if execute_infinity_orchestrator is None:
-            raise RuntimeError("analytics.infinity_execute job is not registered")
+            execute_infinity_orchestrator = get_job("analytics.infinity_execute")
+            if execute_infinity_orchestrator is None:
+                raise RuntimeError("analytics.infinity_execute job is not registered")
 
-        orchestration = execute_infinity_orchestrator(
-            user_id=owner_user_id,
-            trigger_event="task_completion",
-            db=db,
-        )
-    except Exception as exc:
-        logger.warning("Task completion orchestration failed: %s", exc)
+            orchestration = execute_infinity_orchestrator(
+                user_id=owner_user_id,
+                trigger_event="task_completion",
+                db=db,
+            )
+        except Exception as exc:
+            logger.warning("Task completion orchestration failed: %s", exc)
 
     try:
         current_task_automation = queue_task_automation(
@@ -979,7 +995,8 @@ def orchestrate_task_completion(db: Session, name: str, user_id: str | uuid.UUID
         "eta_recalculated": eta_recalculated,
         "masterplan_id": masterplan_id,
         "masterplan_projection": masterplan_projection,
-        "score_orchestrated": True,
+        "score_orchestrated": not defer_infinity,
+        "score_deferred": defer_infinity,
         "next_action": orchestration["next_action"],
         "unlocked_tasks": unlocked_tasks,
         "automation_runs": automation_runs,
@@ -987,14 +1004,22 @@ def orchestrate_task_completion(db: Session, name: str, user_id: str | uuid.UUID
     }
 
 
-def execute_task_completion(db: Session, name: str, user_id: str | uuid.UUID | None) -> dict:
+def execute_task_completion(
+    db: Session,
+    name: str,
+    user_id: str | uuid.UUID | None,
+    *,
+    defer_infinity: bool = False,
+) -> dict:
     from AINDY.runtime.flow_engine import execute_intent
 
+    intent_data = {"workflow_type": "task_completion", "task_name": name}
+    if defer_infinity:
+        # The intent is the flow's initial state, and `task_orchestrate` hands its state to
+        # `sys.v1.task.orchestrate`: this is how the flag reaches the orchestration.
+        intent_data["defer_infinity"] = True
     return execute_intent(
-        intent_data={
-            "workflow_type": "task_completion",
-            "task_name": name,
-        },
+        intent_data=intent_data,
         db=db,
         user_id=str(user_id) if user_id is not None else None,
     )

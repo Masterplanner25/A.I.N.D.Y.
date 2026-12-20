@@ -61,6 +61,27 @@ def register() -> None:
         egress_scope="internal",
     )(task_complete)
 
+    register_tool(
+        "task.delete",
+        result_schema=TOOL_RESULTS["task.delete"],
+        # High: a deletion cannot be undone, so the run waits for the owner's approval first.
+        risk="high",
+        description=(
+            "Delete a task the user has decided not to do, by its exact name. Use this, not "
+            "task.complete, when the user drops, cancels or deletes a task: task.complete records "
+            "the work as done and the score counts it. A completed task cannot be deleted. "
+            "Returns {deleted, task_name}."
+        ),
+        args_schema={
+            "required": ["task_name"],
+            "properties": {"task_name": {"type": "string", "description": "the exact task name"}},
+        },
+        capability="tool:task.delete",
+        required_capability="manage_tasks",
+        category="task",
+        egress_scope="internal",
+    )(task_delete)
+
 
 def task_create(args: dict, user_id: str, db) -> dict:
     data = _dispatch_tool_syscall("sys.v1.task.create", args, user_id, capability="task.create")
@@ -68,4 +89,13 @@ def task_create(args: dict, user_id: str, db) -> dict:
 
 
 def task_complete(args: dict, user_id: str, db) -> dict:
-    return _dispatch_tool_syscall("sys.v1.task.complete_full", args, user_id, capability="task.complete_full")
+    # `defer_infinity`: the run's completion hook re-scores once at the end. Re-scoring in each
+    # completion spent ~25 syscalls apiece and capped a run at four completions (104 > 100,
+    # run 2e410537, 2026-12-20). See `orchestrate_task_completion`.
+    payload = {**args, "defer_infinity": True}
+    return _dispatch_tool_syscall("sys.v1.task.complete_full", payload, user_id, capability="task.complete_full")
+
+
+def task_delete(args: dict, user_id: str, db) -> dict:
+    data = _dispatch_tool_syscall("sys.v1.task.delete", args, user_id, capability="task.delete")
+    return {"deleted": bool(data.get("deleted")), "task_name": data.get("task_name")}

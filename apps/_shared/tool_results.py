@@ -58,6 +58,7 @@ TOOL_RESULTS: dict[str, dict] = {
     ),
     "leadgen.act": _obj(status=_ANY, actions=_LIST, skipped=_LIST, count=_I, dry_run=_B, would_act=_ANY),
     "task.create": _obj(task_id=_ANY, name=_ANY, status=_ANY),
+    "task.delete": _obj(deleted=_B, task_name=_S),
     "arm.analyze": _obj(summary=_ANY, architecture_score=_ANY, integrity_score=_ANY, analysis_id=_ANY),
     "arm.generate": _obj(generated_code=_ANY, explanation=_ANY, generation_id=_ANY),
     "arm.autotune": _obj(status=_ANY, applied=_LIST, skipped=_LIST, log_id=_ANY, dry_run=_B),

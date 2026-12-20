@@ -76,5 +76,9 @@ instance mode after App CI and `publish-image` passed on main. Backup first (`20
 200 with `summary`, `recent`, `recent_errors` and `execution_envelope`; `recent` held 50 rows with ISO
 `created_at` (`2026-12-16T04:06:15.516385`). It had failed on every call since at least 2026-10-25.
 
-**Owed:** after the next 07:00Z recalc, the five flow-graph workflows' runs are `success` with no new
-`nodus.fallback` (DEC-149 would now show a hidden step failure as `failed`).
+**Owed, then read 2026-12-20 (~03:15Z):** after the next 07:00Z recalc, the five flow-graph workflows' runs are
+`success` with no new `nodus.fallback` (DEC-149 would now show a hidden step failure as `failed`). **No hidden
+failure surfaced.** Since the deploy: `infinity_recalc_v1` 16 runs (four users a day, 12-16..12-19),
+`archive_published_work_v1`, `piece_answers_v1` and `share_drafts_v1` one each (12-19), all `success`; no `flow_runs`
+row of any flow in another status; no `nodus.fallback`, and every `nodus.execute.completed` `success` (20 of 20).
+`reasoning_apply_v1` has not run since the deploy, so it is unread.

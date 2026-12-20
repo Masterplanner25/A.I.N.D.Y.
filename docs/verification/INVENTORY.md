@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-12"
+last_verified: "2026-12-19"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -18,8 +18,8 @@ the audit's question. Live row counts are not here (they change): `python script
 |---|---|---|
 | Domains | 16 (3 core) | |
 | `/apps` routes | 295 (197 called by the client, 98 not) | 35 (mounted under `/apps`) |
-| Syscalls | 89 | 24 |
-| Agent tools | 17 | 0 |
+| Syscalls | 90 | 24 |
+| Agent tools | 18 | 0 |
 | Scheduled jobs | 16 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
@@ -46,7 +46,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 2 | 0 | 3 | 8 |
 | search |  | analytics, rippletrace | 35 | 12 | 9 | 4 | 0 | 3 | 8 | 0 | 7 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| tasks | yes |  | 7 | 2 | 18 | 2 | 5 | 7 | 8 | 0 | 1 |
+| tasks | yes |  | 7 | 2 | 19 | 3 | 5 | 7 | 8 | 0 | 1 |
 | (runtime) | | | 35 | 23 | 24 | 0 | 0 | 0 | 1 | 0 | 39 |
 
 ## agent
@@ -518,9 +518,9 @@ the audit's question. Live row counts are not here (they change): `python script
 - — `POST /apps/tasks/recurrence/check`
 - `POST /apps/tasks/start`
 
-**Syscalls (18):** `sys.v1.task.complete` (task.complete), `sys.v1.task.complete_full` (task.complete_full), `sys.v1.task.count` (task.read), `sys.v1.task.count_completed_since` (task.read), `sys.v1.task.create` (task.create), `sys.v1.task.delete_by_ids` (task.write), `sys.v1.task.delete_many` (task.delete), `sys.v1.task.get` (task.read), `sys.v1.task.get_user_tasks` (task.read), `sys.v1.task.list_for_masterplan` (task.read), `sys.v1.task.orchestrate` (task.orchestrate), `sys.v1.task.pause` (task.pause), `sys.v1.task.queue_automation` (task.write), `sys.v1.task.release_from_strategy` (task.update), `sys.v1.task.set_phase` (task.update), `sys.v1.task.set_strategy` (task.update), `sys.v1.task.start` (task.start), `sys.v1.tasks.get_graph_context` (task.read)
+**Syscalls (19):** `sys.v1.task.complete` (task.complete), `sys.v1.task.complete_full` (task.complete_full), `sys.v1.task.count` (task.read), `sys.v1.task.count_completed_since` (task.read), `sys.v1.task.create` (task.create), `sys.v1.task.delete` (task.delete), `sys.v1.task.delete_by_ids` (task.write), `sys.v1.task.delete_many` (task.delete), `sys.v1.task.get` (task.read), `sys.v1.task.get_user_tasks` (task.read), `sys.v1.task.list_for_masterplan` (task.read), `sys.v1.task.orchestrate` (task.orchestrate), `sys.v1.task.pause` (task.pause), `sys.v1.task.queue_automation` (task.write), `sys.v1.task.release_from_strategy` (task.update), `sys.v1.task.set_phase` (task.update), `sys.v1.task.set_strategy` (task.update), `sys.v1.task.start` (task.start), `sys.v1.tasks.get_graph_context` (task.read)
 
-**Agent tools (2):** `task.complete` (risk medium), `task.create` (risk low)
+**Agent tools (3):** `task.complete` (risk medium), `task.create` (risk low), `task.delete` (risk high)
 
 **Scheduled jobs (5):** `background_lease_heartbeat` (interval seconds=60), `resume_watchdog` (interval minutes=2), `task_recurrence_check` (cron hour=*/6), `task_reminder_check` (interval minutes=5), `wait_recovery_poll` (interval seconds=60)
 
