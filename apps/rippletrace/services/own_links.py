@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from apps.rippletrace.drop import DropPointDB
 from apps.rippletrace.services.content_archive import MEMORY_SOURCE
-from apps.rippletrace.services.content_fetch import normalize_url
+from apps.rippletrace.services.link_resolver import OwnPieceResolver
 from apps.rippletrace.services.links import extract_links
 from apps.rippletrace.services.container_service import _normalize as _normalize_title
 
@@ -124,13 +124,16 @@ def own_piece_links(
     """
     owner = _uid(user_id)
     pieces = _owner_pieces(db, owner)
-    by_url = {normalize_url(copy["url"]): piece for piece in pieces.values() for copy in piece["copies"]}
+    # Through the resolver, so a link to a copy never stored (the LinkedIn article a series footer links)
+    # is still the owner's piece, not an external link (`link_resolver`, 2026-12-20).
+    resolver = OwnPieceResolver((p["key"], p["title"], (c["url"] for c in p["copies"])) for p in pieces.values())
     by_drop = {drop_id: piece for piece in pieces.values() for drop_id in piece["drop_ids"]}
 
     linked: dict[str, dict[str, Any]] = {}
     other_links: list[str] = []
     for url in extract_links(text):
-        piece = by_url.get(normalize_url(url))
+        key = resolver.resolve(url)
+        piece = pieces.get(key) if key else None
         if piece is None:
             other_links.append(url)
             continue
@@ -141,9 +144,9 @@ def own_piece_links(
     if title:
         itself.add(_normalize_title(title))
     if exclude_url:
-        piece = by_url.get(normalize_url(exclude_url))
-        if piece is not None:
-            itself.add(piece["key"])
+        key = resolver.resolve(exclude_url)
+        if key is not None:
+            itself.add(key)
 
     chunks, reason = _similar_chunks(db, owner, _draft_parts(text))
     best: dict[str, dict[str, Any]] = {}

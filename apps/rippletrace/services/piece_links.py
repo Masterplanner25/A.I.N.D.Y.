@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from apps.rippletrace.drop import DropPointDB
 from apps.rippletrace.services.container_service import _normalize as _normalize_title
-from apps.rippletrace.services.content_fetch import normalize_url
+from apps.rippletrace.services.link_resolver import OwnPieceResolver
 
 
 def _uid(user_id) -> uuid.UUID:
@@ -61,12 +61,19 @@ def _summary(piece: dict[str, Any]) -> dict[str, Any]:
             "published": piece["date"].date().isoformat() if isinstance(piece["date"], datetime) else None}
 
 
-def _targets(piece: dict[str, Any], by_url: dict[str, str]) -> tuple[set[str], int]:
-    """The keys of the owner's pieces a piece links to, and how many of its links go elsewhere."""
+def _resolver(pieces: dict[str, dict[str, Any]]) -> OwnPieceResolver:
+    return OwnPieceResolver((p["key"], p["title"], (c["url"] for c in p["copies"])) for p in pieces.values())
+
+
+def _targets(piece: dict[str, Any], resolver: OwnPieceResolver) -> tuple[set[str], int]:
+    """The keys of the owner's pieces a piece links to, and how many of its links go elsewhere.
+
+    A link counts when it is one of a piece's stored copies, or a copy never stored that the resolver
+    names by its slug (the LinkedIn articles the series footers link; `link_resolver`)."""
     own: set[str] = set()
     other = 0
     for url in piece["links"]:
-        key = by_url.get(normalize_url(url))
+        key = resolver.resolve(url)
         if key is None:
             other += 1
         elif key != piece["key"]:
@@ -95,10 +102,10 @@ def piece_link_report(db: Session, user_id, drop_point_id: str) -> dict[str, Any
     pieces = _pieces(db, owner)
     key = _normalize_title(row.title or "") or f"id:{row.id}"
     me = pieces[key]
-    by_url = {normalize_url(c["url"]): p["key"] for p in pieces.values() for c in p["copies"] if c["url"]}
+    resolver = _resolver(pieces)
 
-    links_to, other_links = _targets(me, by_url)
-    linked_from = [p for p in pieces.values() if p["key"] != key and key in _targets(p, by_url)[0]]
+    links_to, other_links = _targets(me, resolver)
+    linked_from = [p for p in pieces.values() if p["key"] != key and key in _targets(p, resolver)[0]]
 
     series_names = _confirmed_series(db, owner)
     series: list[dict[str, Any]] = []
@@ -116,11 +123,11 @@ def piece_link_report(db: Session, user_id, drop_point_id: str) -> dict[str, Any
         if previous is not None:
             entry["previous"] = {**_summary(previous),
                                  "this_links_to_it": previous["key"] in links_to,
-                                 "it_links_here": key in _targets(previous, by_url)[0]}
+                                 "it_links_here": key in _targets(previous, resolver)[0]}
         if nxt is not None:
             entry["next"] = {**_summary(nxt),
                              "this_links_to_it": nxt["key"] in links_to,
-                             "it_links_here": key in _targets(nxt, by_url)[0]}
+                             "it_links_here": key in _targets(nxt, resolver)[0]}
         series.append(entry)
 
     return {
