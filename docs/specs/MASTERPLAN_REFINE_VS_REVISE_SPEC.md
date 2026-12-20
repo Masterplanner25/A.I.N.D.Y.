@@ -1,6 +1,6 @@
 ---
 title: "MasterPlan — Refine vs Revise, and the missing Strategy layer"
-last_verified: "2026-09-05"
+last_verified: "2026-12-20"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -10,6 +10,8 @@ owner: "app-team"
 
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
+
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Not built.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -180,3 +182,174 @@ Plan → Execute → Observe → Refine → Plan'
 That is the same shape as the Infinity Algorithm's closed loop, applied to the plan rather than to
 the score. The owner's observation is that the first one produced the second. Building `refine` is
 putting the mechanism that generated the system back into the system.
+
+---
+
+## 7. Scoped for building — 2026-12-20
+
+**Why now.** The owner, 2026-12-20: *"I think it actually may be time to refine the plan."* The
+first real case arrived the same day: three books, which are things to write, not finished work.
+They went in as tasks under the strategy *Build Intellectual Property* (tasks 97–99) without a
+refinement record, because there is nowhere to put one.
+
+### 7.1 What exists, audited 2026-12-20
+
+The strategy layer (`STRATEGY_LAYER_SPEC`) gave the plan the parts refinement works on, and some
+single moves on them. None of them records why.
+
+| Move | Route (`/apps/masterplans/{plan_id}/…`) | Under §2 |
+|---|---|---|
+| add a strategy (planned or emergent) | `POST strategies` | refine |
+| start, conclude, abandon, displace a strategy | `POST strategies/{id}/start\|conclude\|abandon\|displace` | refine |
+| move a strategy to another objective or phase | `POST strategies/{id}/objective`, `…/move` | refine |
+| attach tasks to a strategy | `POST strategies/{id}/tasks` | refine |
+| promote a task to a strategy | `POST strategies/promote` | refine |
+| close a phase (proposed, confirmed) | `POST phase-advance/confirm\|dismiss`, `phases/{id}/reopen` | refine |
+| move the target date to the projection | `POST pace/confirm` (`retarget`) | refine (owner, 2026-09-16) |
+
+What is missing:
+
+- **No refinement record.** §4's "a refinement is an event, not a mutation" is not built. The
+  moves above change rows; what changed, why, and what prompted it are kept nowhere.
+- **No review.** Each move is made alone, from wherever its button is. There is no moment where
+  the plan is looked at as a whole, changed, and the change stated once.
+- **No edit for an objective, or for a strategy's name or description.** (Under decision 3 of
+  `AGENT_DOMAIN_ACCESS_SPEC`, an objective change is a revise anyway: §7.3.)
+- **No revise.** The only way to a new version is to lock a new Genesis session
+  (`masterplan_factory.create_masterplan_from_genesis`). That makes `V{n+1}` with `parent_id` set,
+  seeds **new** objectives and phases from the new draft, and activation sets the old plan
+  inactive. Nothing is carried forward. On the owner's plan today (V1, id 10, the only one),
+  a re-lock would leave behind:
+  - 4 goal → objective links, so *Financial Freedom*, *Formation of strategic partnerships* and
+    *Successful deployment of enabling platforms* would lose what measures and aligns them
+    (`GOALS_LAYER_SPEC` §11);
+  - 8 work → objective links (`WORK_MODEL_SPEC` §3.3);
+  - 4 strategies and 16 open tasks, still pointing at the old plan;
+  - the 5 phases and their advance history.
+
+  `pace.py` already names a revise-class option it cannot offer ("/revise does not exist yet").
+
+### 7.2 Refine: one record, one review
+
+**The record.** `plan_refinements`, append-only:
+
+| column | |
+|---|---|
+| `id`, `masterplan_id`, `user_id`, `created_at` | |
+| `trigger` | `owner` · `phase_advance` · `pace` · `divergence` · `agent` |
+| `reason` | the owner's words: why |
+| `evidence` | JSON: what prompted it (the phase that closed, the pace drift, the strategy outcome) |
+| `changes` | JSON list, one per change: `{kind, target_id, from, to}` |
+
+One refinement can hold several changes under one reason. That is the difference between "I
+displaced Publishing, added Partnerships and moved two tasks *because the articles are not reaching
+partners*" and three unrelated button presses.
+
+**The single moves write one too.** Each move in §7.1 records a one-change refinement, with
+an optional reason, so the series is complete whichever way a change was made (decision 2).
+
+**The review.** "Refine the plan" on the MasterPlan page: the plan as it stands, from objectives
+to strategies to open tasks, with the evidence beside it (pace, phases, strategy outcomes, goal
+check-ins). The owner stages changes using the moves above, plus two new ones (rename or
+redescribe a strategy; add, rename or remove a task in a strategy), writes one reason, and
+confirms. Nothing applies until then. A phase-advance or pace proposal opens the review with its
+evidence filled in, which is what §5 item 1 decided: *"the confirmation opens a refine rather than
+flipping a status."*
+
+**Not in a refine:** adding, removing or redefining an objective; the vision; what success means;
+the horizon or posture. Those are what the plan is aiming at (§2), so they are a revise.
+
+### 7.3 Revise: a new version that keeps what still holds
+
+**Where.** In Genesis (decision 5). A revise is a conversation about *what*, which is what Genesis
+is for. "Revise this plan" opens a Genesis session seeded from the current plan (the free-text plan
+import already seeds sessions). Locking it makes `V{n+1}`.
+
+**The carry-forward.** A lock that revises a plan does not seed from scratch:
+
+- each objective the new version keeps is copied with `carried_from_id` (its lineage); objectives
+  that are new are seeded as today; an objective the new version drops is *retired*, not deleted;
+- **live links follow the copy:** goal → objective links, work → objective links, and the active
+  and proposed strategies with their open tasks move to the new version;
+- **history stays where it happened:** concluded, abandoned and displaced strategies, completed
+  tasks and closed phases remain on the old version, which is the record of what was tried;
+- a strategy whose objective was retired is not moved silently. The lock asks the owner to re-home
+  it under a kept objective, or displace it (decision 4).
+
+**One revise record:** a `plan_refinements` row with `kind = revise` on the old version, naming the
+new version and what was kept, added and retired.
+
+**Two conflicts with earlier decisions, settled by decisions 6 and 7 (§7.5):**
+
+- `AGENT_DOMAIN_ACCESS_SPEC` decision 3 (2026-12-12) put **"objectives and targets"** in a new
+  version. The pace `retarget` (2026-09-16) moves the target date in place, as a refine. Decision 6
+  asks which holds.
+- `WORTH_DECLARATION_IN_GENESIS_SPEC` §5 question 5: do worth declarations carry into a new version?
+  Decision 7.
+
+### 7.4 What this does not do
+
+- It does not let the agent apply a change. The agent may *propose* a refinement, which arrives
+  as a staged review for the owner (`AGENT_DOMAIN_ACCESS_SPEC`, its phase B); that is a later step
+  (decision 8).
+- It does not feed the score. §5 item 3 stays open: refinements are recorded, and whether the series
+  becomes evidence for `decision_efficiency` is decided once there is a series to look at.
+- It does not derive refinements from old changes. The series starts on the day it is built.
+
+### 7.5 Decisions — taken 2026-12-20
+
+1. **Where a refine happens.** Recommended: **a review on the MasterPlan page** (structured: you
+   see the plan and change it), opened by you or by a phase or pace proposal. Alternative: in Genesis
+   as a conversation. Genesis keeps revise. **Taken.**
+2. **Do the single moves count as refinements?** Recommended: **yes**, each records a one-change
+   refinement, so the series is complete. **Taken.**
+3. **Is a reason required?** Recommended: **required in the review, optional on a single move.** **Taken.**
+4. **A strategy under an objective a revise retires.** Recommended: **the lock asks: re-home it,
+   or displace it.** Alternative: displace automatically. **Taken.**
+5. **Where a revise happens.** Recommended: **Genesis, seeded from the current plan.** **Taken.**
+6. **The target date.** Recommended: **a refine**, as the pace panel has done since 09-16: moving
+   *when* is not moving *what*. Decision 3 of `AGENT_DOMAIN_ACCESS_SPEC` is then read as objectives
+   only. Alternative: a revise, and the pace panel's retarget changes to open one. **Taken.**
+7. **Worth declarations on a revise.** Recommended: **carried forward and shown in the Genesis
+   session**, so the conversation confirms or changes them rather than assuming them. **Taken.**
+8. **Build order.** Recommended: **(a) the record and the single moves writing it; (b) the review;
+   (c) revise with carry-forward; (d) agent proposals.** (a) is small and starts the series at once.
+   **Taken**, with the plan map (§7.6) placed by decision 9.
+9. **The plan map (§7.6).** The owner, 2026-12-20: *"the user needs to know how the objectives,
+   strategies, tasks and goals fit together with your masterplan."* Recommended: **a read-only map at
+   the top of the MasterPlan page, built between (a) and (b)**, and the review (b) is that map with
+   its edit mode on. **Taken.**
+
+### 7.6 The plan map: how the parts fit together
+
+Today each layer is shown by itself and in a different place. The goals are in their own panel,
+and each one links to objectives by a checkbox. The objectives are a row of names with hours.
+Strategies appear inside their phases, with a "serves:" dropdown. Tasks are on the task screen.
+Each is right, and none of them shows the whole. A user, the owner included, has to put the
+plan together in their head.
+
+**The map** is one read-only view at the top of the MasterPlan page, read from left to right:
+
+```
+Goal  ←  Objective  ←  Strategy  ←  Tasks
+why      what           how          the actions
+```
+
+- **A legend line per layer**, in plain words: a goal is what you want; an objective is one of the
+  plan's major outcomes; a strategy is the approach you are taking to an objective; a task is an
+  action. Phases are *when*, so they are shown as a tag on each strategy, not as a column.
+- **Each item carries its state:** for a goal, its progress or "Check-in due"; for an objective, its
+  hours; for a strategy, its status and phase; for its tasks, the open and completed counts. Tasks
+  expand to their names.
+- **The gaps, named where they are:** a goal that no objective serves, or that no open task serves
+  (the same flag the loop raises, `GOALS_LAYER_SPEC` §11.1); an objective with no active strategy;
+  an active strategy with no open tasks; a strategy that serves no objective; tasks that belong to
+  no strategy. These are the things a refine acts on, which is why the review (b) starts from this
+  view.
+- A goal served by several objectives, or an objective serving several goals, is drawn once
+  with a line to each. Nothing is repeated.
+
+**Data.** Nothing new: the plan layer route (`GET /apps/masterplans/{plan_id}/strategy-layer`: objectives,
+strategies, task counts per strategy, the rollup) and the goals route (each goal's
+`objective_ids`, its measurement and check-in). The task names come from the task list when a
+strategy is expanded.
