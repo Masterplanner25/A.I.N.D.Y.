@@ -18,6 +18,7 @@ async function renderPanel(api) {
     dropGoal: vi.fn().mockResolvedValue({}),
     updateGoal: vi.fn().mockResolvedValue({}),
     createGoal: vi.fn().mockResolvedValue({}),
+    checkInGoal: vi.fn().mockResolvedValue({}),
     ...api,
   }));
   const { default: GoalsPanel } = await import("../components/app/GoalsPanel.jsx");
@@ -81,6 +82,51 @@ describe("GoalsPanel", () => {
     expect(markDone).toHaveLength(2);
     fireEvent.click(markDone[1]);
     await waitFor(() => expect(updateGoal).toHaveBeenCalledWith("c", { status: "completed" }));
+  });
+
+  it("checks in an anchor goal monthly: amount earned or lost, due flagged, cadence set", async () => {
+    // GOALS_LAYER_SPEC §11.2 (owner, 2026-12-20): revenue is entered by hand, monthly; a loss is negative.
+    const getGoalsOverview = vi.fn().mockResolvedValue({
+      proposed: [],
+      goals: [
+        { id: "a", name: "Financial Freedom", source: "anchor", measure: "anchor", progress: 0.0012, status: "active",
+          target_value: 1000000, unit: "USD", objectives: [],
+          check_in: { cadence: "monthly", total: 1200, count: 2, last_on: "2026-11-30", due: true, recent: [] } },
+        { id: "b", name: "Formation of strategic partnerships", source: "success_criterion", measure: "objectives",
+          progress: 0.4, status: "active", objectives: [{ id: "o3", name: "Partnership Development" }] },
+      ],
+      objectives: OBJECTIVES,
+    });
+    const checkInGoal = vi.fn().mockResolvedValue({});
+    const updateGoal = vi.fn().mockResolvedValue({});
+    await renderPanel({ getGoalsOverview, checkInGoal, updateGoal });
+
+    const goals = await screen.findAllByTestId("goal");
+    expect(goals[0]).toHaveTextContent("1,200 USD recorded · last 2026-11-30");
+    expect(screen.getByTestId("check-in-due")).toHaveTextContent("Check-in due");
+    expect(goals[1].querySelector("[data-testid=goal-check-in]")).toBeNull(); // only a goal measured by a number
+
+    fireEvent.change(screen.getByLabelText("Amount for Financial Freedom"), { target: { value: "-250.5" } });
+    fireEvent.change(screen.getByLabelText("Note for Financial Freedom"), { target: { value: "refund" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check in" }));
+    await waitFor(() => expect(checkInGoal).toHaveBeenCalledWith("a", { amount: -250.5, note: "refund" }));
+
+    fireEvent.change(screen.getByLabelText("Check-ins for Financial Freedom"), { target: { value: "weekly" } });
+    await waitFor(() => expect(updateGoal).toHaveBeenCalledWith("a", { check_in_cadence: "weekly" }));
+  });
+
+  it("reads a checked-in goal with nothing recorded as no check-in yet", async () => {
+    const getGoalsOverview = vi.fn().mockResolvedValue({
+      proposed: [],
+      goals: [{ id: "a", name: "Financial Freedom", source: "anchor", measure: "anchor", progress: null,
+        status: "active", target_value: 1000000, unit: "USD", objectives: [],
+        check_in: { cadence: "monthly", total: 0, count: 0, last_on: null, due: true, recent: [] } }],
+      objectives: OBJECTIVES,
+    });
+    await renderPanel({ getGoalsOverview });
+    const [goal] = await screen.findAllByTestId("goal");
+    expect(goal).toHaveTextContent("no check-in yet");
+    expect(goal.textContent).not.toMatch(/0% attained/);
   });
 
   it("adds a goal of your own", async () => {

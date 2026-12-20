@@ -142,6 +142,17 @@ def _register_scheduled_jobs() -> None:
         trigger="cron",
         trigger_kwargs={"hour": 6},
     )
+    # GOALS_LAYER_SPEC §11.2: email a person whose goal check-in is due, once per week or month. Outward: it mails.
+    from apps.masterplan.services.goal_check_ins import scheduled_check_in_reminders
+
+    schedule_job(
+        "goal_check_in_reminders",
+        scheduled_check_in_reminders,
+        outward=True,
+        name="Goal check-in reminders",
+        trigger="cron",
+        trigger_kwargs={"hour": 14},
+    )
     # RESOLUTION_CHECK_SPEC: advance open resolution checks a few answers at a time, so a check (about
     # 54 external calls) never holds the scheduler slot. Idle unless a check is open.
     from apps.masterplan.services.resolution_service import TICK_INTERVAL_MINUTES, resolution_tick

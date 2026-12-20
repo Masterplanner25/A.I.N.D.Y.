@@ -34,8 +34,16 @@ def goal_lines(*, user_id: Any, db: Session) -> list[dict[str, Any]]:
         view = _view(db, goal)
         goals.append({"name": view["name"], "measure": view["measure"], "progress": view["progress"],
                       "objectives": [o["name"] for o in view["objectives"]], "target_value": view["target_value"],
-                      "unit": view["unit"], "target_date": (view["target_date"] or "")[:10] or None})
+                      "unit": view["unit"], "target_date": (view["target_date"] or "")[:10] or None,
+                      "check_in": _check_in_line_data(view.get("check_in"))})
     return goals
+
+
+def _check_in_line_data(check_in: dict | None) -> dict | None:
+    """What the planner's goal line says about check-ins (GOALS_LAYER_SPEC §11.2): cadence, last date, due."""
+    if not check_in or not check_in.get("cadence"):
+        return None
+    return {"cadence": check_in["cadence"], "last_on": check_in.get("last_on"), "due": bool(check_in.get("due"))}
 
 
 def build_planning_context(*, user_id: Any, db: Session) -> dict[str, Any] | None:

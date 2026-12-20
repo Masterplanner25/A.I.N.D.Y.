@@ -37,6 +37,7 @@ OUTWARD = {
     "rippletrace_share_drafts": "model calls",
     "rippletrace_piece_answers": "model calls",
     "rippletrace_detect_mentions": "paid search",
+    "goal_check_in_reminders": "mail (GOALS_LAYER_SPEC §11.2, 2026-12-20)",
 }
 INWARD = {
     "daily_infinity_score_recalculation", "daily_eta_recalculation", "task_reminder_check", "task_recurrence_check",

@@ -1,6 +1,6 @@
 ---
 title: "App HTTP REST API Reference"
-last_verified: "2026-11-16"
+last_verified: "2026-12-20"
 api_version: "1.0"
 status: current
 owner: "apps-team"
@@ -826,10 +826,26 @@ caller's.
 #### PATCH /apps/goals/{goal_id}
 Update Goal Route
 
-**Body:** name, description, priority, objective_ids (as confirm), status: `completed` | `active` | null
+**Body:** name, description, priority, objective_ids (as confirm), check_in_cadence: `weekly` | `monthly` | `none` |
+null, status: `completed` | `active` | null
 
 Edit a goal. `status: completed` marks a **declared** goal done; a measured goal completes from its measure (422 if
-asked). `active` reopens one. 404 for a goal that is not the caller's.
+asked). `active` reopens one. `check_in_cadence` (GOALS_LAYER_SPEC §11.2) is for an anchor goal only (422 otherwise):
+the goal is then measured by its check-ins, and the person is emailed once per week or month while one is due; `none`
+stops it and keeps what was recorded. 404 for a goal that is not the caller's.
+
+**Response 200:** goal (with `check_in`: {cadence, total, count, last_on, due, recent: [{id, amount, recorded_on, note}]},
+or null)
+
+#### POST /apps/goals/{goal_id}/check-ins
+Check In Goal Route
+
+**Body:** amount: number (earned since the last check-in; negative for a loss), recorded_on: date | null (today when
+null; never in the future), note: string | null (500 at most)
+
+GOALS_LAYER_SPEC §11.2. Records an amount against an active anchor goal; the goal's value is the sum of its check-ins and
+its progress that sum over its target (0 for a net loss). 422 for a goal not measured by a number, or not active; 404 for
+a goal that is not the caller's.
 
 **Response 200:** goal
 

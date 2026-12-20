@@ -145,6 +145,14 @@ def _edit(db, goal: Goal, edits: dict[str, Any]) -> None:
         goal.priority = max(0.0, min(1.0, float(edits["priority"])))
     if edits.get("objective_ids") is not None:
         _set_links(db, goal, list(edits["objective_ids"]))
+    if "check_in_cadence" in edits:
+        # §11.2: only a goal measured by a number is checked in. Turning it off leaves the check-ins recorded.
+        from apps.masterplan.services.goal_check_ins import clean_cadence
+
+        cadence = clean_cadence(edits["check_in_cadence"])
+        if cadence is not None and goal.measure != MEASURE_ANCHOR:
+            raise ValueError("only a goal measured by a number takes check-ins")
+        goal.check_in_cadence = cadence
     goal.updated_at = datetime.now(timezone.utc)
 
 
@@ -198,7 +206,22 @@ def _view(db, goal: Goal) -> dict:
              .join(GoalObjective, GoalObjective.objective_id == PlanObjective.id)
              .filter(GoalObjective.goal_id == goal.id).all())
     view["objectives"] = [{"id": str(i), "name": n} for i, n in links]
+    from apps.masterplan.services.goal_check_ins import summary
+
+    view["check_in"] = summary(db, goal)  # §11.2; None when the goal takes none
     return view
+
+
+def check_in_goal(db, user_id, goal_id, *, amount, recorded_on=None, note=None) -> dict:
+    """The person records an amount earned or lost since the last check-in (GOALS_LAYER_SPEC §11.2); the goal is
+    re-measured from the sum."""
+    from apps.masterplan.services.goal_check_ins import record
+
+    goal = _owned(db, user_id, goal_id)
+    record(db, goal, amount=amount, recorded_on=recorded_on, note=note)
+    _apply_measure(db, goal, _get_or_create_goal_state(db, goal.id))
+    db.commit()
+    return _view(db, goal)
 
 
 def goals_overview(db, user_id) -> dict:
