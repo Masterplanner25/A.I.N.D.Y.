@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); its decisions (§7.5) are the owner's and not yet taken. Not built.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Not built.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -279,7 +279,7 @@ import already seeds sessions). Locking it makes `V{n+1}`.
 **One revise record:** a `plan_refinements` row with `kind = revise` on the old version, naming the
 new version and what was kept, added and retired.
 
-**Two conflicts with earlier decisions, both the owner's to settle:**
+**Two conflicts with earlier decisions, settled by decisions 6 and 7 (§7.5):**
 
 - `AGENT_DOMAIN_ACCESS_SPEC` decision 3 (2026-12-12) put **"objectives and targets"** in a new
   version. The pace `retarget` (2026-09-16) moves the target date in place, as a refine. Decision 6
@@ -296,21 +296,60 @@ new version and what was kept, added and retired.
   becomes evidence for `decision_efficiency` is decided once there is a series to look at.
 - It does not derive refinements from old changes. The series starts on the day it is built.
 
-### 7.5 Decisions — the owner's
+### 7.5 Decisions — taken 2026-12-20
 
 1. **Where a refine happens.** Recommended: **a review on the MasterPlan page** (structured: you
    see the plan and change it), opened by you or by a phase or pace proposal. Alternative: in Genesis
-   as a conversation. Genesis keeps revise.
+   as a conversation. Genesis keeps revise. **Taken.**
 2. **Do the single moves count as refinements?** Recommended: **yes**, each records a one-change
-   refinement, so the series is complete.
-3. **Is a reason required?** Recommended: **required in the review, optional on a single move.**
+   refinement, so the series is complete. **Taken.**
+3. **Is a reason required?** Recommended: **required in the review, optional on a single move.** **Taken.**
 4. **A strategy under an objective a revise retires.** Recommended: **the lock asks: re-home it,
-   or displace it.** Alternative: displace automatically.
-5. **Where a revise happens.** Recommended: **Genesis, seeded from the current plan.**
+   or displace it.** Alternative: displace automatically. **Taken.**
+5. **Where a revise happens.** Recommended: **Genesis, seeded from the current plan.** **Taken.**
 6. **The target date.** Recommended: **a refine**, as the pace panel has done since 09-16: moving
    *when* is not moving *what*. Decision 3 of `AGENT_DOMAIN_ACCESS_SPEC` is then read as objectives
-   only. Alternative: a revise, and the pace panel's retarget changes to open one.
+   only. Alternative: a revise, and the pace panel's retarget changes to open one. **Taken.**
 7. **Worth declarations on a revise.** Recommended: **carried forward and shown in the Genesis
-   session**, so the conversation confirms or changes them rather than assuming them.
+   session**, so the conversation confirms or changes them rather than assuming them. **Taken.**
 8. **Build order.** Recommended: **(a) the record and the single moves writing it; (b) the review;
    (c) revise with carry-forward; (d) agent proposals.** (a) is small and starts the series at once.
+   **Taken**, with the plan map (§7.6) placed by decision 9.
+9. **The plan map (§7.6).** The owner, 2026-12-20: *"the user needs to know how the objectives,
+   strategies, tasks and goals fit together with your masterplan."* Recommended: **a read-only map at
+   the top of the MasterPlan page, built between (a) and (b)**, and the review (b) is that map with
+   its edit mode on. **Taken.**
+
+### 7.6 The plan map: how the parts fit together
+
+Today each layer is shown by itself and in a different place. The goals are in their own panel,
+and each one links to objectives by a checkbox. The objectives are a row of names with hours.
+Strategies appear inside their phases, with a "serves:" dropdown. Tasks are on the task screen.
+Each is right, and none of them shows the whole. A user, the owner included, has to put the
+plan together in their head.
+
+**The map** is one read-only view at the top of the MasterPlan page, read from left to right:
+
+```
+Goal  ←  Objective  ←  Strategy  ←  Tasks
+why      what           how          the actions
+```
+
+- **A legend line per layer**, in plain words: a goal is what you want; an objective is one of the
+  plan's major outcomes; a strategy is the approach you are taking to an objective; a task is an
+  action. Phases are *when*, so they are shown as a tag on each strategy, not as a column.
+- **Each item carries its state:** for a goal, its progress or "Check-in due"; for an objective, its
+  hours; for a strategy, its status and phase; for its tasks, the open and completed counts. Tasks
+  expand to their names.
+- **The gaps, named where they are:** a goal that no objective serves, or that no open task serves
+  (the same flag the loop raises, `GOALS_LAYER_SPEC` §11.1); an objective with no active strategy;
+  an active strategy with no open tasks; a strategy that serves no objective; tasks that belong to
+  no strategy. These are the things a refine acts on, which is why the review (b) starts from this
+  view.
+- A goal served by several objectives, or an objective serving several goals, is drawn once
+  with a line to each. Nothing is repeated.
+
+**Data.** Nothing new: the plan layer route (`GET /apps/masterplans/{plan_id}/strategy-layer`: objectives,
+strategies, task counts per strategy, the rollup) and the goals route (each goal's
+`objective_ids`, its measurement and check-in). The task names come from the task list when a
+strategy is expanded.

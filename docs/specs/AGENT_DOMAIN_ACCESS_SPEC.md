@@ -210,7 +210,7 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
 3. **A confirmed MasterPlan change: edit the locked plan, or a new version?** Recommended: **strategies and phases
    change in place** (they are the strategy layer, built to change), **objectives and targets make a new version**,
    following refine vs revise. Settle together with `MASTERPLAN_REFINE_VS_REVISE_SPEC` §5. **Taken: strategies and
-   phases in place, objectives and targets as a new version.**
+   phases in place, objectives and targets as a new version.** *Read as objectives only since 2026-12-20: moving the target date stays a refine, as the pace panel does (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.5, decision 6).*
 4. **The Collaborator gets the same access.** Recommended: **yes**, since they share one context. **Taken.**
 5. **`search.query`'s `seo_analysis` mode.** Recommended: **remove it** from the agent's tool and leave the route for
    the page. **Taken.**
