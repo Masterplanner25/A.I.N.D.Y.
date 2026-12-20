@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from AINDY.platform_layer.registry import get_job
 
 from apps.analytics.services.reasoning.types import ReasoningResult, StateSnapshot
 
@@ -196,34 +195,19 @@ def _apply_goal_weighting(
     payload: dict,
     goals: list[dict] | None = None,
 ) -> tuple[str, dict]:
+    """Attach the goal summary. Alignment and the "no open task serves the top goal" override are the loop's
+    (`orchestration/goal_alignment.py`, GOALS_LAYER_SPEC §11.1): they need the task the loop picks, which this runs
+    before. Measured here, alignment compared the generic next-action sentence with the goals' names and read 0.00 in
+    every decision (81 of 81 in the 14 days to 2026-12-20)."""
     ranked_goals = goals or []
     if not ranked_goals:
-        adjusted_payload = {**payload, "goal_summary": {"goal_count": 0, "goal_alignment": 0.0}}
-        return decision_type, adjusted_payload
-    calculate_goal_alignment = get_job("goals.calculate_alignment")
-    if not callable(calculate_goal_alignment):
-        adjusted_payload = {**payload, "goal_summary": {"goal_count": len(ranked_goals), "goal_alignment": 0.0}}
-        return decision_type, adjusted_payload
-
+        return decision_type, {**payload, "goal_summary": {"goal_count": 0, "goal_alignment": 0.0}}
     top_goal = ranked_goals[0]
-    next_action = dict(payload.get("next_action") or {})
-    alignment_text = " ".join(
-        filter(
-            None,
-            [
-                str(next_action.get("title") or ""),
-                str(next_action.get("suggested_goal") or ""),
-                str(next_action.get("task_name") or ""),
-                str(payload.get("reason") or ""),
-            ],
-        )
-    )
-    goal_alignment = calculate_goal_alignment(ranked_goals, alignment_text)
-    adjusted_payload = {
+    return decision_type, {
         **payload,
         "goal_summary": {
             "goal_count": len(ranked_goals),
-            "goal_alignment": goal_alignment,
+            "goal_alignment": 0.0,
             "top_goal": {
                 "id": top_goal.get("id"),
                 "name": top_goal.get("name"),
@@ -232,39 +216,6 @@ def _apply_goal_weighting(
             },
         },
     }
-
-    if goal_alignment >= 0.25:
-        next_action["goal_alignment"] = {
-            "status": "aligned",
-            "score": goal_alignment,
-            "goal_id": top_goal.get("id"),
-            "goal_name": top_goal.get("name"),
-        }
-        adjusted_payload["next_action"] = next_action
-        return decision_type, adjusted_payload
-
-    # Only a goal with a measure and a reading may override the next action (GOALS_LAYER_SPEC decision 4, 2026-11-09):
-    # a declared goal could otherwise steer the loop on priority alone. A goal without the key is treated as measured,
-    # the behaviour before the goals layer.
-    if float(top_goal.get("ranked_priority") or 0.0) >= 0.70 and top_goal.get("measured", True):
-        adjusted_payload["goal_adjustment"] = {
-            "reason": "low_goal_alignment",
-            "goal_id": top_goal.get("id"),
-            "goal_name": top_goal.get("name"),
-            "goal_alignment": goal_alignment,
-        }
-        adjusted_payload["next_action"] = {
-            "type": "review_plan",
-            "title": f"Realign work toward goal: {top_goal.get('name')}",
-            "suggested_goal": top_goal.get("description") or top_goal.get("name"),
-            "goal_id": top_goal.get("id"),
-            "goal_alignment": {"status": "low_alignment", "score": goal_alignment},
-        }
-        return "review_plan", adjusted_payload
-
-    next_action["goal_alignment"] = {"status": "weak_alignment", "score": goal_alignment}
-    adjusted_payload["next_action"] = next_action
-    return decision_type, adjusted_payload
 
 
 def _apply_social_weighting(

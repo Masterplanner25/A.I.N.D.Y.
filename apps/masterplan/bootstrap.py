@@ -110,7 +110,7 @@ def _register_jobs() -> None:
     register_job("genesis.synthesize", _genesis_synthesize)
     register_job("genesis.audit", _genesis_audit)
     register_job("goals.rank", _rank_goals)
-    register_job("goals.calculate_alignment", _calculate_goal_alignment)
+    register_job("goals.served_by_strategies", _goals_served_by_strategies)
     register_job("goals.update_from_execution", _update_goals_from_execution)
     register_job("scheduler.masterplan_eta", _scheduler_recalculate_all_etas)
     # Read by the agent planner-context provider: the plan, phase and open strategies with IDs.
@@ -384,9 +384,9 @@ def _rank_goals(*args, **kwargs):
     return rank_goals(*args, **kwargs)
 
 
-def _calculate_goal_alignment(*args, **kwargs):
-    from apps.masterplan.services.goal_service import calculate_goal_alignment
-    return calculate_goal_alignment(*args, **kwargs)
+def _goals_served_by_strategies(*args, **kwargs):
+    from apps.masterplan.services.goal_service import goals_served_by_strategies
+    return goals_served_by_strategies(*args, **kwargs)
 
 
 def _update_goals_from_execution(*args, **kwargs):

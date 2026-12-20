@@ -56,7 +56,7 @@ def test_known_jobs_registered():
         "genesis.synthesize",
         "genesis.audit",
         "goals.rank",
-        "goals.calculate_alignment",
+        "goals.served_by_strategies",
         "goals.update_from_execution",
         "arm.analyzer",
         "automation.execute",

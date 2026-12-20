@@ -108,15 +108,10 @@ def _enrich_context(*, trigger: dict[str, Any], trigger_type: str, context: dict
         else []
     )
     if "goal_alignment" not in enriched:
-        calculate_goal_alignment = get_job("goals.calculate_alignment")
-        enriched["goal_alignment"] = (
-            calculate_goal_alignment(
-                enriched.get("goals") or [],
-                trigger.get("goal") or trigger.get("task_name") or trigger.get("source"),
-            )
-            if calculate_goal_alignment
-            else _default_goal_alignment(trigger_type)
-        )
+        # GOALS_LAYER_SPEC §11.1 (2026-12-20): the keyword overlap between a trigger's name and the person's goals is
+        # retired. The gated triggers are scheduled jobs (task recurrence, the recalc), which serve no goal of the
+        # person's, so they take the trigger type's default.
+        enriched["goal_alignment"] = _default_goal_alignment(trigger_type)
     enriched["execution_load"] = enriched.get("execution_load")
     return enriched
 

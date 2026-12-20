@@ -270,25 +270,30 @@ def detect_goal_drift(db, user_id: str | None) -> list[dict[str, Any]]:
     return drift
 
 
-def calculate_goal_alignment(goals: list[dict[str, Any]], text: str | None) -> float:
-    if not goals or not text:
-        return 0.0
-    action_terms = set(_extract_terms(text))
-    if not action_terms:
-        return 0.0
+def goals_served_by_strategies(db, user_id: str | None, strategy_ids) -> dict[str, list[str]]:
+    """Which of the person's active goals each strategy serves (GOALS_LAYER_SPEC §11.1): a strategy serves a goal when
+    its objective is linked to the goal. ``{strategy_id: [goal_id, ...]}``, only strategies that serve one.
 
-    best = 0.0
-    for goal in goals:
-        goal_terms = set(_extract_terms(" ".join(filter(None, [goal.get("name"), goal.get("description")]))))
-        if not goal_terms:
-            continue
-        overlap = len(action_terms & goal_terms)
-        if overlap == 0:
-            continue
-        coverage = overlap / max(1, len(goal_terms))
-        weighted = coverage * float(goal.get("ranked_priority") or goal.get("priority") or 0.0)
-        best = max(best, weighted)
-    return round(min(1.0, best), 4)
+    This replaced keyword overlap between the next action's words and the goals' names (retired 2026-12-20, as
+    decision 3 retired it for progress). It read 0.00 in all 81 loop decisions of the 14 days before."""
+    from apps.masterplan.strategy_layer import PlanStrategy
+
+    wanted = {str(sid) for sid in strategy_ids or () if sid}
+    if not user_id or not wanted:
+        return {}
+    rows = (
+        db.query(PlanStrategy.id, GoalObjective.goal_id)
+        .join(GoalObjective, GoalObjective.objective_id == PlanStrategy.objective_id)
+        .join(Goal, Goal.id == GoalObjective.goal_id)
+        .filter(PlanStrategy.id.in_(wanted), Goal.user_id == normalize_uuid(user_id), Goal.status == "active")
+        .all()
+    )
+    served: dict[str, list[str]] = {}
+    for strategy_id, goal_id in rows:
+        goals = served.setdefault(str(strategy_id), [])
+        if str(goal_id) not in goals:
+            goals.append(str(goal_id))
+    return served
 
 
 def update_goals_from_execution(
@@ -389,13 +394,3 @@ def _serialize_goal(goal: Goal, state: GoalState | None) -> dict[str, Any]:
         "recent_actions": list(getattr(state, "recent_actions", []) or []),
         "success_signal": float(getattr(state, "success_signal", 0.0) or 0.0),
     }
-
-
-def _extract_terms(text: str | None) -> list[str]:
-    if not text:
-        return []
-    return [
-        term
-        for term in str(text).lower().replace(".", " ").replace("_", " ").replace("-", " ").split()
-        if len(term) > 2
-    ]

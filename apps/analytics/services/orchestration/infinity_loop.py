@@ -8,6 +8,11 @@ from AINDY.core.system_event_service import emit_error_event
 from AINDY.platform_layer.trace_context import get_current_trace_id
 from AINDY.platform_layer.user_ids import parse_user_id
 
+from apps.analytics.services.orchestration.goal_alignment import (
+    flag_unserved_top_goal,
+    record_alignment,
+    served_goals_by_task,
+)
 from apps.analytics.services.reasoning import (
     decide,
     evaluate_state,
@@ -312,6 +317,15 @@ def _get_recent_feedback_context(user_id: str, db, limit: int = 5) -> dict:
         return {"count": 0, "positive": 0, "negative": 0, "latest_feedback_text": None}
 
 
+def _served_goals(user_id: str, db) -> dict[str, list[str]]:
+    try:
+        open_tasks = list_incomplete_tasks(user_id=user_id, db=db)
+    except Exception as exc:
+        logger.warning("[InfinityLoop] open tasks unavailable for goal alignment (%s): %s", user_id, exc)
+        return {}
+    return served_goals_by_task(db, user_id, open_tasks)
+
+
 def _get_top_incomplete_task(user_id: str, db) -> dict | None:
     try:
         next_ready = fetch_next_ready_task(db=db, user_id=user_id)
@@ -441,6 +455,10 @@ def run_loop(
                 kpi_low=kpi_low,
                 strategy_accuracy=strategy_accuracy,
             ).to_tuple()
+            # GOALS_LAYER_SPEC §11.1: which goals the open tasks serve, through their strategies' objectives. A measured
+            # top goal that none serves is the decision; otherwise the chosen task's alignment is recorded below.
+            served = _served_goals(owner_user_id, db) if goals else {}
+            decision_type, payload = flag_unserved_top_goal(decision_type, payload, goals, served)
             now = datetime.now(timezone.utc)
 
             if supports_managed_transactions(db):
@@ -507,6 +525,8 @@ def run_loop(
                             "suggested_goal": "Create the next highest-value task for today",
                         },
                     }
+
+            payload = record_alignment(payload, goals, served)
 
             if not payload.get("next_action"):
                 raise RuntimeError("Infinity loop invariant violated: next_action is required")
