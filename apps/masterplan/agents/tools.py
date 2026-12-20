@@ -23,9 +23,14 @@ def register() -> None:
         risk="high",
         description=(
             "Send a message to the Genesis strategic planning session (modifies MasterPlan "
-            "state). The session_id must come from the objective or a prior step — the tool "
-            "cannot look it up. Do not plan this step without a session_id in hand. Its "
-            "result is the session's reply: do not reference its fields from a later step."
+            "state). The session_id must be written in the objective itself: no tool returns "
+            "one (memory.recall does not), so never take it from a step reference, and do not "
+            "plan this step without it. A message does not change the locked plan: its vision, "
+            "key assets, objectives and phases change only in a new version the user locks in "
+            "Genesis, which no tool does, so say that in the summary instead. A series, book or "
+            "product the user makes or plans is a Work they add in Collaborator's Your work "
+            "panel, with no new plan version. Its result is the session's reply: do not "
+            "reference its fields from a later step."
         ),
         # FR-33 (runtime 2.20.0): the argument contract — see apps/arm/agents/tools.py.
         args_schema={
@@ -34,7 +39,7 @@ def register() -> None:
                 "message": {"type": "string"},
                 "session_id": {
                     "type": "string",
-                    "description": "the Genesis session id, from the objective or a prior step",
+                    "description": "the Genesis session id, as written in the objective",
                 },
             },
         },
