@@ -93,6 +93,21 @@ def test_over_the_cap_the_ids_and_open_strategies_stay_and_the_cut_is_named(monk
     assert "(Not shown, for space: objectives, finished.)" in block
 
 
+def test_genesis_message_says_its_session_id_comes_only_from_the_objective():
+    """Run b9036ed0 (2026-12-20): asked to add three series and three books to the plan, the planner sent them to
+    genesis.message with a session_id taken from a memory.recall step. No tool returns one, so the run failed; and
+    no message changes a locked plan's key assets. The description says both, and names Works as where they go.
+    In the tool description, not the plan block: the block's cap (3,200, the owner's) had no room left."""
+    from AINDY.agents.tool_registry import TOOL_REGISTRY
+    from apps.masterplan.agents import tools
+
+    if "genesis.message" not in TOOL_REGISTRY:
+        tools.register()
+    description = TOOL_REGISTRY["genesis.message"]["description"]
+    assert "never take it from a step reference" in description and "memory.recall does not" in description
+    assert "which no tool does" in description and "is a Work" in description
+
+
 def test_a_plan_without_the_new_keys_still_renders(monkeypatch):
     old = {k: _PLAN[k] for k in ("masterplan_id", "current_phase", "strategies", "goals")}
     _plan_job(monkeypatch, old)
