@@ -157,7 +157,7 @@ function AnchorModal({ planId, onClose, onSaved }) {
 // The plan itself. The list endpoint carries metadata only; `structure_json` — the vision,
 // the mechanism, the domains, the success criteria, the owner's own words for what the plan
 // is — comes from the single-plan GET and, until this, was never shown after locking.
-function PlanDetail({ planId }) {
+function PlanDetail({ planId, wide = false }) {
   const [open, setOpen] = useState(false);
   const [structure, setStructure] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -198,7 +198,7 @@ function PlanDetail({ planId }) {
           {!loading && !error && !structure &&
             <p style={{ margin: 0, fontSize: "12px", color: "#52525b" }}>This plan has no structure recorded.</p>
           }
-          {structure && <PlanStructure structure={structure} compact />}
+          {structure && <PlanStructure structure={structure} compact={!wide} wide={wide} />}
         </div>
       }
     </div>);
@@ -297,6 +297,78 @@ function ETAProjectionPanel({ planId }) {
 
 }
 
+// Panels that sit side by side on a wide screen and stack on a narrow one: auto-fit wraps a column
+// below `min` without a media query, which inline styles cannot carry.
+function Row({ min, children, testId }) {
+  return (
+    <div data-testid={testId} style={{
+      display: "grid",
+      gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}, 100%), 1fr))`,
+      gap: "16px",
+      alignItems: "start",
+    }}>
+      {children}
+    </div>);
+}
+
+function PlanMeta({ plan }) {
+  const parts = [
+    plan.posture && ["Posture", plan.posture],
+    plan.created_at && ["Created", new Date(plan.created_at).toLocaleDateString()],
+    plan.locked_at && ["Locked", new Date(plan.locked_at).toLocaleDateString()],
+  ].filter(Boolean);
+  return (
+    <span style={{ display: "flex", flexWrap: "wrap", gap: "16px", fontSize: "13px", color: "#a1a1aa" }}>
+      {safeMap(parts, ([label, value]) =>
+        <span key={label}><strong>{label}:</strong> {value}</span>
+      )}
+    </span>);
+}
+
+// The active plan is the one the owner works in, so it gets the page's width: the read-outs (ETA,
+// pace) in a row, the working surface (objectives, phases, strategies) beside the goals, and the
+// plan's own words below. It was a 280px card in a grid built for many versions, with one version.
+function ActivePlan({ plan, onSetAnchor }) {
+  return (
+    <div data-testid="active-plan" style={{
+      padding: "24px",
+      border: "1px solid #27272a",
+      borderRadius: "12px",
+      background: "rgba(0, 255, 170, 0.03)",
+    }}>
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: "12px" }}>
+        <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "16px" }}>
+          <span style={{ fontWeight: "900", fontSize: "18px", color: "#00ffaa" }}>
+            {plan.version_label || plan.version || `#${plan.id}`}
+          </span>
+          <StatusBadge status={plan.status} isActive={plan.is_active} />
+          <PlanMeta plan={plan} />
+        </span>
+        <button
+          onClick={onSetAnchor}
+          style={{
+            padding: "7px 14px", backgroundColor: "transparent", color: "#71717a",
+            border: "1px solid #27272a", borderRadius: "6px", cursor: "pointer",
+            fontWeight: "600", fontSize: "11px",
+          }}>
+          SET ANCHOR
+        </button>
+      </div>
+
+      <Row min="340px" testId="plan-readouts">
+        <ETAProjectionPanel planId={plan.id} />
+        <PacePanel planId={plan.id} />
+      </Row>
+
+      <Row min="440px" testId="plan-workspace">
+        <PhasePanel planId={plan.id} />
+        <GoalsPanel />
+      </Row>
+
+      <PlanDetail planId={plan.id} wide />
+    </div>);
+}
+
 export default function MasterPlanDashboard() {
   const navigate = useNavigate();
   const [plans, setPlans] = useState([]);
@@ -333,6 +405,9 @@ export default function MasterPlanDashboard() {
       setActivating(null);
     }
   };
+
+  const activePlan = (plans || []).find((plan) => plan.is_active) || null;
+  const otherPlans = (plans || []).filter((plan) => plan !== activePlan);
 
   return (
     <div style={{ color: "#fff", backgroundColor: "transparent" }}>
@@ -373,11 +448,20 @@ export default function MasterPlanDashboard() {
         </button>
       </div>
 
-      {/* PLAN GRID */}
+      {/* THE ACTIVE PLAN — full width */}
+      {!loading && activePlan &&
+      <section style={{ marginBottom: "40px" }}>
+          <ActivePlan plan={activePlan} onSetAnchor={() => setAnchorModalPlanId(activePlan.id)} />
+        </section>
+      }
+
+      {/* OTHER VERSIONS */}
       <section>
+        {(loading || otherPlans.length > 0 || plans.length === 0) &&
         <h3 style={{ marginTop: 0, marginBottom: "20px", fontSize: "16px", color: "#f4f4f5" }}>
-          Deployment Log
-        </h3>
+            {activePlan ? "Other versions" : "Deployment Log"}
+          </h3>
+        }
         {loading ?
         <LoadingPanel label="Loading master plans..." /> :
 
@@ -390,7 +474,7 @@ export default function MasterPlanDashboard() {
               </div>
           }
 
-            {safeMap(plans, (plan) =>
+            {safeMap(otherPlans, (plan) =>
           <div key={plan.id} style={{
             padding: "20px",
             border: "1px solid #27272a",
@@ -430,7 +514,8 @@ export default function MasterPlanDashboard() {
                 {(plan.is_active || plan.status === "locked") && <PacePanel planId={plan.id} />}
 
                 {/* Goals — what you are working toward, above any one plan (GOALS_LAYER_SPEC §6) */}
-                {(plan.is_active || plan.status === "locked") && <GoalsPanel />}
+                {/* Goals are the owner's, not a version's: once the active plan shows them, a card does not repeat them */}
+                {!activePlan && (plan.is_active || plan.status === "locked") && <GoalsPanel />}
 
                 {/* Phases and the phase-advance proposal — any plan with a strategy layer */}
                 {(plan.is_active || plan.status === "locked") && <PhasePanel planId={plan.id} />}
