@@ -107,15 +107,35 @@ def test_bad_measure_or_source_is_refused(db_session, owner):
         gs.create_goal(db_session, user_id=owner, name="x", source="guessed")
 
 
-@pytest.mark.parametrize("measured, expected", [(False, "continue_highest_priority_task"), (True, "review_plan")])
-def test_only_a_measured_goal_overrides_the_loops_next_action(measured, expected, monkeypatch):
-    import apps.analytics.services.reasoning.decision_engine as engine
+def test_a_strategy_serves_the_goals_its_objective_is_linked_to(db_session, owner):
+    """GOALS_LAYER_SPEC §11.1: task → strategy → objective → goal; no words read. Only the person's active goals."""
+    from apps.masterplan.strategy_layer import PlanObjective, PlanStrategy
 
-    monkeypatch.setattr(engine, "get_job", lambda name: (lambda goals, text: 0.0))  # no alignment at all
-    top = {"id": "g1", "name": "Financial Freedom", "ranked_priority": 0.9, "measured": measured}
-    decision, payload = engine._apply_goal_weighting(
-        "continue_highest_priority_task", {"next_action": {"title": "Write the next piece"}}, goals=[top])
-    assert decision == expected
+    uid = uuid.UUID(owner)
+    enabling = PlanObjective(masterplan_id=9103, user_id=uid, name="Platform Enablement", ordinal=1)
+    ethics = PlanObjective(masterplan_id=9103, user_id=uid, name="Ethical AI Framework", ordinal=2)
+    db_session.add_all([enabling, ethics])
+    db_session.commit()
+    ship = PlanStrategy(masterplan_id=9103, user_id=uid, objective_id=enabling.id, name="Ship the runtime")
+    write = PlanStrategy(masterplan_id=9103, user_id=uid, objective_id=ethics.id, name="Write the laws")
+    db_session.add_all([ship, write])
+    db_session.commit()
+    platforms = gs.create_goal(db_session, user_id=owner, name="Successful deployment of enabling platforms",
+                               measure="objectives", objective_ids=[enabling.id])
+    money = gs.create_goal(db_session, user_id=owner, name="Financial Freedom", measure="anchor",
+                           target_value=1_000_000, unit="USD", objective_ids=[enabling.id])
+
+    served = gs.goals_served_by_strategies(db_session, owner, {ship.id, write.id, "no-such-strategy"})
+    assert set(served) == {ship.id} and set(served[ship.id]) == {platforms["id"], money["id"]}
+    assert gs.goals_served_by_strategies(db_session, str(uuid.uuid4()), {ship.id}) == {}  # someone else's goals
+
+
+def test_the_keyword_alignment_is_gone():
+    """Retired 2026-12-20 (§11.1): it read 0.00 in all 81 loop decisions of the 14 days before."""
+    from AINDY.platform_layer.registry import get_job
+
+    assert not hasattr(gs, "calculate_goal_alignment")
+    assert get_job("goals.calculate_alignment") is None
 
 
 def test_an_anchor_with_nothing_recorded_reads_unmeasured_not_zero(db_session, owner, anchor_job):

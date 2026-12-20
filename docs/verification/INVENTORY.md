@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-19"
+last_verified: "2026-12-20"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -347,7 +347,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Scheduled jobs (3):** `daily_eta_recalculation` (cron hour=6), `masterplan_resolution_tick` (interval minutes=1), `masterplan_resolution_weekly` (cron day_of_week=mon, hour=7, minute=30)
 
-**Registered jobs (14):** `genesis.audit`, `genesis.synthesize`, `goals.calculate_alignment`, `goals.rank`, `goals.update_from_execution`, `masterplan.attach_drafts_to_run`, `masterplan.market_context`, `masterplan.market_propose`, `masterplan.planning_context`, `masterplan.save_share_drafts`, `masterplan.segment_brief`, `masterplan.work_context`, `masterplan.works_by_container`, `scheduler.masterplan_eta`
+**Registered jobs (14):** `genesis.audit`, `genesis.synthesize`, `goals.rank`, `goals.served_by_strategies`, `goals.update_from_execution`, `masterplan.attach_drafts_to_run`, `masterplan.market_context`, `masterplan.market_propose`, `masterplan.planning_context`, `masterplan.save_share_drafts`, `masterplan.segment_brief`, `masterplan.work_context`, `masterplan.works_by_container`, `scheduler.masterplan_eta`
 
 **Python flow graphs (16):** `genesis_activate` (1 nodes), `genesis_audit` (1 nodes), `genesis_draft_get` (1 nodes), `genesis_lock` (1 nodes), `genesis_session_create` (1 nodes), `genesis_session_get` (1 nodes), `genesis_synthesize` (1 nodes), `goals_list` (1 nodes), `goals_state` (1 nodes), `masterplan_activate` (1 nodes), `masterplan_anchor` (1 nodes), `masterplan_get` (1 nodes), `masterplan_list` (1 nodes), `masterplan_lock` (1 nodes), `masterplan_lock_from_genesis` (1 nodes), `masterplan_projection` (1 nodes)
 
