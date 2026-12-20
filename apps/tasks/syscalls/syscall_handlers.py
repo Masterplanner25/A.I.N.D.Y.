@@ -294,7 +294,9 @@ def _handle_task_complete_full(payload: dict, ctx: SyscallContext) -> dict:
     user_id = _context_user_id(ctx)
     db, owns_session = _session_from_context(ctx)
     try:
-        result = execute_task_completion(db=db, name=name, user_id=user_id)
+        result = execute_task_completion(
+            db=db, name=name, user_id=user_id, defer_infinity=bool(payload.get("defer_infinity"))
+        )
         return result if isinstance(result, dict) else {"result": result}
     finally:
         if owns_session:
@@ -339,6 +341,7 @@ def _handle_task_orchestrate(payload: dict, ctx: SyscallContext) -> dict:
                 db=db,
                 name=name,
                 user_id=user_id,
+                defer_infinity=bool(payload.get("defer_infinity")),
             )
         }
     finally:
@@ -618,6 +621,33 @@ def _handle_task_delete_by_ids(payload: dict, ctx: SyscallContext) -> dict:
             db.close()
 
 
+def _handle_task_delete(payload: dict, ctx: SyscallContext) -> dict:
+    """sys.v1.task.delete: delete one of the caller's tasks by its exact name (the agent's
+    `task.delete`). The lookup is the caller's own tasks only. An unknown name is an error,
+    not `deleted: false`, so a run that names a task that is not there stops and says so.
+
+    A completed task is refused, as `sys.v1.task.delete_many` refuses it: its completion is
+    history the Infinity score was computed from, and an agent does not erase that."""
+    from apps.tasks.services.public_surface_service import delete_tasks_by_ids
+    from apps.tasks.services.task_service import find_task
+
+    name = _task_name(payload, "sys.v1.task.delete")
+    user_id = _context_user_id(ctx)
+    db, owns_session = _session_from_context(ctx)
+    try:
+        target = find_task(db, name, user_id=user_id)
+        if target is None:
+            raise ValueError(f"No task named {name!r}")
+        if target.status == "completed":
+            raise ValueError(f"Task {name!r} is completed; completed tasks are kept, not deleted")
+        deleted = delete_tasks_by_ids(db, user_id=user_id, task_ids=[target.id])
+        db.commit()
+        return {"deleted": deleted == 1, "task_name": target.name}
+    finally:
+        if owns_session:
+            db.close()
+
+
 def register_task_syscall_handlers() -> None:
     register_syscall(
         name="sys.v1.task.delete_many",
@@ -880,6 +910,21 @@ def register_task_syscall_handlers() -> None:
         output_schema={
             "required": ["tasks"],
             "properties": {"tasks": {"type": "array"}, "count": {"type": "integer"}},
+        },
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.task.delete",
+        handler=_handle_task_delete,
+        capability="task.delete",
+        description="Delete one of the caller's tasks by its exact name.",
+        input_schema={
+            "required": ["task_name"],
+            "properties": {"task_name": {"type": "string"}},
+        },
+        output_schema={
+            "required": ["deleted", "task_name"],
+            "properties": {"deleted": {"type": "boolean"}, "task_name": {"type": "string"}},
         },
         stable=False,
     )

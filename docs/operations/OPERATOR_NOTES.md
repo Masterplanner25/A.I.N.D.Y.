@@ -296,6 +296,17 @@ Feeds flap: YouTube's RSS gives intermittent 404s. One failed poll is not a brok
 `content_archive.to_text` strips the `href` with the tag, so stored Substack and Medium text lost its link targets;
 DEV keeps markdown links (130 of 145). `content_archive.backfill_links` recovers them by one re-fetch.
 
+### OPS-045: an agent run fails part-way with `RESOURCE_LIMIT_EXCEEDED ... syscall_count limit (N > 100)`
+**Applies when:** a run's step fails with that error, or you add a tool whose syscall sets off other work. **Seen:**
+2026-12-20 (run `2e410537`, 4 of 17 steps). **Retire when:** never; the cap is the runtime's guard (2.26.0, SYSMAX-4).
+Every syscall during an agent run counts against one cap of 100, nested ones included, so a tool is as expensive as
+everything its syscall sets off. `task.complete` re-scored Infinity in each completion, about 25 syscalls apiece, and a
+run closing 15 tasks was refused at the fifth. The fix was to cut the cost, not raise the cap: `task.complete` now
+defers the re-score to the run's completion hook (6 syscalls measured, about 7 live with an active plan). Measure a
+tool by counting `SyscallDispatcher.dispatch` around its handler (`test_agent_task_tools_syscall_budget.py`); the run's
+execution unit shows `syscall_count` 0 on `nodus_vm`, so do not read it there. A run that fails gets no completion hook,
+so its completions wait for the 07:00Z recalc.
+
 **Reference**
 - A tool's description steers the planner more than anything else.
 - Answer engines: the Responses API with `web_search` (not `gpt-4o-search-preview`); Claude's `web_search_20250305`
