@@ -37,6 +37,7 @@ def test_complete_full_and_orchestrate_handlers_pass_the_flag(monkeypatch):
     seen = []
     monkeypatch.setattr(ts, "execute_task_completion", lambda **kw: seen.append(("complete", kw["defer_infinity"])) or {})
     monkeypatch.setattr(ts, "orchestrate_task_completion", lambda **kw: seen.append(("orchestrate", kw["defer_infinity"])) or {})
+    monkeypatch.setattr(ts, "find_task", lambda db, name, user_id: object())
     user_id = str(uuid.uuid4())
     db = object()
     ctx = _flow_ctx(user_id, "task.complete_full")
@@ -91,6 +92,27 @@ def test_deferring_skips_the_infinity_rescore_and_nothing_else(own_session_db, m
     assert result["score_deferred"] is True
     assert result["next_action"] is None
     assert eta, "the ETA recalc is not the re-score; it still runs"
+
+
+def test_completing_an_unknown_name_is_an_error(own_session_db, monkeypatch):  # noqa: F811
+    """Run 2e410537 "completed" a task that did not exist: `complete_task` reports a missing name
+    inside a success. The syscall behind the tool now refuses it, before any flow runs."""
+    import apps.tasks.services.task_service as ts
+    from apps.tasks.syscalls.syscall_handlers import _handle_task_complete_full
+
+    ran = []
+    monkeypatch.setattr(ts, "execute_task_completion", lambda **kw: ran.append(kw) or {})
+    with pytest.raises(ValueError, match="No task named"):
+        _handle_task_complete_full({"task_name": "never existed"}, _flow_ctx(str(uuid.uuid4()), "task.complete_full"))
+    assert not ran
+
+
+def test_completing_another_users_task_is_an_error(own_session_db):  # noqa: F811
+    from apps.tasks.syscalls.syscall_handlers import _handle_task_complete_full, _handle_task_create
+
+    _handle_task_create({"task_name": "theirs-c"}, _flow_ctx(str(uuid.uuid4()), "task.create"))
+    with pytest.raises(ValueError, match="No task named"):
+        _handle_task_complete_full({"task_name": "theirs-c"}, _flow_ctx(str(uuid.uuid4()), "task.complete_full"))
 
 
 # ── task.delete ────────────────────────────────────────────────────────────────

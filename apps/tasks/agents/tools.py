@@ -48,7 +48,8 @@ def register() -> None:
         "task.complete",
         risk="medium",
         description=(
-            "Mark a task as complete by its exact name. Its result is a status report: "
+            "Mark a task as complete by its exact name; a name that is not one of the user's tasks "
+            "fails the step. Its result is a status report: "
             "do not reference its fields from a later step."
         ),
         args_schema={
