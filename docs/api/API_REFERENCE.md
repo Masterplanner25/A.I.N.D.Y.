@@ -1246,6 +1246,15 @@ Plan Refinements — what changed in the plan in place, why and what prompted it
 
 **Response 200:** masterplan_id, refinements: [{id, kind: refine | revise, trigger: owner | phase_advance | pace | divergence | agent, reason, evidence, changes: [{kind, target_id, label, from, to}], created_at}] (at most 100); 404 for another user's plan
 
+#### POST /apps/masterplans/{plan_id}/refine
+Refine Plan — the review: several changes staged together and confirmed with one reason (required), recorded as one refinement (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.2). Every change is checked against the plan before any applies; then they apply in order. A change that fails while applying stops the review there: what applied stays applied and is recorded, with `stopped_at` in the evidence. Only how the plan is pursued; objectives, vision and success change in a new version (Genesis).
+
+**Parameters:** plan_id (path): integer
+
+**Body:** reason: string (≤1000, required), changes: array (1–50) of {op, …}, trigger: string | null (owner | phase_advance | pace | divergence; never agent), evidence: object | null. Ops: `add_strategy` {name, objective_id?, phase_id?, description?, origin?}; `start` / `abandon` {strategy_id, note?}; `conclude` {strategy_id, outcome, note?}; `displace` {strategy_id, note?}; `set_objective` {strategy_id, objective_id | null}; `move` {strategy_id, phase_id | null}; `rename_strategy` {strategy_id, name?, description?}; `add_task` {strategy_id, name, estimated_hours?}; `remove_task` {task_id} (open tasks only); `attach_tasks` {strategy_id, task_ids}
+
+**Response 200:** refinement (or null when nothing changed), applied: integer, failed: {index, op, message} | null; 409 `refine_refused` (no reason, an unknown change, or a strategy, objective, phase or task not on this plan) before anything applies
+
 #### GET /apps/masterplans/{plan_id}/strategy-layer
 Get Strategy Layer — objectives, phases, strategies and unhoused emergent strategies for one plan
 

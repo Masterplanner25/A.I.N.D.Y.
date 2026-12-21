@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Step (a), the record, built the same day (§7.7), and the plan map after it (§7.8); the review and revise are not.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; revise (c) and agent proposals (d) are not.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -384,3 +384,27 @@ fits together". It reads the plan's strategy layer, the goals overview and the t
   objective with no active strategy, an active strategy with no open tasks, strategies that serve no objective, and
   this plan's open tasks that belong to no strategy.
 - If the goals or the tasks cannot be read, the map still shows the plan's objectives and strategies.
+
+### 7.9 The review as built, 2026-12-20
+
+- **Server:** `POST /apps/masterplans/{plan_id}/refine` (`services/plan_refine.py`). One reason, required; up to 50
+  changes. The changes it takes:
+  - a strategy: add, start, conclude, abandon, set aside (displace), rehome to an objective, move to a phase, rename
+    or redescribe;
+  - a task: add one to a strategy (with an estimate), remove an open one, attach existing ones to a strategy.
+
+  Every change is checked against the plan before any applies, so a strategy, objective, phase or task that is not on
+  this plan refuses the whole review with nothing moved. A completed task cannot be removed: it is the record of work
+  done. A finished strategy takes no new tasks. The changes then apply in order and are recorded as one refinement.
+  A change that fails while applying stops the review there; what applied stays and is recorded with `stopped_at` in
+  its evidence. `trigger` may be `phase_advance`, `pace` or `divergence` with their evidence; never `agent`, which is
+  step (d) and proposes only.
+- **Page:** "Refine the plan" on the plan map turns on editing. Each strategy gets its actions, an objective and a
+  phase picker, Rename and "+ task"; each open task a remove; each objective "new strategy"; each loose task "join a
+  strategy". Changes are staged in a bar at the bottom: each can be unstaged, a later objective, phase or name choice
+  replaces the earlier one, and Confirm stays off until there is a reason. Below the map, **What changed, and why**
+  lists the refinements newest first.
+- **Not built:**
+  - renaming a task: no task syscall renames one;
+  - a phase-advance or pace proposal opening the review with its evidence filled in. Decision 1 asks for that. Today
+    confirming either still applies on its own card and is recorded with its trigger (§7.7).

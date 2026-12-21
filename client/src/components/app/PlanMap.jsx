@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { getStrategyLayer } from "../../api/masterplan.js";
+import { getStrategyLayer, refinePlan } from "../../api/masterplan.js";
 import { getGoalsOverview } from "../../api/goals.js";
 import { getTasks } from "../../api/tasks.js";
 import { safeMap } from "../../utils/safe";
+import { refusalMessage } from "../../lib/apiError.js";
+import { AddStrategy, RefinementHistory, ReviewBar, StrategyEdit } from "./PlanRefine.jsx";
+import { forServer } from "../../utils/planRefine.js";
 
 // How the plan fits together (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.6, owner 2026-12-20: "the user needs to know how
 // the objectives, strategies, tasks and goals fit together with your masterplan"). Read-only. Goals sit above the
 // objectives that serve them; each objective holds its strategies and each strategy its tasks. The gaps are named
-// where they are, because they are what a refine acts on. Nothing here is new data: the plan's strategy layer, the
+// where they are, because they are what a refine acts on. "Refine the plan" turns it into the review (§7.2): changes
+// are staged here, confirmed with one reason, and recorded as one refinement. Nothing here is new data: the plan's strategy layer, the
 // goals and the task list.
 
 const FINISHED = new Set(["concluded", "abandoned", "displaced"]);
@@ -49,7 +53,7 @@ function Tag({ children, className = "" }) {
   );
 }
 
-function StrategyRow({ strategy, counts, phaseName, tasks }) {
+function StrategyRow({ strategy, counts, phaseName, tasks, edit }) {
   const [open, setOpen] = useState(false);
   const total = counts?.total || 0;
   const done = counts?.completed || 0;
@@ -63,7 +67,7 @@ function StrategyRow({ strategy, counts, phaseName, tasks }) {
         {phaseName && <Tag className="border-zinc-800 text-zinc-500">{phaseName}</Tag>}
         <button
           type="button"
-          disabled={!total}
+          disabled={!total && !edit}
           onClick={() => setOpen((v) => !v)}
           className="text-[11px] text-zinc-500 hover:text-zinc-300 disabled:cursor-default disabled:hover:text-zinc-500">
           {total ? `${openCount} open · ${done} done${open ? " ▴" : " ▾"}` : "no tasks"}
@@ -72,14 +76,22 @@ function StrategyRow({ strategy, counts, phaseName, tasks }) {
       {strategy.status === "active" && openCount === 0 && (
         <Gap>An active strategy with no open tasks: nothing is being done on it.</Gap>
       )}
-      {open && (
+      {edit && <StrategyEdit strategy={strategy} objectives={edit.objectives} phases={edit.phases} stage={edit.stage} />}
+      {(open || (edit && tasks.length > 0)) && (
         <ul className="ml-4 mt-1 space-y-0.5">
-          {tasks.length === 0 && <li className="text-[11px] text-zinc-500">Loading tasks…</li>}
+          {tasks.length === 0 && total > 0 && <li className="text-[11px] text-zinc-500">Loading tasks…</li>}
           {safeMap(tasks, (t) => (
             <li key={t.task_id} className="text-[12px] text-zinc-400">
               <span className={t.status === "completed" ? "line-through text-zinc-600" : ""}>{t.task_name}</span>
               {t.status !== "completed" && t.status !== "pending" && (
                 <span className="ml-1 text-[10px] text-zinc-500">({t.status})</span>
+              )}
+              {edit && t.status !== "completed" && (
+                <button type="button" aria-label={`Remove the task ${t.task_name}`}
+                  className="ml-2 text-[10px] text-zinc-500 hover:text-red-400"
+                  onClick={() => edit.stage({ op: "remove_task", task_id: t.task_id, label: `Remove the task "${t.task_name}"` })}>
+                  remove
+                </button>
               )}
             </li>
           ))}
@@ -95,6 +107,12 @@ export default function PlanMap({ planId }) {
   const [tasks, setTasks] = useState([]);
   const [failed, setFailed] = useState(false);
   const [showFinished, setShowFinished] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [staged, setStaged] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -111,7 +129,7 @@ export default function PlanMap({ planId }) {
       })
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
-  }, [planId]);
+  }, [planId, reloadKey]);
 
   const view = useMemo(() => {
     if (!layer) return null;
@@ -140,25 +158,71 @@ export default function PlanMap({ planId }) {
     };
   }, [layer, goals, tasks, planId]);
 
+  // A newer choice for the same strategy's objective, phase or name replaces the staged one.
+  const stage = (op) => {
+    setNotice(null);
+    setError(null);
+    setStaged((list) => {
+      const same = ["set_objective", "move", "rename_strategy"].includes(op.op)
+        ? (c) => c.op === op.op && c.strategy_id === op.strategy_id
+        : () => false;
+      return [...list.filter((c) => !same(c)), { ...op, key: `${Date.now()}-${Math.random()}` }];
+    });
+  };
+
+  const confirm = async (reason) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await refinePlan(planId, { reason, changes: forServer(staged) });
+      const result = res?.data && res.applied === undefined ? res.data : res;
+      if (result?.failed) {
+        setError(`Stopped at change ${result.failed.index + 1}: ${result.failed.message}. The ${result.applied} before it applied and are recorded.`);
+      } else {
+        setNotice(result?.applied
+          ? `${result.applied} ${result.applied === 1 ? "change" : "changes"} applied and recorded.`
+          : "Nothing changed: the plan already read that way.");
+        setEditing(false);
+      }
+      setStaged([]);
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setError(refusalMessage(err, "The review could not be applied."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (failed) return null;
   if (!view) {
     return <div data-testid="plan-map" className="mt-4 text-[12px] text-zinc-500">Loading how the plan fits together…</div>;
   }
 
   const finishedCount = (layer.strategies || []).filter((s) => FINISHED.has(s.status)).length;
+  const edit = editing ? { objectives: view.objectives, phases: layer.phases || [], stage } : null;
+  const strategiesOpen = (layer.strategies || []).filter((s) => !FINISHED.has(s.status));
   const shown = (list) => (showFinished ? list : list.filter((s) => !FINISHED.has(s.status)));
 
   return (
     <section data-testid="plan-map" className="mt-5 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="m-0 text-sm font-extrabold tracking-wide text-zinc-100">How your plan fits together</h3>
-        {finishedCount > 0 && (
-          <button type="button" onClick={() => setShowFinished((v) => !v)}
-            className="text-[11px] text-zinc-500 hover:text-zinc-300">
-            {showFinished ? "Hide" : "Show"} {finishedCount} finished {finishedCount === 1 ? "strategy" : "strategies"}
-          </button>
-        )}
+        <span className="flex items-center gap-3">
+          {finishedCount > 0 && (
+            <button type="button" onClick={() => setShowFinished((v) => !v)}
+              className="text-[11px] text-zinc-500 hover:text-zinc-300">
+              {showFinished ? "Hide" : "Show"} {finishedCount} finished {finishedCount === 1 ? "strategy" : "strategies"}
+            </button>
+          )}
+          {!editing && (
+            <button type="button" onClick={() => { setEditing(true); setNotice(null); setError(null); }}
+              className="rounded-lg border border-[#00ffaa]/50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#00ffaa] hover:bg-[#00ffaa]/10">
+              Refine the plan
+            </button>
+          )}
+        </span>
       </div>
+      {notice && <p data-testid="review-notice" className="mt-1 text-[11px] text-[#00ffaa]">{notice}</p>}
       <p data-testid="plan-map-legend" className="mt-1 text-[11px] leading-relaxed text-zinc-500">
         A <strong className="text-zinc-300">goal</strong> is what you want. An <strong className="text-zinc-300">objective</strong> is
         one of the plan&apos;s major outcomes, and it serves your goals. A <strong className="text-zinc-300">strategy</strong> is
@@ -205,9 +269,10 @@ export default function PlanMap({ planId }) {
               <ul className="mt-2 border-t border-zinc-900 pt-1">
                 {safeMap(shown(list), (s) => (
                   <StrategyRow key={s.id} strategy={s} counts={view.counts[s.id]}
-                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} />
+                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} edit={edit} />
                 ))}
               </ul>
+              {editing && <AddStrategy objective={o} phases={layer.phases || []} stage={stage} />}
             </div>
           );
         })}
@@ -224,7 +289,7 @@ export default function PlanMap({ planId }) {
               <ul className="mt-1">
                 {safeMap(shown(view.unhoused), (s) => (
                   <StrategyRow key={s.id} strategy={s} counts={view.counts[s.id]}
-                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} />
+                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} edit={edit} />
                 ))}
               </ul>
             </>
@@ -236,8 +301,42 @@ export default function PlanMap({ planId }) {
               {view.looseTasks.length > 5 ? ", …" : ""}
             </Gap>
           )}
+          {editing && view.looseTasks.length > 0 && (
+            <ul className="mt-1 space-y-1">
+              {safeMap(view.looseTasks, (t) => (
+                <li key={t.task_id} className="flex items-center gap-2 text-[12px] text-zinc-400">
+                  {t.task_name}
+                  <select aria-label={`Strategy for ${t.task_name}`} value=""
+                    className="rounded border border-zinc-800 bg-zinc-950 px-1 py-0.5 text-[11px] text-zinc-200"
+                    onChange={(e) => {
+                      const to = strategiesOpen.find((s) => s.id === e.target.value);
+                      if (to) stage({ op: "attach_tasks", strategy_id: to.id, task_ids: [t.task_id],
+                        label: `"${t.task_name}" joins "${to.name}"` });
+                    }}>
+                    <option value="">join a strategy…</option>
+                    {safeMap(strategiesOpen, (s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                  <button type="button" aria-label={`Remove the task ${t.task_name}`}
+                    className="text-[10px] text-zinc-500 hover:text-red-400"
+                    onClick={() => stage({ op: "remove_task", task_id: t.task_id, label: `Remove the task "${t.task_name}"` })}>
+                    remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
+
+      {editing && (
+        <ReviewBar staged={staged} busy={busy} error={error}
+          onUnstage={(i) => setStaged((list) => list.filter((_, j) => j !== i))}
+          onConfirm={confirm}
+          onCancel={() => { setEditing(false); setStaged([]); setError(null); }} />
+      )}
+      {!editing && error && <p data-testid="review-error" className="mt-2 text-[11px] text-red-400">{error}</p>}
+
+      <RefinementHistory planId={planId} reloadKey={reloadKey} />
     </section>
   );
 }
