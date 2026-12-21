@@ -1224,3 +1224,38 @@ async def refine_plan_route(
         metadata={"db": db},
     )
     return _with_execution_envelope(result)
+
+
+@router.post("/{plan_id}/revise")
+@limiter.limit("10/minute")
+async def revise_plan_route(
+    request: Request,
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Open the Genesis session that revises this plan, seeded from it (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3).
+    Nothing about the plan changes here: the revise happens when that session is locked."""
+    user_id = str(current_user["sub"])
+
+    def handler(ctx):
+        from apps.masterplan.services.masterplan_service import assert_masterplan_owned
+        from apps.masterplan.services.plan_revise import ReviseRefused, session_payload, start_revise
+
+        plan = assert_masterplan_owned(db, plan_id, user_id)
+        try:
+            return session_payload(start_revise(db, plan=plan, user_id=user_id))
+        except ReviseRefused as exc:
+            raise HTTPException(
+                status_code=409, detail={"error": exc.error, "message": str(exc), **exc.detail}
+            ) from exc
+
+    result = await execute_with_pipeline(
+        request=request,
+        route_name="masterplan.revise",
+        handler=handler,
+        user_id=user_id,
+        input_payload={"plan_id": plan_id},
+        metadata={"db": db},
+    )
+    return _with_execution_envelope(result)

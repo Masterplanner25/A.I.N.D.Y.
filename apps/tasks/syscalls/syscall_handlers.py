@@ -216,6 +216,55 @@ def _handle_task_release_from_strategy(payload: dict, ctx: SyscallContext) -> di
             db.close()
 
 
+def _handle_task_move_to_plan(payload: dict, ctx: SyscallContext) -> dict:
+    """Move the named OPEN tasks of one plan to another version of it (a revise, MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3).
+
+    Completed tasks never move: they stay on the version they were done under, which is the record of what was done.
+    Masterplan decides which tasks and which phase each lands in; tasks writes. `phase_map` maps an old phase id to its
+    counterpart on the new version, and a phase with no counterpart leaves the task unscheduled. A task keeps its
+    strategy: the strategy row moves with it. Scoped to the caller and to the source plan, so a stray id moves
+    nothing. Flushes and leaves the commit to the caller, so a revise lands whole or not at all.
+    """
+    from apps.tasks.models import Task
+
+    from_id = payload.get("from_masterplan_id")
+    to_id = payload.get("to_masterplan_id")
+    task_ids = payload.get("task_ids") or []
+    phase_map = payload.get("phase_map") or {}
+    if from_id is None or to_id is None:
+        raise ValueError("sys.v1.task.move_to_plan requires 'from_masterplan_id' and 'to_masterplan_id'")
+    if not task_ids:
+        return {"moved": 0, "refused_completed": 0}
+    user_id = _context_user_id(ctx)
+
+    db, owns_session = _session_from_context(ctx)
+    try:
+        rows = (
+            db.query(Task)
+            .filter(
+                Task.masterplan_id == int(from_id),
+                Task.user_id == user_id,
+                Task.id.in_([int(i) for i in task_ids]),
+            )
+            .all()
+        )
+        moved = refused = 0
+        for task in rows:
+            if task.status == "completed":
+                refused += 1
+                continue
+            task.masterplan_id = int(to_id)
+            if task.phase_id:
+                task.phase_id = phase_map.get(str(task.phase_id))
+            moved += 1
+        db.flush()
+        return {"moved": moved, "refused_completed": refused}
+    finally:
+        if owns_session:
+            db.commit()
+            db.close()
+
+
 def _handle_task_create(payload: dict, ctx: SyscallContext) -> dict:
     from apps.tasks.services.task_service import create_task
 
@@ -675,6 +724,29 @@ def register_task_syscall_handlers() -> None:
                 "deleted": {"type": "integer"},
                 "refused_completed": {"type": "integer"},
             },
+        },
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.task.move_to_plan",
+        handler=_handle_task_move_to_plan,
+        capability="task.update",
+        description=(
+            "Move a plan's open tasks to a new version of it (a revise). Completed tasks stay where they were done. "
+            "Masterplan decides; tasks writes."
+        ),
+        input_schema={
+            "required": ["from_masterplan_id", "to_masterplan_id", "task_ids"],
+            "properties": {
+                "from_masterplan_id": {"type": "integer"},
+                "to_masterplan_id": {"type": "integer"},
+                "task_ids": {"type": "array"},
+                "phase_map": {"type": "object"},
+            },
+        },
+        output_schema={
+            "required": ["moved"],
+            "properties": {"moved": {"type": "integer"}, "refused_completed": {"type": "integer"}},
         },
         stable=False,
     )

@@ -12,7 +12,9 @@ from AINDY.core.observability_events import emit_observability_event
 logger = logging.getLogger(__name__)
 
 
-def create_masterplan_from_genesis(session_id: int, draft: dict, db: Session, user_id: str = None):
+def create_masterplan_from_genesis(
+    session_id: int, draft: dict, db: Session, user_id: str = None, revise: dict | None = None
+):
 
     # Only the session's owner can lock it. Another user's session reads as not found, and a caller
     # with no user reaches only a session with no owner.
@@ -37,6 +39,21 @@ def create_masterplan_from_genesis(session_id: int, draft: dict, db: Session, us
 
     # Load draft from session if available; fall back to caller-supplied draft
     draft_to_use = session.draft_json or draft
+
+    # A revise (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3): the owner's choices are checked before anything is locked,
+    # so a strategy left unanswered refuses the lock (ReviseRefused, a ValueError) with nothing changed.
+    revise_plan = None
+    old_plan = None
+    if getattr(session, "revises_plan_id", None):
+        from apps.masterplan.services import plan_revise
+
+        old_plan = (
+            db.query(MasterPlan)
+            .filter(MasterPlan.id == session.revises_plan_id, MasterPlan.user_id == session.user_id)
+            .first()
+        )
+        if old_plan is not None:
+            revise_plan = plan_revise.resolve(db, old_plan=old_plan, draft=draft_to_use, choices=revise)
 
     # Version label scoped per-user to avoid global numbering pollution
     if user_id:
@@ -158,6 +175,27 @@ def create_masterplan_from_genesis(session_id: int, draft: dict, db: Session, us
             user_id=user_id,
             masterplan_id=getattr(masterplan, "id", None),
         )
+    # The revise's carry: what the new version keeps comes forward from the old one, and the new version becomes the
+    # active plan. The lock has happened; a carry that fails is logged and said, and the old version is untouched
+    # (everything but a set-aside lands in one commit).
+    masterplan.revise_result = None
+    if revise_plan is not None:
+        try:
+            from apps.masterplan.services import plan_revise
+
+            masterplan.revise_result = plan_revise.carry_forward(
+                db, old_plan=old_plan, new_plan=masterplan, plan=revise_plan, user_id=user_id
+            )
+        except Exception as exc:
+            db.rollback()
+            masterplan.revise_result = {"error": "carry_failed", "message": str(exc)[:300]}
+            emit_observability_event(
+                logger,
+                event="masterplan_revise_carry_failed",
+                session_id=session_id,
+                user_id=user_id,
+                masterplan_id=getattr(masterplan, "id", None),
+            )
     # GOALS_LAYER_SPEC §5: the plan's anchor and success criteria, proposed as goals the person confirms. Proposals act
     # on nothing until confirmed. Non-fatal, like the strategy layer above.
     try:
