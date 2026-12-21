@@ -1088,7 +1088,7 @@ Confirm Phase Advance — the human's half: closes the proposed phase, opens the
 
 **Parameters:** plan_id (path): integer
 
-**Body:** phase_id: string
+**Body:** phase_id: string, reason: string | null
 
 **Response 200:** completed, activated, plan_phase: integer, review; 409 when the phase is not current or nothing proposes closing it
 
@@ -1097,7 +1097,7 @@ Dismiss Phase Advance — the human's other half, "not done"; the proposal retur
 
 **Parameters:** plan_id (path): integer
 
-**Body:** phase_id: string
+**Body:** phase_id: string, reason: string | null (accepted, not recorded: a dismissal changes nothing)
 
 **Response 200:** phase, dismissed: {at, task_count}, returns_when; 409 when nothing is proposed
 
@@ -1117,7 +1117,7 @@ dismissal, and recomputes the ETA at once.
 
 **Parameters:** plan_id (path): integer
 
-**Body:** decision: string ("retarget")
+**Body:** decision: string ("retarget"), reason: string | null
 
 **Response 200:** decision, kind, target_date_from, target_date_to, eta, proposal; 409 when nothing is proposed or the decision is unknown
 
@@ -1147,6 +1147,8 @@ Reopen Phase — reverse a confirmation; only the most recently closed phase can
 
 **Parameters:** plan_id (path): integer, phase_id (path): string
 
+**Body (optional):** reason: string | null
+
 **Response 200:** reopened, stepped_back, plan_phase: integer; 409 when the phase is not complete or not the most recently closed
 
 #### GET /apps/masterplans/{plan_id}/projection
@@ -1161,7 +1163,7 @@ Create Strategy — how a phase gets done; weeks or months, finishes with a verd
 
 **Parameters:** plan_id (path): integer
 
-**Body:** description: string | null, name: string, objective_id: string | null, origin: string | null, phase_id: string | null
+**Body:** description: string | null, name: string, objective_id: string | null, origin: string | null, phase_id: string | null, reason: string | null
 
 **Response 200:** the strategy; 409 when the phase is not on the plan
 
@@ -1170,7 +1172,7 @@ Promote Task — a task that is really a strategy becomes one on its phase; the 
 
 **Parameters:** plan_id (path): integer
 
-**Body:** objective_id: string | null, task_id: integer
+**Body:** objective_id: string | null, task_id: integer, reason: string | null
 
 **Response 200:** strategy, task_deleted: boolean, task_id: integer
 
@@ -1179,7 +1181,7 @@ Abandon Strategy — tried it, it did not work: a RESULT; incomplete tasks are r
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
-**Body:** note: string | null, outcome: string | null
+**Body:** note: string | null, outcome: string | null, reason: string | null (defaults to the note)
 
 **Response 200:** the strategy, tasks_released: integer
 
@@ -1188,7 +1190,7 @@ Conclude Strategy — judge how it went: worked | did_not_work | inconclusive
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
-**Body:** note: string | null, outcome: string | null
+**Body:** note: string | null, outcome: string | null, reason: string | null (defaults to the note)
 
 **Response 200:** the strategy; 409 without an outcome or for a displaced strategy
 
@@ -1197,7 +1199,7 @@ Displace Strategy — never tried, something else was done instead: a CHOICE, no
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
-**Body:** note: string | null, outcome: string | null
+**Body:** note: string | null, outcome: string | null, reason: string | null (defaults to the note)
 
 **Response 200:** the strategy, tasks_released: integer
 
@@ -1206,7 +1208,7 @@ Move Strategy — reschedule to another phase; its tasks follow
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
-**Body:** phase_id: string | null
+**Body:** phase_id: string | null, reason: string | null
 
 **Response 200:** the strategy
 
@@ -1215,7 +1217,7 @@ Set Strategy Objective — which objective the strategy serves (null un-houses);
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
-**Body:** objective_id: string | null
+**Body:** objective_id: string | null, reason: string | null
 
 **Response 200:** the strategy; 409 when the objective is not on the plan
 
@@ -1224,6 +1226,8 @@ Start Strategy — proposed → active
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
+**Body (optional):** reason: string | null
+
 **Response 200:** the strategy; 409 for a finished strategy
 
 #### POST /apps/masterplans/{plan_id}/strategies/{strategy_id}/tasks
@@ -1231,9 +1235,16 @@ Attach Tasks — existing tasks join the strategy and move to its phase
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
-**Body:** task_ids: array[integer]
+**Body:** task_ids: array[integer], reason: string | null
 
 **Response 200:** attached: integer, requested: integer
+
+#### GET /apps/masterplans/{plan_id}/refinements
+Plan Refinements — what changed in the plan in place, why and what prompted it, newest first (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.2). Every route that changes a plan (strategy create, promote, start, conclude, abandon, displace, objective, move, tasks; phase-advance confirm; phase reopen; pace confirm) appends one, with the body's optional `reason`; a move that changes nothing, a refusal and a dismissal append none.
+
+**Parameters:** plan_id (path): integer
+
+**Response 200:** masterplan_id, refinements: [{id, kind: refine | revise, trigger: owner | phase_advance | pace | divergence | agent, reason, evidence, changes: [{kind, target_id, label, from, to}], created_at}] (at most 100); 404 for another user's plan
 
 #### GET /apps/masterplans/{plan_id}/strategy-layer
 Get Strategy Layer — objectives, phases, strategies and unhoused emergent strategies for one plan

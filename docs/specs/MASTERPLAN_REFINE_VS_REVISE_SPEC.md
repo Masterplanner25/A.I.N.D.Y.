@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Not built.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Step (a), the record, built the same day (§7.7); the map, the review and revise are not.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -353,3 +353,18 @@ why      what           how          the actions
 strategies, task counts per strategy, the rollup) and the goals route (each goal's
 `objective_ids`, its measurement and check-in). The task names come from the task list when a
 strategy is expanded.
+
+### 7.7 Step (a) as built, 2026-12-20
+
+- `plan_refinements` (`apps/masterplan/plan_refinements.py`, migration `pr1refine0001`) and
+  `services/plan_refinements.py` (`record`, `list_refinements`, `change`).
+- The twelve routes that change a plan in place record after the move succeeds: strategy create, promote, start,
+  conclude, abandon, displace, objective, move, tasks; phase-advance confirm (`trigger = phase_advance`, the review as
+  evidence); phase reopen; pace confirm (`trigger = pace`). Each takes an optional `reason`; a verdict's note is its
+  reason when none is given. A move that changes nothing (same objective, same phase, same status) records nothing;
+  a refused move records nothing; dismissals, lock and activate are not refinements.
+- The move's service commits first, so a record that fails to write is logged
+  (`plan_refinement_record_failed`) and the move still returns: the change happened.
+- Read: `GET /apps/masterplans/{plan_id}/refinements`, newest first.
+- `test_plan_refinements.py` fails when a new plan POST route is neither recording nor listed as not a change.
+- The series starts empty. The books (tasks 97–99) were added the same day by hand, before the record existed.

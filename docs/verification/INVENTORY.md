@@ -17,13 +17,13 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 296 (198 called by the client, 98 not) | 35 (mounted under `/apps`) |
+| `/apps` routes | 297 (198 called by the client, 99 not) | 35 (mounted under `/apps`) |
 | Syscalls | 90 | 24 |
 | Agent tools | 18 | 0 |
 | Scheduled jobs | 17 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
-| Tables | 91 | 39 |
+| Tables | 92 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
 | `AINDY_*` flags read by our code | 55 | |
 
@@ -40,7 +40,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
 | identity | yes |  | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
-| masterplan |  | identity | 81 | 12 | 18 | 3 | 4 | 14 | 16 | 1 | 25 |
+| masterplan |  | identity | 82 | 13 | 18 | 3 | 4 | 14 | 16 | 1 | 26 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 2 | 0 | 3 | 8 |
@@ -258,7 +258,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## masterplan
 
-**Routes (81).** — = no client code calls it.
+**Routes (82).** — = no client code calls it.
 
 - `POST /apps/genesis/audit`
 - `GET /apps/genesis/draft/{session_id}`
@@ -303,6 +303,7 @@ the audit's question. Live row counts are not here (they change): `python script
 - `POST /apps/masterplans/{plan_id}/phase-advance/dismiss`
 - `POST /apps/masterplans/{plan_id}/phases/{phase_id}/reopen`
 - `GET /apps/masterplans/{plan_id}/projection`
+- — `GET /apps/masterplans/{plan_id}/refinements`
 - `POST /apps/masterplans/{plan_id}/strategies`
 - `POST /apps/masterplans/{plan_id}/strategies/promote`
 - — `POST /apps/masterplans/{plan_id}/strategies/{strategy_id}/abandon`
@@ -354,7 +355,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Nodus workflows (1):** `apps/masterplan/nodus/resolution_check_v1.nd`
 
-**Tables (25):** `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_strategies`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
+**Tables (26):** `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_refinements`, `plan_strategies`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
 
 ## memory
 
