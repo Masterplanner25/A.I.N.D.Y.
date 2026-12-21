@@ -14,6 +14,7 @@ import { safeMap } from "../../utils/safe";
 import { useToast } from "../../utils/useToast";
 import { useMasterplanProjection } from "../../context/MasterplanProjectionContext.jsx";
 import GoalsPanel from "./GoalsPanel.jsx";
+import PlanMap from "./PlanMap.jsx";
 import PhasePanel from "./PhasePanel.jsx";
 import PacePanel from "./PacePanel.jsx";
 import PlanStructure from "./PlanStructure.jsx";
@@ -354,6 +355,8 @@ function ActivePlan({ plan, onSetAnchor }) {
           SET ANCHOR
         </button>
       </div>
+
+      <PlanMap planId={plan.id} />
 
       <Row min="340px" testId="plan-readouts">
         <ETAProjectionPanel planId={plan.id} />

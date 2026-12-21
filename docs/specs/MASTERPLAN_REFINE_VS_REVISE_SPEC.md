@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Step (a), the record, built the same day (§7.7); the map, the review and revise are not.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Step (a), the record, built the same day (§7.7), and the plan map after it (§7.8); the review and revise are not.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -368,3 +368,19 @@ strategy is expanded.
 - Read: `GET /apps/masterplans/{plan_id}/refinements`, newest first.
 - `test_plan_refinements.py` fails when a new plan POST route is neither recording nor listed as not a change.
 - The series starts empty. The books (tasks 97–99) were added the same day by hand, before the record existed.
+
+### 7.8 The plan map as built, 2026-12-20
+
+`client/src/components/app/PlanMap.jsx`, at the top of the active plan on the MasterPlan page, titled "How your plan
+fits together". It reads the plan's strategy layer, the goals overview and the task list; no new route.
+
+- **Grouped by objective, not drawn as four columns.** The objective is where goals and strategies meet, so the goals
+  sit in a row above, each naming the objectives that serve it, and each objective is a card naming the goals it
+  serves and holding its strategies. A goal served by two objectives is shown once and names both, which is §7.6's
+  "drawn once, with a line to each" in text.
+- Each strategy shows its status, its phase and "n open · m done", which expands to the task names. Finished
+  strategies are hidden behind "Show n finished strategies", since the map is about what is being pursued.
+- The gaps, in amber where they are: a goal no objective serves, a goal whose objectives have no open task, an
+  objective with no active strategy, an active strategy with no open tasks, strategies that serve no objective, and
+  this plan's open tasks that belong to no strategy.
+- If the goals or the tasks cannot be read, the map still shows the plan's objectives and strategies.
