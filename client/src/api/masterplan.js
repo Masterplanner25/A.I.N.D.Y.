@@ -176,3 +176,18 @@ export function setStrategyObjective(planId, strategyId, objectiveId) {
   });
 }
 
+
+// ── Refining the plan (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.2) ───────────────────────────────────────────────────
+// What changed in the plan, why and what prompted it, newest first.
+export function getRefinements(planId) {
+  return authRequest(`/apps/masterplans/${planId}/refinements`, { method: "GET" });
+}
+
+// The review: several changes confirmed with one reason (required). Every change is checked against the plan first;
+// a change naming something not on it refuses the whole review (409) before anything moves.
+export function refinePlan(planId, { reason, changes, trigger = "owner", evidence = null }) {
+  return authRequest(`/apps/masterplans/${planId}/refine`, {
+    method: "POST",
+    body: JSON.stringify({ reason, changes, trigger, evidence }),
+  });
+}

@@ -144,6 +144,7 @@ CHANGING_ROUTES = {
     "confirm_phase_advance_route", "confirm_pace_route", "reopen_phase_route", "create_strategy_route",
     "promote_task_route", "start_strategy_route", "conclude_strategy_route", "abandon_strategy_route",
     "displace_strategy_route", "set_strategy_objective_route", "move_strategy_route", "attach_tasks_route",
+    "refine_plan_route",
 }
 # Routes that write but do not refine a plan: a dismissal declines a proposal; lock and activate make or switch plans.
 NOT_CHANGES = {"dismiss_phase_advance_route", "dismiss_pace_route", "dismiss_strategy_conclusion_route",
@@ -163,4 +164,4 @@ def test_every_plan_changing_route_records_a_refinement():
                     posts[node.name] = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
     assert set(posts) == CHANGING_ROUTES | NOT_CHANGES, "a new plan route: does it change the plan? classify it here"
     for name in CHANGING_ROUTES:
-        assert posts[name] & {"_refined", "_status_changed"}, f"{name} changes the plan and records nothing"
+        assert posts[name] & {"_refined", "_status_changed", "refine"}, f"{name} changes the plan and records nothing"

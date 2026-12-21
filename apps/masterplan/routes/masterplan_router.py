@@ -1180,3 +1180,47 @@ async def list_refinements_route(
         metadata={"db": db},
     )
     return _with_execution_envelope(result)
+
+
+class RefineRequest(BaseModel):
+    reason: str = Field(..., max_length=1000)
+    changes: list[dict] = Field(..., max_length=50)
+    trigger: Optional[str] = "owner"
+    evidence: Optional[dict] = None
+
+
+@router.post("/{plan_id}/refine")
+@limiter.limit("20/minute")
+async def refine_plan_route(
+    request: Request,
+    plan_id: int,
+    body: RefineRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """The review: several changes staged together and confirmed with one reason, recorded as one refinement
+    (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.2). Every change is checked against the plan before any applies."""
+    user_id = str(current_user["sub"])
+
+    def handler(ctx):
+        from apps.masterplan.services.masterplan_service import assert_masterplan_owned
+        from apps.masterplan.services.plan_refine import RefineRefused, refine
+
+        plan = assert_masterplan_owned(db, plan_id, user_id)
+        try:
+            return refine(db, plan, user_id, reason=body.reason, changes=body.changes,
+                          trigger=body.trigger or "owner", evidence=body.evidence)
+        except RefineRefused as exc:
+            raise HTTPException(
+                status_code=409, detail={"error": "refine_refused", "message": str(exc)}
+            ) from exc
+
+    result = await execute_with_pipeline(
+        request=request,
+        route_name="masterplan.refine",
+        handler=handler,
+        user_id=user_id,
+        input_payload={"plan_id": plan_id, "changes": len(body.changes)},
+        metadata={"db": db},
+    )
+    return _with_execution_envelope(result)

@@ -85,6 +85,8 @@
     "/apps/masterplans/:p/phase-advance/dismiss",
     "/apps/masterplans/:p/phases/:p/reopen",
     "/apps/masterplans/:p/projection",
+    "/apps/masterplans/:p/refine",
+    "/apps/masterplans/:p/refinements",
     "/apps/masterplans/:p/strategies",
     "/apps/masterplans/:p/strategies/:p/:p",
     "/apps/masterplans/:p/strategies/:p/conclusion/dismiss",

@@ -53,7 +53,11 @@ const TASKS = [
 ];
 
 async function renderMap({ layer = LAYER, goals = GOALS, tasks = TASKS } = {}) {
-  vi.doMock("../api/masterplan.js", () => ({ getStrategyLayer: vi.fn().mockResolvedValue(layer) }));
+  vi.doMock("../api/masterplan.js", () => ({
+    getStrategyLayer: vi.fn().mockResolvedValue(layer),
+    getRefinements: vi.fn().mockResolvedValue({ refinements: [] }),
+    refinePlan: vi.fn(),
+  }));
   vi.doMock("../api/goals.js", () => ({ getGoalsOverview: vi.fn().mockResolvedValue(goals) }));
   vi.doMock("../api/tasks.js", () => ({ getTasks: vi.fn().mockResolvedValue(tasks) }));
   const { default: PlanMap } = await import("../components/app/PlanMap.jsx");
@@ -113,7 +117,11 @@ describe("PlanMap", () => {
   });
 
   it("shows nothing broken when goals or tasks cannot be read", async () => {
-    vi.doMock("../api/masterplan.js", () => ({ getStrategyLayer: vi.fn().mockResolvedValue(LAYER) }));
+    vi.doMock("../api/masterplan.js", () => ({
+      getStrategyLayer: vi.fn().mockResolvedValue(LAYER),
+      getRefinements: vi.fn().mockResolvedValue({ refinements: [] }),
+      refinePlan: vi.fn(),
+    }));
     vi.doMock("../api/goals.js", () => ({ getGoalsOverview: vi.fn().mockRejectedValue(new Error("down")) }));
     vi.doMock("../api/tasks.js", () => ({ getTasks: vi.fn().mockRejectedValue(new Error("down")) }));
     const { default: PlanMap } = await import("../components/app/PlanMap.jsx");

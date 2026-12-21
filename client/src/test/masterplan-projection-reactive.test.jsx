@@ -60,6 +60,9 @@ vi.mock("../api/masterplan.js", () => ({
   setMasterplanAnchor: mockSetMasterplanAnchor,
   getMasterplanProjection: mockGetMasterplanProjection,
   getStrategyLayer: mockGetStrategyLayer,
+  // The plan map's history and review (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.9).
+  getRefinements: vi.fn().mockResolvedValue({ refinements: [] }),
+  refinePlan: vi.fn(),
   getPhaseAdvanceProposal: mockGetPhaseAdvanceProposal,
   // PacePanel mounts beside PhasePanel; a quiet proposal keeps these tests about what they test.
   getPaceProposal: vi.fn().mockResolvedValue({ proposed: false, reason: "no_projection", evidence: {}, options: [] }),
