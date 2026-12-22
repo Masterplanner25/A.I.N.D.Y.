@@ -37,11 +37,22 @@ export function getGenesisDraft(sessionId) {
   return authRequest(ROUTES.MASTERPLAN.GENESIS_DRAFT(sessionId), { method: "GET" });
 }
 
-export function lockMasterPlan(sessionId, draft) {
+// `revise` only for a session that revises a plan: {objectives, strategies, reason} (spec §7.3).
+export function lockMasterPlan(sessionId, draft, revise) {
   return authRequest(ROUTES.MASTERPLAN.GENESIS_LOCK, {
     method: "POST",
-    body: JSON.stringify({ session_id: sessionId, draft }),
+    body: JSON.stringify(revise ? { session_id: sessionId, draft, revise } : { session_id: sessionId, draft }),
   });
+}
+
+// "Revise this plan": opens the Genesis session seeded from it (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3).
+export function revisePlan(planId) {
+  return authRequest(`/apps/masterplans/${planId}/revise`, { method: "POST" });
+}
+
+// What locking a revise session's draft would carry forward from the plan it revises.
+export function getRevisePreview(sessionId) {
+  return authRequest(`/apps/genesis/revise/${sessionId}`, { method: "GET" });
 }
 
 export function auditGenesisDraft(sessionId) {

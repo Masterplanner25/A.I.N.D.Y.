@@ -732,7 +732,7 @@ MasterPlan directly. Reuses the active session when one exists.
 **Response 200:** unspecified
 
 #### POST /apps/genesis/lock
-Lock Masterplan Draft
+Lock Masterplan Draft. For a session that revises a plan (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.3) the lock carries forward what the new version keeps and makes it the active plan; its body takes `revise`: {objectives: {old_objective_id: new objective name | null}, strategies: {strategy_id: new objective name | "displace"}, reason?}. A live strategy under a dropped objective that has no answer refuses the lock with 409 `revise_needs_decisions` (the preview, with `unanswered`), and nothing is locked. The response adds `version` and `revise` (what was kept, retired, carried and moved, or `{error: "carry_failed"}`).
 
 **Body:** map[unspecified]
 
@@ -744,6 +744,13 @@ Send Genesis Message
 **Body:** map[unspecified]
 
 **Response 200:** unspecified
+
+#### GET /apps/genesis/revise/{session_id}
+Revise Preview — for a Genesis session that revises a plan, what locking its draft would carry forward: the plan's objectives (each with `kept_as`, the draft objective of the same name, and its goal and work link counts), the draft's objectives (`new_objectives`) and the plan's live strategies (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.3). 404 `not_a_revise` for a session that revises nothing, or another user's.
+
+**Parameters:** session_id (path): integer
+
+**Response 200:** revises_plan_id, revises_version, new_objectives: [string], objectives: [{id, name, kept_as, goal_links, work_links}], strategies: [{id, name, status, objective_id}]
 
 #### POST /apps/genesis/session
 Create Genesis Session
@@ -1254,6 +1261,13 @@ Refine Plan — the review: several changes staged together and confirmed with o
 **Body:** reason: string (≤1000, required), changes: array (1–50) of {op, …}, trigger: string | null (owner | phase_advance | pace | divergence; never agent), evidence: object | null. Ops: `add_strategy` {name, objective_id?, phase_id?, description?, origin?}; `start` / `abandon` {strategy_id, note?}; `conclude` {strategy_id, outcome, note?}; `displace` {strategy_id, note?}; `set_objective` {strategy_id, objective_id | null}; `move` {strategy_id, phase_id | null}; `rename_strategy` {strategy_id, name?, description?}; `add_task` {strategy_id, name, estimated_hours?}; `remove_task` {task_id} (open tasks only); `attach_tasks` {strategy_id, task_ids}
 
 **Response 200:** refinement (or null when nothing changed), applied: integer, failed: {index, op, message} | null; 409 `refine_refused` (no reason, an unknown change, or a strategy, objective, phase or task not on this plan) before anything applies
+
+#### POST /apps/masterplans/{plan_id}/revise
+Revise Plan — opens the Genesis session that revises this plan, seeded from it: its vision, horizon, objectives, phases and verified worth declarations, with an opening turn that says what the plan is now (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.3). Changes nothing about the plan; the revise happens when that session locks. Returns the open revise session if there is one; an open session with no conversation becomes the revise.
+
+**Parameters:** plan_id (path): integer
+
+**Response 200:** session_id, status, revises_plan_id, synthesis_ready, summarized_state, transcript; 409 `genesis_session_open` (another Genesis conversation is in progress) with its session_id; 404 for a plan that is not the caller's
 
 #### GET /apps/masterplans/{plan_id}/strategy-layer
 Get Strategy Layer — objectives, phases, strategies and unhoused emergent strategies for one plan

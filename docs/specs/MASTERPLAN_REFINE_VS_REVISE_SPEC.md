@@ -1,6 +1,6 @@
 ---
 title: "MasterPlan — Refine vs Revise, and the missing Strategy layer"
-last_verified: "2026-12-20"
+last_verified: "2026-12-21"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; revise (c) and agent proposals (d) are not.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; (c) revise with carry-forward built 2026-12-21 (§7.10); agent proposals (d) are not.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -408,3 +408,43 @@ fits together". It reads the plan's strategy layer, the goals overview and the t
   - renaming a task: no task syscall renames one;
   - a phase-advance or pace proposal opening the review with its evidence filled in. Decision 1 asks for that. Today
     confirming either still applies on its own card and is recorded with its trigger (§7.7).
+
+### 7.10 Revise as built, 2026-12-21
+
+- **Opening it:** "Revise this plan" on the active plan (`POST /apps/masterplans/{plan_id}/revise`,
+  `services/plan_revise.py`) opens a Genesis session with `revises_plan_id` set. It is seeded without a model call:
+  the plan's vision, horizon, mechanism, objectives and phases become the session's state, and its opening turn says
+  what the plan is now and which strategies pursue each objective. Worth declarations come from the session the plan
+  was locked from, only those already verified, and keep their `verified` flag, so the lock records them for the new
+  version (decision 7). Genesis keeps one open conversation: one that already revises this plan is returned, an empty
+  one becomes the revise, and one with a conversation in it is refused (`genesis_session_open`) rather than turned
+  into something it was not.
+- **Before the lock:** when the draft exists, Genesis shows *What carries into the new version*
+  (`GET /apps/genesis/revise/{session_id}`): each objective with its goal and work links and a choice, *keep as* one of
+  the draft's objectives (by name by default, so a renamed one can be kept) or *drop*; the draft's new objectives; and
+  each live strategy, which follows its kept objective, or is moved under another, or set aside. A strategy whose
+  objective is dropped must be answered (decision 4): Lock stays off until it is, and the server refuses such a lock
+  with `revise_needs_decisions` before anything is locked. Two objectives cannot be kept as one: `carried_from_id`
+  names one ancestor.
+- **The lock** (`create_masterplan_from_genesis`, so every lock path does it) seeds the new version as before, then
+  carries:
+  - a kept objective is the seeded one with `carried_from_id` set; goal → objective and work → objective links move
+    to it; a dropped objective keeps its links on the old version;
+  - proposed and active strategies move to the new version under their objective, with their phase where the new
+    version has a phase of the same name, otherwise unscheduled; a set-aside one is displaced on the old version, and
+    its open tasks are released, as a displace always does;
+  - open tasks under a moved strategy, and open tasks under no strategy, move (`sys.v1.task.move_to_plan`, new); a
+    completed task, and an open task under a finished strategy, stay;
+  - the new version becomes the active plan in the same commit. Activating it separately would leave the old version
+    active with its live work already moved.
+
+  The lock itself has happened before the carry; a carry that fails is rolled back, logged
+  (`masterplan_revise_carry_failed`) and said in the lock's response, and the old version is unchanged except for any
+  set-aside.
+- **The record:** one refinement of kind `revise` on each version, with the reason the owner gave (or "Revised in
+  Genesis into V2."), the changes (`objective_kept`, `objective_added`, `objective_retired`, `strategy_carried`,
+  `strategy_displaced`) and what moved as evidence; the old version's names the new one.
+- **Not built:** a revise started from anything but the active plan's button (any owned plan can be revised by the
+  route, but the page offers only the active one); carrying the phase-advance history, which stays on the old version
+  by design.
+

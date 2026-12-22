@@ -6,7 +6,10 @@ import {
   activateMasterPlan,
   setMasterplanAnchor,
   getMasterplanProjection,
+  revisePlan,
 } from "../../api/masterplan.js";
+import { writeStoredSessionId } from "../../utils/genesisSession.js";
+import { refusalMessage } from "../../lib/apiError.js";
 import { Toast } from "../shared/Toast";
 import { LoadingPanel } from "../shared/LoadingPanel";
 import { EmptyState } from "../shared/EmptyState";
@@ -330,6 +333,25 @@ function PlanMeta({ plan }) {
 // pace) in a row, the working surface (objectives, phases, strategies) beside the goals, and the
 // plan's own words below. It was a 280px card in a grid built for many versions, with one version.
 function ActivePlan({ plan, onSetAnchor }) {
+  const navigate = useNavigate();
+  const [revising, setRevising] = useState(false);
+  const [reviseError, setReviseError] = useState(null);
+
+  // A revise changes what the plan aims at, so it happens in Genesis, seeded from this plan
+  // (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3). Locking it there makes the next version.
+  const startRevise = async () => {
+    setRevising(true);
+    setReviseError(null);
+    try {
+      const data = await revisePlan(plan.id);
+      writeStoredSessionId(data.session_id);
+      navigate("/collaborator?mode=genesis");
+    } catch (err) {
+      setReviseError(refusalMessage(err, "Could not open the revise."));
+      setRevising(false);
+    }
+  };
+
   return (
     <div data-testid="active-plan" style={{
       padding: "24px",
@@ -354,7 +376,19 @@ function ActivePlan({ plan, onSetAnchor }) {
           }}>
           SET ANCHOR
         </button>
+        <button
+          onClick={startRevise}
+          disabled={revising}
+          title="Change what the plan aims at: a new version that keeps what still holds"
+          style={{
+            padding: "7px 14px", backgroundColor: "transparent", color: "#71717a",
+            border: "1px solid #27272a", borderRadius: "6px", cursor: revising ? "wait" : "pointer",
+            fontWeight: "600", fontSize: "11px",
+          }}>
+          {revising ? "OPENING GENESIS..." : "REVISE THIS PLAN"}
+        </button>
       </div>
+      {reviseError && <p role="alert" style={{ color: "#fbbf24", fontSize: "12px", margin: "8px 0 0" }}>{reviseError}</p>}
 
       <PlanMap planId={plan.id} />
 

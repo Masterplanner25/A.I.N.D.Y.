@@ -146,9 +146,10 @@ CHANGING_ROUTES = {
     "displace_strategy_route", "set_strategy_objective_route", "move_strategy_route", "attach_tasks_route",
     "refine_plan_route",
 }
-# Routes that write but do not refine a plan: a dismissal declines a proposal; lock and activate make or switch plans.
+# Routes that write but do not refine a plan: a dismissal declines a proposal; lock and activate make or switch plans;
+# revise opens a Genesis session, and the revise itself is recorded when that session locks (plan_revise.carry_forward).
 NOT_CHANGES = {"dismiss_phase_advance_route", "dismiss_pace_route", "dismiss_strategy_conclusion_route",
-               "lock_plan", "activate_masterplan", "activate_masterplan_cascade"}
+               "lock_plan", "activate_masterplan", "activate_masterplan_cascade", "revise_plan_route"}
 
 
 def test_every_plan_changing_route_records_a_refinement():
