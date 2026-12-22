@@ -1,6 +1,6 @@
 ---
 title: "Agent domain access: the agent sees, references and helps work on the MasterPlan, SEO and RippleTrace"
-last_verified: "2026-12-12"
+last_verified: "2026-12-21"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -265,7 +265,7 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
   - the Collaborator starts agent runs, so it gets all of this with no change of its own (decision 4);
   - `tests/unit/test_agent_domain_access.py` | none |
 | **B** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema` | none |
-| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6) | a proposals table per domain, or one shared (decided with 6) |
+| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6). **MasterPlan built 2026-12-21** (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12: a table per domain, `plan_proposals`, answered on the plan map with a count on the Collaborator); SEO and RippleTrace not yet | a proposals table per domain |
 | **D** | Revisit §9 (memory injection) once runs exist | none |
 
 Each phase is one PR per domain where that keeps it reviewable. A changes only what the planner reads.

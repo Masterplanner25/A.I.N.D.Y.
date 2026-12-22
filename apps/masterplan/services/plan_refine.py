@@ -47,7 +47,12 @@ OPS = {
     "add_task": ("strategy_id", "name"),
     "remove_task": ("task_id",),
     "attach_tasks": ("strategy_id", "task_ids"),
+    # A phase-advance or pace proposal opens the review with its change staged (§7.11, decision 6): the phase closes,
+    # or the target date moves, in the same confirmation as whatever else the owner changes with it.
+    "close_phase": ("phase_id",),
+    "retarget": (),
 }
+MAX_NEW_TASKS = 10
 FINISHED = {"concluded", "abandoned", "displaced"}
 
 
@@ -69,6 +74,7 @@ class _Plan:
         self.strategies = {s.id: s for s in db.query(PlanStrategy).filter(PlanStrategy.masterplan_id == self.id)}
         self.tasks = {int(t["id"]): t for t in _tasks_for(db, masterplan_id=self.id, user_id=user_id)
                       if t.get("id") is not None}
+        self.reviews: dict[str, Any] = {}  # what a phase close hands the record as evidence
 
 
 def _check(plan: _Plan, index: int, op: dict) -> None:
@@ -104,6 +110,12 @@ def _check(plan: _Plan, index: int, op: dict) -> None:
             refuse(f"tasks not on this plan: {missing}")
     if kind == "add_task" and plan.strategies[str(sid)].status in FINISHED:
         refuse("that strategy is finished; tasks go on a strategy being pursued")
+    if kind == "add_strategy" and op.get("tasks") is not None:
+        tasks = op["tasks"]
+        if not isinstance(tasks, list) or len(tasks) > MAX_NEW_TASKS:
+            refuse(f"tasks is a list of at most {MAX_NEW_TASKS}")
+        if any(not " ".join(str((t.get("name") if isinstance(t, dict) else t) or "").split()) for t in tasks):
+            refuse("every task needs a name")
 
 
 def _task_call(db: Session, name: str, payload: dict, user_id: Any, capability: str) -> dict:
@@ -126,8 +138,8 @@ def _create_task(db: Session, plan_id: int, strategy: PlanStrategy, op: dict, us
     return _task_call(db, "sys.v1.task.create", payload, user_id, "task.create")
 
 
-def _apply(db: Session, plan: _Plan, op: dict, user_id: Any) -> dict | None:
-    """One change. Returns its record, or None when it changed nothing."""
+def _apply(db: Session, plan: _Plan, op: dict, user_id: Any) -> dict | list[dict] | None:
+    """One change. Returns its record (a list when it made several), or None when it changed nothing."""
     kind = op["op"]
     sid = str(op["strategy_id"]) if op.get("strategy_id") else None
     row = plan.strategies.get(sid) if sid else None
@@ -137,12 +149,19 @@ def _apply(db: Session, plan: _Plan, op: dict, user_id: Any) -> dict | None:
             db, user_id=user_id, masterplan_id=plan.id, name=op["name"], objective_id=op.get("objective_id"),
             phase_id=op.get("phase_id"), description=op.get("description"), origin=op.get("origin") or "planned",
         )
-        plan.strategies[created["id"]] = db.query(PlanStrategy).filter(PlanStrategy.id == created["id"]).first()
-        return change("strategy_added", created["id"], created["name"], None, {
+        row = db.query(PlanStrategy).filter(PlanStrategy.id == created["id"]).first()
+        plan.strategies[created["id"]] = row
+        made = [change("strategy_added", created["id"], created["name"], None, {
             "origin": created["origin"], "status": created["status"],
             "objective": _named(plan.objectives.get(created.get("objective_id"))),
             "phase": _named(plan.phases.get(created.get("phase_id"))),
-        })
+        })]
+        for task in op.get("tasks") or []:
+            spec = task if isinstance(task, dict) else {"name": task}
+            done = _create_task(db, plan.id, row, spec, user_id)
+            made.append(change("task_added", done.get("task_id"), done.get("task_name"), None,
+                               {"strategy": _named(row), "estimated_hours": spec.get("estimated_hours")}))
+        return made
 
     if kind in ("start", "conclude", "abandon", "displace"):
         before = row.status
@@ -220,6 +239,25 @@ def _apply(db: Session, plan: _Plan, op: dict, user_id: Any) -> dict | None:
         return change("tasks_attached", sid, row.name, None,
                       {"task_ids": moving, "tasks": [plan.tasks[i].get("name") for i in moving]})
 
+    if kind == "close_phase":
+        from apps.masterplan.services.phase_advance import confirm_phase_advance
+
+        result = confirm_phase_advance(db, masterplan_id=plan.id, phase_id=str(op["phase_id"]), user_id=user_id)
+        plan.reviews["phase_advance"] = result.get("review")
+        completed, activated = result.get("completed") or {}, result.get("activated") or {}
+        made = [change("phase_closed", completed.get("id") or op["phase_id"], completed.get("name"), "active",
+                       "completed")]
+        if activated.get("id"):
+            made.append(change("phase_opened", activated["id"], activated.get("name"), "pending", "active"))
+        return made
+
+    if kind == "retarget":
+        from apps.masterplan.services.pace import DECISION_RETARGET, confirm_pace_review
+
+        result = confirm_pace_review(db, masterplan_id=plan.id, user_id=user_id, decision=DECISION_RETARGET)
+        return change("target_date_moved", plan.id, "target date", result.get("target_date_from"),
+                      result.get("target_date_to"))
+
     raise RefineRefused(f"unknown change {kind}")  # unreachable: _check refuses it first
 
 
@@ -232,13 +270,22 @@ def refine(
     changes: list[dict],
     trigger: str = "owner",
     evidence: dict | None = None,
+    proposal_ids: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Check every change, apply them in order, record one refinement. Raises RefineRefused before anything applies."""
+    """Check every change, apply them in order, record one refinement. Raises RefineRefused before anything applies.
+
+    `proposal_ids` names the agent's proposals this review accepts (§7.11): they must be open on this plan, the
+    refinement's trigger is then `agent`, and once it is recorded they are marked accepted and point at it."""
+    from apps.masterplan.services import plan_proposals
+
     why = clean_reason(reason)
     if not why:
         raise RefineRefused("a review needs a reason: say why the plan is changing")
-    if trigger not in TRIGGERS or trigger == "agent":
+    if trigger not in TRIGGERS or (trigger == "agent" and not proposal_ids):
         raise RefineRefused(f"trigger must be one of {[t for t in TRIGGERS if t != 'agent']}")
+    accepting = plan_proposals.acceptable(db, plan, proposal_ids) if proposal_ids else []
+    if accepting:
+        trigger = "agent"
     if not changes:
         raise RefineRefused("nothing to change")
     if len(changes) > MAX_CHANGES:
@@ -262,11 +309,16 @@ def refine(
             failed = {"index": index, "op": op.get("op"), "message": str(exc)}
             break
         if done is not None:
-            applied.append(done)
+            applied.extend(done if isinstance(done, list) else [done])
 
     proof = dict(evidence or {})
+    proof.update({k: v for k, v in state.reviews.items() if v})
+    if accepting:
+        proof["proposals"] = [{"id": p.id, "kind": p.kind, "why": p.why} for p in accepting]
     if failed:
         proof["stopped_at"] = failed
     refinement = record(db, masterplan_id=state.id, user_id=user_id, changes=applied, trigger=trigger,
                         reason=why, evidence=proof or None) if applied else None
+    if accepting and applied:
+        plan_proposals.mark_accepted(db, accepting, refinement_id=(refinement or {}).get("id"))
     return {"refinement": refinement, "applied": len(applied), "failed": failed}

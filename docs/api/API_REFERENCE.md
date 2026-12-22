@@ -1140,10 +1140,10 @@ Strategy conclusion proposals — which active strategies have finished every at
 
 **Parameters:** plan_id (path): integer
 
-**Response 200:** proposed: [{strategy, reason: "work_complete", evidence: {tasks_total, tasks_completed, hours_total, hours_completed, work_complete}}], dismissed: [same shape + dismissed: {at, task_count}]
+**Response 200:** proposed: [{strategy, reason: "work_complete", evidence: {tasks_total, tasks_completed, hours_total, hours_completed, work_complete}, agent: {id, why, outcome} | null (the agent's open conclude on the same strategy, shown on this card: `MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11 decision 5)}], dismissed: [same shape + dismissed: {at, task_count}]
 
 #### POST /apps/masterplans/{plan_id}/strategies/{strategy_id}/conclusion/dismiss
-Dismiss Strategy Conclusion — "not done" (it was under-tasked); records the task count the proposal was built on and returns when the strategy's attached tasks change
+Dismiss Strategy Conclusion — "not done" (it was under-tasked); records the task count the proposal was built on and returns when the strategy's attached tasks change. The agent's open conclude on the same strategy is dismissed with it
 
 **Parameters:** plan_id (path): integer, strategy_id (path): string
 
@@ -1258,9 +1258,30 @@ Refine Plan — the review: several changes staged together and confirmed with o
 
 **Parameters:** plan_id (path): integer
 
-**Body:** reason: string (≤1000, required), changes: array (1–50) of {op, …}, trigger: string | null (owner | phase_advance | pace | divergence; never agent), evidence: object | null. Ops: `add_strategy` {name, objective_id?, phase_id?, description?, origin?}; `start` / `abandon` {strategy_id, note?}; `conclude` {strategy_id, outcome, note?}; `displace` {strategy_id, note?}; `set_objective` {strategy_id, objective_id | null}; `move` {strategy_id, phase_id | null}; `rename_strategy` {strategy_id, name?, description?}; `add_task` {strategy_id, name, estimated_hours?}; `remove_task` {task_id} (open tasks only); `attach_tasks` {strategy_id, task_ids}
+**Body:** reason: string (≤1000, required), changes: array (1–50) of {op, …}, trigger: string | null (owner | phase_advance | pace | divergence; `agent` only with proposal_ids), evidence: object | null, proposal_ids: array (≤10) | null (the agent's open proposals this review accepts, §7.11: the trigger is then `agent`, their ids and why go in the evidence, and they are marked accepted with the refinement's id). Ops: `add_strategy` {name, objective_id?, phase_id?, description?, origin?, tasks?: [{name, estimated_hours?}] (≤10)}; `start` / `abandon` {strategy_id, note?}; `conclude` {strategy_id, outcome, note?}; `displace` {strategy_id, note?}; `set_objective` {strategy_id, objective_id | null}; `move` {strategy_id, phase_id | null}; `rename_strategy` {strategy_id, name?, description?}; `add_task` {strategy_id, name, estimated_hours?}; `remove_task` {task_id} (open tasks only); `attach_tasks` {strategy_id, task_ids}; `close_phase` {phase_id} (confirms the phase-advance proposal: the phase closes, the next opens, open work moves; its review goes in the evidence as `phase_advance`); `retarget` {} (confirms the pace proposal: the target date moves to the projected completion)
 
-**Response 200:** refinement (or null when nothing changed), applied: integer, failed: {index, op, message} | null; 409 `refine_refused` (no reason, an unknown change, or a strategy, objective, phase or task not on this plan) before anything applies
+**Response 200:** refinement (or null when nothing changed), applied: integer (changes recorded; a new strategy with tasks counts each), failed: {index, op, message} | null; 409 `refine_refused` (no reason, an unknown change, a strategy, objective, phase or task not on this plan, or a proposal that is not open on it) before anything applies
+
+#### GET /apps/masterplans/proposals/waiting
+Waiting Plan Proposals — how many of the agent's proposals wait on the caller's active plan: the Collaborator's count (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11). Reads only.
+
+**Response 200:** masterplan_id: integer | null, waiting: integer
+
+#### GET /apps/masterplans/{plan_id}/proposals
+Plan Proposals — the agent's open proposals for this plan (`masterplan.propose`: a new strategy or a strategy concluded, each with why). A proposal changes nothing; accepting one is `POST /refine` with its change and `proposal_ids`. Open proposals whose subject changed (the strategy finished, a strategy of that name exists, the plan is no longer active) are closed as `stale` on read.
+
+**Parameters:** plan_id (path): integer
+
+**Response 200:** masterplan_id, proposals: [{id, masterplan_id, kind: new_strategy | conclude_strategy, change: {op, …}, why, evidence, status, note, refinement_id, created_at, decided_at, on_rule_card: boolean (a conclude the rule's card also asks for, shown there)}], max_open: 3; 404 for another user's plan
+
+#### POST /apps/masterplans/{plan_id}/proposals/{proposal_id}/dismiss
+Dismiss Plan Proposal — closes one of the agent's proposals, with an optional note the agent is shown. The plan does not change. A dismissed proposal is not made again (a conclude may return once its strategy's tasks change).
+
+**Parameters:** plan_id (path): integer, proposal_id (path): string
+
+**Body:** note: string | null (≤600)
+
+**Response 200:** the proposal, status `dismissed`; 409 `proposal_refused` (not on this plan, or already answered)
 
 #### POST /apps/masterplans/{plan_id}/revise
 Revise Plan — opens the Genesis session that revises this plan, seeded from it: its vision, horizon, objectives, phases and verified worth declarations, with an opening turn that says what the plan is now (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.3). Changes nothing about the plan; the revise happens when that session locks. Returns the open revise session if there is one; an open session with no conversation becomes the revise.

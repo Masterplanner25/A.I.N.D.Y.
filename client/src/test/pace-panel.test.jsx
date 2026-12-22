@@ -90,4 +90,23 @@ describe("PacePanel", () => {
     expect(screen.queryByTestId("pace-proposal")).toBeNull();
     expect(screen.queryByText(/RETARGET/)).toBeNull();
   });
+
+  it("with the review on the page, stages the retarget there instead of applying it (spec §7.11 decision 6)", async () => {
+    mockGetPace.mockResolvedValue(PROPOSED);
+    const onReview = vi.fn();
+    render(
+      <AppProviders>
+        <PacePanel planId={7} onReview={onReview} />
+      </AppProviders>,
+    );
+    fireEvent.click(await screen.findByText(/RETARGET TO/));
+    expect(mockConfirmPace).not.toHaveBeenCalled();
+    expect(onReview).toHaveBeenCalledTimes(1);
+    const seed = onReview.mock.calls[0][0];
+    expect(seed.trigger).toBe("pace");
+    expect(seed.changes).toHaveLength(1);
+    expect(seed.changes[0].op).toBe("retarget");
+    expect(seed.evidence.decision).toBe("retarget");
+    expect(await screen.findByText(/staged in the review above/)).toBeInTheDocument();
+  });
 });
