@@ -113,7 +113,14 @@ class GenesisSessionDB(Base):
     locked_at = Column(DateTime(timezone=True), nullable=True)
     # A revise: the plan this conversation is changing (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3). Its lock carries what
     # the new version keeps forward from that plan instead of seeding from scratch.
-    revises_plan_id = Column(Integer, ForeignKey("master_plans.id"), nullable=True)
+    # master_plans.linked_genesis_session_id already points the other way, so the two tables refer to each other.
+    # Postgres does not mind; SQLAlchemy cannot order them for `drop_all` unless one key is named and added after
+    # both tables (use_alter). The name is the one Postgres gave it on the server (migration pr2revise0001).
+    revises_plan_id = Column(
+        Integer,
+        ForeignKey("master_plans.id", use_alter=True, name="genesis_sessions_revises_plan_id_fkey"),
+        nullable=True,
+    )
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
