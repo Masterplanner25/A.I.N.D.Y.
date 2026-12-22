@@ -263,3 +263,21 @@ def test_a_session_that_revises_nothing_has_no_preview(client, app, db_session, 
     db_session.commit()
     _as_user(app, USER)
     assert client.get(f"/apps/genesis/revise/{plain.id}").status_code == 404
+
+
+def test_the_two_plan_tables_can_still_be_dropped_in_order(db_session):
+    """genesis_sessions.revises_plan_id and master_plans.linked_genesis_session_id point at each other. Unless one key
+    is named and added after both tables, SQLAlchemy cannot order them, and `drop_all` raises CircularDependencyError
+    (the Nodus VM integration teardown, 2026-12-22)."""
+    import warnings
+
+    from sqlalchemy import exc as sa_exc
+
+    from AINDY.db.database import Base
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", sa_exc.SAWarning)
+        names = [t.name for t in Base.metadata.sorted_tables]
+    assert "master_plans" in names and "genesis_sessions" in names
+    fk = next(iter(GenesisSessionDB.__table__.c.revises_plan_id.foreign_keys))
+    assert fk.use_alter and fk.name == "genesis_sessions_revises_plan_id_fkey"
