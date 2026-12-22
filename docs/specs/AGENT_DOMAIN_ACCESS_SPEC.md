@@ -1,6 +1,6 @@
 ---
 title: "Agent domain access: the agent sees, references and helps work on the MasterPlan, SEO and RippleTrace"
-last_verified: "2026-12-21"
+last_verified: "2026-12-22"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -9,7 +9,7 @@ owner: "app-team"
 # Agent domain access: the MasterPlan, AI SEO and RippleTrace
 
 **Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). **Phase A built 2026-12-12**
-(§10).
+(§10). Phase C for the MasterPlan built 2026-12-21; **for SEO and RippleTrace scoped 2026-12-22 (§11), decisions open.**
 
 **Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
 then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
@@ -269,3 +269,69 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
 | **D** | Revisit §9 (memory injection) once runs exist | none |
 
 Each phase is one PR per domain where that keeps it reviewable. A changes only what the planner reads.
+
+---
+
+## 11. Phase C for AI SEO and RippleTrace: scoped 2026-12-22
+
+The owner, 2026-12-22, after the MasterPlan's proposals shipped: SEO and RippleTrace next, one PR each, on the same
+pattern (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12): the agent proposes with a reason, nothing changes until the
+owner accepts, a dismissed proposal is not made again, an open one goes stale when its subject changes, a few wait at
+most, and the agent's prompt lists what it proposed. Each domain answers on its own page, with the Collaborator's
+count covering all three (decision 6).
+
+**Found while scoping:** the agent cannot read what it would propose on. It sees one line per draft and a summary of
+the pieces (phase A), never a draft's text or a piece's links. Phase B's read tools are not built. An own link needs
+the draft's text and the pieces it could link to, so each PR brings the read tools its proposals need.
+
+### 11.1 AI SEO: `seo.propose` and `seo.read_draft`
+
+- **`seo.read_draft`** (phase B): a saved draft's title, text and target keywords, and its latest stored analysis,
+  including the own-link suggestions. Stored readings only: no new analysis and no paid call.
+- **`seo.propose`**, kinds:
+  - **a title:** a new title for a draft;
+  - **an own link:** a phrase in the draft to link to one of the owner's published pieces (authority is links to the
+    owner's own relevant pieces: the owner's definition, `owner-seo-definitions`). The target must be a stored piece.
+- **Accepting** applies it to the saved draft, which is the owner's working copy: the title is set, or the phrase
+  becomes a link. The draft keeps no history of its text, so the accepted change is shown in the answer and the
+  proposal keeps the text it replaced.
+- **Stale** when the draft's text changes after the proposal (it is read against a fingerprint of the text), or when
+  the draft is published or deleted.
+- **Answered** beside the draft in the AI SEO tool.
+- Table `seo_proposals` (search domain).
+
+### 11.2 RippleTrace: proposals, `rippletrace.read_piece` and `rippletrace.find_pieces`
+
+- **`rippletrace.read_piece`** and **`rippletrace.find_pieces`** (phase B, §5.2): a piece's text, answers, links to
+  and from it, series neighbours and citations; pieces by Work, series, theme or unanswered question.
+- **`rippletrace.propose`**, kinds:
+  - **a link to add:** piece A should link to piece B (an orphan, or a missing series neighbour). The owner edits the
+    piece on its platform, so accepting adds a task, "Link A to B", with both addresses. The task is the record that
+    it is done: a stored piece is not re-fetched on a schedule, so A.I.N.D.Y. cannot see the link appear;
+  - **share drafts for a piece:** an older piece the agent finds worth sharing. Accepting queues it
+    (`share_drafts.queue_piece`, the owner's own "ask for drafts" path), which writes the four drafts;
+  - **a citation to check** (decision 4): a page the agent came across that seems to cite a piece. Accepting runs
+    the existing verifier (`citation_record`), so the page, not the agent, decides whether it counts.
+- **Stale** when the subject changes: the piece already has drafts, the citation is recorded, either piece is
+  deleted.
+- **Answered** on the RippleTrace page, beside the piece.
+- Table `ripple_proposals` (rippletrace domain).
+
+### 11.3 Decisions for the owner
+
+1. **Order.** Recommended: **SEO first**, the smaller PR; then RippleTrace.
+2. **Read tools in the same PR.** Recommended: **yes**, only those the proposals need (`seo.read_draft`;
+   `rippletrace.read_piece` and `find_pieces`). `seo.analyze` (a fresh analysis, which can make model calls) stays
+   for later. Alternative: phase B as its own PR first.
+3. **SEO kinds.** Recommended: **a title and an own link only.** The spec's third, **a section**, is the agent writing
+   prose into a draft, and the owner put the writing before publication with the author (2026-10-25, share drafts).
+   Alternative: sections too, shown as a suggestion to paste rather than applied.
+4. **A citation to check.** The owner retired paid citation discovery on 2026-09-16 (about $65 a month for about
+   three citations in 18 months). Recommended: **keep the kind, for pages the agent meets in a run it was already
+   doing**, never a search for citations. The tool says so, and no run is started to look. Alternative: drop the kind.
+5. **Accepting an SEO proposal edits the saved draft.** Recommended: **yes**, keeping the replaced text on the
+   proposal. Alternative: accepting copies the change for the owner to paste.
+6. **How many wait.** Recommended: **3 per draft for SEO, 5 for RippleTrace** (it spans 241 pieces), the same
+   no-clock staleness and "dismissed stays dismissed" as the plan's.
+7. **A link to add becomes a task.** Recommended: **yes**, in the task list with both addresses; completing the task is
+   how it is marked done. Alternative: a list on the RippleTrace page only.
