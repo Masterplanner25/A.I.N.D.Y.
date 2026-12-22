@@ -215,3 +215,25 @@ export function dismissContainer(name) {
     body: JSON.stringify({ name }),
   });
 }
+
+// ── The agent's proposals about your pieces (AGENT_DOMAIN_ACCESS_SPEC §11.2) ──────────────────────────────────────
+// A link to add (accepting makes a task), share drafts for an older piece (accepting queues them), a citation to check
+// (accepting runs the verifier). Each is answered beside its piece.
+export function getRippleProposals() {
+  return authRequest(`/apps/rippletrace/proposals`, { method: "GET" });
+}
+
+export function acceptRippleProposal(proposalId) {
+  return authRequest(`/apps/rippletrace/proposals/${proposalId}/accept`, { method: "POST" });
+}
+
+export function dismissRippleProposal(proposalId, note = null) {
+  return authRequest(`/apps/rippletrace/proposals/${proposalId}/dismiss`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
+export function getWaitingRippleProposals() {
+  return authRequest(`/apps/rippletrace/proposals/waiting`, { method: "GET" });
+}

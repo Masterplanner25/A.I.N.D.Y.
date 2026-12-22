@@ -2215,6 +2215,32 @@ Get Strategy View
 
 **Response 200:** unspecified
 
+#### GET /apps/rippletrace/proposals
+Ripple Proposals — the agent's open proposals about the caller's pieces (`AGENT_DOMAIN_ACCESS_SPEC` §11.2, `rippletrace.propose`), each shown beside its piece: a link to add, share drafts for an older piece, a citation to check. A proposal that no longer applies (the link is there, the piece has drafts, the page is recorded, the piece is gone) is closed as `stale` on read.
+
+**Response 200:** proposals: [{id, drop_point_id, kind: link | share_drafts | citation, change: {from_title, from_url, to_title, to_url, to_key} | {title, url}, why, status, note, result, created_at, decided_at}], max_open: 5
+
+#### POST /apps/rippletrace/proposals/{proposal_id}/accept
+Accept Ripple Proposal — a link adds a task, `Link "A" to "B": <B's address>` (the owner edits A on its platform); share drafts are queued as "Make share drafts" does; a citation is checked by the citation verifier, which records it as `verified` or `unverified` or reports it is not a citation. The proposal is `accepted` in every case, with what was done in `result`.
+
+**Parameters:** proposal_id (path): string
+
+**Response 200:** the proposal, status `accepted`, result: {task_id, task_name} | {queued, drop_point_id} | {verification: verified | unverified | rejected, note | message}; 409 `proposal_refused` (already answered, or it no longer applies: it is then `stale`); 404 for another user's proposal
+
+#### POST /apps/rippletrace/proposals/{proposal_id}/dismiss
+Dismiss Ripple Proposal — closes it, with an optional note the agent is shown; the same proposal is not made again. Nothing about the piece changes.
+
+**Parameters:** proposal_id (path): string
+
+**Body:** note: string | null (≤600)
+
+**Response 200:** the proposal, status `dismissed`; 409 `proposal_refused` when already answered; 404 for another user's proposal
+
+#### GET /apps/rippletrace/proposals/waiting
+Waiting Ripple Proposals — how many of the agent's RippleTrace proposals wait: the Collaborator's count. Reads only.
+
+**Response 200:** waiting: integer
+
 #### GET /apps/rippletrace/{trace_id}
 Get Trace Graph
 

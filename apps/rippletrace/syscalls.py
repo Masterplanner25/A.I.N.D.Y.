@@ -223,7 +223,54 @@ def _handle_get_answered_pieces(payload: dict, ctx: SyscallContext) -> dict:
             db.close()
 
 
+def _agent_call(fn_name: str, payload: dict, ctx: SyscallContext) -> dict:
+    """One of the agent's RippleTrace tools (AGENT_DOMAIN_ACCESS_SPEC §11.2). Caller's pieces only."""
+    from apps.rippletrace.services import ripple_proposals
+
+    db, owns_session = _session_from_context(ctx)
+    try:
+        return getattr(ripple_proposals, fn_name)(db, ctx.user_id, dict(payload or {}))
+    finally:
+        if owns_session:
+            db.close()
+
+
+# Module-level, never built per call: the registry refuses a second registration with a different handler, and a
+# fresh closure on each register() is a different handler.
+def _handle_rippletrace_read_piece(payload: dict, ctx: SyscallContext) -> dict:
+    return _agent_call("read_piece", payload, ctx)
+
+
+def _handle_rippletrace_find_pieces(payload: dict, ctx: SyscallContext) -> dict:
+    return _agent_call("find_pieces", payload, ctx)
+
+
+def _handle_rippletrace_propose(payload: dict, ctx: SyscallContext) -> dict:
+    return _agent_call("propose", payload, ctx)
+
+
 def register_rippletrace_syscall_handlers() -> None:
+    register_syscall(
+        name="sys.v1.rippletrace.read_piece",
+        handler=_handle_rippletrace_read_piece,
+        capability="rippletrace.read",
+        description="Read one of the caller's pieces as stored: text, answers, links to and from it, series, citations.",
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.rippletrace.find_pieces",
+        handler=_handle_rippletrace_find_pieces,
+        capability="rippletrace.read",
+        description="Find the caller's pieces by series, Work, words, or those no other piece of theirs links to.",
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.rippletrace.propose",
+        handler=_handle_rippletrace_propose,
+        capability="rippletrace.propose",
+        description="Propose a link, share drafts or a citation to check, for the owner to answer beside the piece.",
+        stable=False,
+    )
     register_syscall(
         name="sys.v1.rippletrace.create_share_drafts",
         handler=_handle_create_share_drafts,

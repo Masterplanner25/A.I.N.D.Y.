@@ -1242,6 +1242,103 @@ async def content_archive_step(
 
 # The catch-all comes last. Declared above the containers routes until 2026-11-02, it answered
 # `GET /containers` with an empty trace graph; FastAPI matches routes in declaration order.
+# ── The agent's proposals (AGENT_DOMAIN_ACCESS_SPEC §11.2) ──────────────────────────────────────────────────────────
+# A link to add, share drafts for an older piece, a citation to check: each answered beside its piece.
+
+
+class RippleProposalDismissInput(BaseModel):
+    note: Optional[str] = Field(None, max_length=600)
+
+
+def _ripple_proposal_refused(exc) -> HTTPException:
+    return HTTPException(status_code=409, detail={"error": "proposal_refused", "message": str(exc)})
+
+
+@router.get("/proposals/waiting")
+@limiter.limit("60/minute")
+async def waiting_ripple_proposals(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """How many of the agent's RippleTrace proposals wait: the Collaborator's count. Reads only."""
+    def handler(ctx):
+        from apps.rippletrace.services.ripple_proposals import waiting
+
+        return waiting(db, str(current_user["sub"]))
+
+    return await execute_with_pipeline(
+        request, "rippletrace.proposals.waiting", materialized(handler), user_id=str(current_user["sub"]), metadata={"db": db}
+    )
+
+
+@router.get("/proposals")
+@limiter.limit("60/minute")
+async def list_ripple_proposals(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """The agent's open proposals about the caller's pieces. One that no longer applies is closed as stale on read."""
+    def handler(ctx):
+        from apps.rippletrace.services.ripple_proposals import for_user
+
+        return for_user(db, str(current_user["sub"]))
+
+    return await execute_with_pipeline(
+        request, "rippletrace.proposals.list", materialized(handler), user_id=str(current_user["sub"]), metadata={"db": db}
+    )
+
+
+@router.post("/proposals/{proposal_id}/accept")
+@limiter.limit("30/minute")
+async def accept_ripple_proposal(
+    request: Request,
+    proposal_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Accept: a link becomes a task, share drafts are queued, a citation is checked by the verifier."""
+    def handler(ctx):
+        from apps.rippletrace.services.ripple_proposals import RippleProposalRefused, accept
+
+        try:
+            return accept(db, str(current_user["sub"]), proposal_id)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail="proposal not found") from exc
+        except RippleProposalRefused as exc:
+            raise _ripple_proposal_refused(exc) from exc
+
+    return await execute_with_pipeline(
+        request, "rippletrace.proposals.accept", materialized(handler), user_id=str(current_user["sub"]), metadata={"db": db}
+    )
+
+
+@router.post("/proposals/{proposal_id}/dismiss")
+@limiter.limit("30/minute")
+async def dismiss_ripple_proposal(
+    request: Request,
+    proposal_id: str,
+    data: RippleProposalDismissInput,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Dismiss, with an optional note the agent is shown. Nothing about the piece changes."""
+    def handler(ctx):
+        from apps.rippletrace.services.ripple_proposals import RippleProposalRefused, dismiss
+
+        try:
+            return dismiss(db, str(current_user["sub"]), proposal_id, data.note)
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail="proposal not found") from exc
+        except RippleProposalRefused as exc:
+            raise _ripple_proposal_refused(exc) from exc
+
+    return await execute_with_pipeline(
+        request, "rippletrace.proposals.dismiss", materialized(handler), user_id=str(current_user["sub"]), metadata={"db": db}
+    )
+
+
 @router.get("/{trace_id}")
 @limiter.limit("60/minute")
 async def get_trace_graph(
@@ -1294,3 +1391,4 @@ async def get_trace_graph(
     return await execute_with_pipeline(
         request, "rippletrace_trace_graph", materialized(handler), user_id=str(current_user["sub"]), metadata={"db": db}
     )
+

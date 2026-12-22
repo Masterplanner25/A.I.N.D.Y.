@@ -55,6 +55,9 @@ TOOL_RESULTS: dict[str, dict] = {
     "masterplan.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),
     "seo.read_draft": _obj(found=_B, draft=_ANY),
     "seo.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),
+    "rippletrace.read_piece": _obj(found=_B, piece=_ANY),
+    "rippletrace.find_pieces": _obj(total=_ANY, pieces=_ANY),
+    "rippletrace.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),
     "leadgen.search": _obj(
         leads={"type": "array", "items": _open(id=_ANY, company=_ANY, url=_ANY, context=_ANY, overall_score=_ANY)},
         count=_I, saved=_B, segment=_ANY, proposed=_LIST,

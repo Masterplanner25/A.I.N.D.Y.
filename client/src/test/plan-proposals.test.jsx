@@ -13,6 +13,7 @@ afterEach(() => {
   vi.doUnmock("../api/goals.js");
   vi.doUnmock("../api/tasks.js");
   vi.doUnmock("../api/search.js");
+  vi.doUnmock("../api/rippletrace.js");
 });
 
 const LAYER = {
@@ -117,6 +118,7 @@ describe("the Collaborator's count", () => {
   it("says how many wait and where to answer them", async () => {
     vi.doMock("../api/masterplan.js", () => ({ getWaitingPlanProposals: vi.fn().mockResolvedValue({ waiting: 2 }) }));
     vi.doMock("../api/search.js", () => ({ getWaitingSeoProposals: vi.fn().mockResolvedValue({ waiting: 0 }) }));
+    vi.doMock("../api/rippletrace.js", () => ({ getWaitingRippleProposals: vi.fn().mockResolvedValue({ waiting: 0 }) }));
     const { default: PlanProposalsNotice } = await import("../components/app/PlanProposalsNotice.jsx");
     render(<MemoryRouter><PlanProposalsNotice /></MemoryRouter>);
     const notice = await screen.findByTestId("plan-proposals-waiting");
@@ -127,6 +129,7 @@ describe("the Collaborator's count", () => {
   it("says nothing when none wait", async () => {
     vi.doMock("../api/masterplan.js", () => ({ getWaitingPlanProposals: vi.fn().mockResolvedValue({ waiting: 0 }) }));
     vi.doMock("../api/search.js", () => ({ getWaitingSeoProposals: vi.fn().mockResolvedValue({ waiting: 0 }) }));
+    vi.doMock("../api/rippletrace.js", () => ({ getWaitingRippleProposals: vi.fn().mockResolvedValue({ waiting: 0 }) }));
     const { default: PlanProposalsNotice } = await import("../components/app/PlanProposalsNotice.jsx");
     const { container } = render(<MemoryRouter><PlanProposalsNotice /></MemoryRouter>);
     await new Promise((r) => setTimeout(r, 0));
@@ -136,10 +139,14 @@ describe("the Collaborator's count", () => {
   it("counts the SEO drafts' proposals too, with their own link", async () => {
     vi.doMock("../api/masterplan.js", () => ({ getWaitingPlanProposals: vi.fn().mockResolvedValue({ waiting: 0 }) }));
     vi.doMock("../api/search.js", () => ({ getWaitingSeoProposals: vi.fn().mockResolvedValue({ waiting: 1 }) }));
+    vi.doMock("../api/rippletrace.js", () => ({ getWaitingRippleProposals: vi.fn().mockResolvedValue({ waiting: 3 }) }));
     const { default: PlanProposalsNotice } = await import("../components/app/PlanProposalsNotice.jsx");
     render(<MemoryRouter><PlanProposalsNotice /></MemoryRouter>);
     const seo = await screen.findByTestId("seo-proposals-waiting");
     expect(seo.textContent).toContain("a change to your SEO drafts");
     expect(within(seo).getByRole("link").getAttribute("href")).toBe("/search/seo");
+    const ripple = screen.getByTestId("ripple-proposals-waiting");
+    expect(ripple.textContent).toContain("3 changes about your published pieces");
+    expect(within(ripple).getByRole("link").getAttribute("href")).toBe("/rippletrace");
   });
 });

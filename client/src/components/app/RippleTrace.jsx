@@ -17,7 +17,9 @@ import {
   queueShareDrafts,
   recordCitation,
   setContentSourceActive,
+  getRippleProposals,
 } from "../../api/rippletrace.js";
+import RippleProposals from "./RippleProposals.jsx";
 import { safeMap } from "../../utils/safe";
 import { refusalDetail, refusalMessage } from "../../lib/apiError.js";
 
@@ -154,6 +156,23 @@ export default function RippleTrace() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // The agent's proposals about the pieces (AGENT_DOMAIN_ACCESS_SPEC §11.2), each shown beside its piece. Optional:
+  // the page stands without them.
+  const [proposals, setProposals] = useState([]);
+  const [proposalNotes, setProposalNotes] = useState({});
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => getRippleProposals())
+      .then((res) => { if (!cancelled) setProposals(asList(res?.proposals || res?.data?.proposals)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+  const answeredProposal = (pieceId) => (id, text) => {
+    setProposals((list) => list.filter((p) => p.id !== id));
+    setProposalNotes((notes) => ({ ...notes, [pieceId]: text }));
+  };
 
   async function decideContainer(name, confirmed) {
     setBusy(true);
@@ -663,6 +682,15 @@ export default function RippleTrace() {
           <div className="text-xs text-zinc-500">Nothing tracked yet.</div>
         )}
 
+        {proposals.length > 0 && (
+          <p data-testid="ripple-proposals-count" className="mb-2 text-xs text-sky-300">
+            The agent proposes {proposals.length === 1 ? "a change" : `${proposals.length} changes`}, shown beside{" "}
+            {proposals.length === 1 ? "its piece" : "each piece"}:{" "}
+            {safeMap(proposals, (p) => dropPoints.find((d) => d.id === p.drop_point_id)?.title || p.change?.title
+              || p.change?.from_title).join("; ")}
+          </p>
+        )}
+
         <div className="space-y-2">
           {safeMap(dropPoints, (point) => (
             <div key={point.id} className="border border-zinc-800 rounded-md p-3 bg-zinc-900/70">
@@ -735,6 +763,13 @@ export default function RippleTrace() {
                   </button>
                 </div>
               </div>
+              <RippleProposals proposals={proposals.filter((p) => p.drop_point_id === point.id)}
+                onAnswered={answeredProposal(point.id)} />
+              {proposalNotes[point.id] && (
+                <p data-testid={`ripple-proposal-note-${point.id}`} className="mt-1 text-[11px] text-emerald-400">
+                  {proposalNotes[point.id]}
+                </p>
+              )}
               {detailFor === point.id && detail && (
                 <div className="mt-3 border-t border-zinc-800 pt-3 text-xs" data-testid={`piece-detail-${point.id}`}>
                   {detail.loading && <div className="text-zinc-500">Loading…</div>}
