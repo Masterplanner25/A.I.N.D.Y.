@@ -5,7 +5,7 @@ from apps.search.models.lead_action import LeadAction
 from apps.search.models.research_results import ResearchResult
 from apps.search.models.result_feedback import SearchResultFeedback
 from apps.search.models.search_history import SearchHistory
-from apps.search.models.seo_draft import SeoDraft, SeoDraftAnalysis
+from apps.search.models.seo_draft import SeoDraft, SeoDraftAnalysis, SeoProposal
 
 __all__ = [
     "LeadGenResult",
@@ -15,6 +15,7 @@ __all__ = [
     "SearchHistory",
     "SeoDraft",
     "SeoDraftAnalysis",
+    "SeoProposal",
 ]
 
 

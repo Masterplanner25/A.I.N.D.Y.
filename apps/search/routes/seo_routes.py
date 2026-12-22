@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from typing import Optional
 
 from pydantic import BaseModel
@@ -448,6 +448,115 @@ def list_seo_drafts(
 
     return _with_execution_envelope(
         _execute_seo(request, "seo.drafts.list", handler, db=db, user_id=user_id)
+    )
+
+
+# ── The agent's proposals for a draft (AGENT_DOMAIN_ACCESS_SPEC §11.1) ─────────────────────────────────────────────
+
+
+class SeoProposalDismissInput(BaseModel):
+    note: Optional[str] = None
+
+
+def _proposal_refused(exc) -> HTTPException:
+    return HTTPException(status_code=409, detail={"error": "proposal_refused", "message": str(exc)})
+
+
+@router.get("/proposals/waiting")
+@limiter.limit("60/minute")
+def get_waiting_seo_proposals(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """How many of the agent's proposals wait across the caller's drafts: the Collaborator's count. Reads only."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.search.services.seo_proposals import waiting
+
+        return waiting(db, user_id)
+
+    return _with_execution_envelope(
+        _execute_seo(request, "seo.proposals.waiting", handler, db=db, user_id=user_id)
+    )
+
+
+@router.get("/drafts/{draft_id}/proposals")
+@limiter.limit("60/minute")
+def get_seo_draft_proposals(
+    request: Request,
+    draft_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """The agent's open proposals for one draft. One that no longer applies is closed as stale on read."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.search.services.seo_proposals import for_draft
+
+        found = for_draft(db, user_id, draft_id)
+        if found is None:
+            raise ValueError("HTTP_404:draft not found")
+        return found
+
+    return _with_execution_envelope(
+        _execute_seo(request, "seo.proposals.list", handler, db=db, user_id=user_id)
+    )
+
+
+@router.post("/proposals/{proposal_id}/accept")
+@limiter.limit("30/minute")
+def accept_seo_proposal(
+    request: Request,
+    proposal_id: str,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Apply the proposal to the saved draft (decision 5): the title is set, or the phrase becomes a link to the
+    piece. What it replaced is kept on the proposal."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.search.services.seo_proposals import SeoProposalRefused, accept
+
+        try:
+            return accept(db, user_id, proposal_id)
+        except LookupError as exc:
+            raise ValueError("HTTP_404:proposal not found") from exc
+        except SeoProposalRefused as exc:
+            raise _proposal_refused(exc) from exc
+
+    return _with_execution_envelope(
+        _execute_seo(request, "seo.proposals.accept", handler, db=db, user_id=user_id)
+    )
+
+
+@router.post("/proposals/{proposal_id}/dismiss")
+@limiter.limit("30/minute")
+def dismiss_seo_proposal(
+    request: Request,
+    proposal_id: str,
+    data: SeoProposalDismissInput,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Dismiss it, with an optional note the agent is shown. The draft does not change."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.search.services.seo_proposals import SeoProposalRefused, dismiss
+
+        try:
+            return dismiss(db, user_id, proposal_id, data.note)
+        except LookupError as exc:
+            raise ValueError("HTTP_404:proposal not found") from exc
+        except SeoProposalRefused as exc:
+            raise _proposal_refused(exc) from exc
+
+    return _with_execution_envelope(
+        _execute_seo(request, "seo.proposals.dismiss", handler, db=db, user_id=user_id)
     )
 
 

@@ -128,6 +128,8 @@ const APP_ONLY_ROUTES = {
     // The draft loop. App-owned and not in the ui-kit, so these carry their own `/seo`
     // prefix rather than going through `withPrefix`.
     DRAFTS: "/seo/drafts",
+    // The agent's proposals for a draft (AGENT_DOMAIN_ACCESS_SPEC §11.1); answered beside it.
+    SEO_PROPOSALS: "/seo/proposals",
     // The Search Execution Layer (act on scored leads) and the hand-entered contact that gives
     // the email channel a recipient. All app-owned under the leadgen router; the kit declares
     // only LEAD_GEN itself.

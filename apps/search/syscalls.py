@@ -304,7 +304,47 @@ def _handle_search_record_feedback(payload: dict, ctx: SyscallContext) -> dict:
             db.close()
 
 
+def _handle_seo_read_draft(payload: dict, ctx: SyscallContext) -> dict:
+    """sys.v1.seo.read_draft — a saved draft, its latest stored findings, and the owner's pieces it links to
+    (AGENT_DOMAIN_ACCESS_SPEC §11.1). Stored readings only: no new analysis, no paid call. Caller's drafts only."""
+    from apps.search.services.seo_proposals import read_draft
+
+    db, owns_session = _session_from_context(ctx)
+    try:
+        return read_draft(db, ctx.user_id, dict(payload or {}))
+    finally:
+        if owns_session:
+            db.close()
+
+
+def _handle_seo_propose(payload: dict, ctx: SyscallContext) -> dict:
+    """sys.v1.seo.propose — propose a title or an own link for a draft, for the owner to answer beside it. The agent
+    never edits a draft."""
+    from apps.search.services.seo_proposals import propose
+
+    db, owns_session = _session_from_context(ctx)
+    try:
+        return propose(db, ctx.user_id, dict(payload or {}))
+    finally:
+        if owns_session:
+            db.close()
+
+
 def register_search_syscall_handlers() -> None:
+    register_syscall(
+        name="sys.v1.seo.read_draft",
+        handler=_handle_seo_read_draft,
+        capability="seo.read",
+        description="Read one of the caller's saved SEO drafts with its stored findings and own-piece links.",
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.seo.propose",
+        handler=_handle_seo_propose,
+        capability="seo.propose",
+        description="Propose a title or an own link for a saved draft, for the owner to accept or dismiss.",
+        stable=False,
+    )
     register_syscall(
         name="sys.v1.leadgen.search",
         handler=_handle_leadgen_search,

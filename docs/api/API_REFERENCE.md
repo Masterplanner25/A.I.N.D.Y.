@@ -2390,7 +2390,35 @@ publication.
 #### DELETE /apps/seo/drafts/{draft_id}
 Delete Seo Draft
 
-Removes the draft and its analyses. **Response 200:** deleted: bool, draft_id: string
+Removes the draft, its analyses and the agent's proposals for it. **Response 200:** deleted: bool, draft_id: string
+
+#### GET /apps/seo/drafts/{draft_id}/proposals
+Seo Draft Proposals — the agent's open proposals for one of the caller's drafts (`AGENT_DOMAIN_ACCESS_SPEC` §11.1, `seo.propose`): a new title, or a phrase to link to one of the caller's own published pieces. A proposal that no longer applies (the draft is published, its title moved, the phrase is gone or no longer once, the piece is already linked) is closed as `stale` on read.
+
+**Parameters:** draft_id (path): string
+
+**Response 200:** draft_id, proposals: [{id, draft_id, kind: title | own_link, change: {title, before} | {phrase, piece_title, piece_key, url}, why, status, note, replaced, created_at, decided_at}], max_open: 3; 404 for a draft that is not the caller's
+
+#### POST /apps/seo/proposals/{proposal_id}/accept
+Accept Seo Proposal — applies it to the saved draft: the title is set, or the phrase's one occurrence becomes `[phrase](url)`. What it replaced is kept on the proposal (`replaced`).
+
+**Parameters:** proposal_id (path): string
+
+**Response 200:** proposal (status `accepted`), draft: {id, title, content}; 409 `proposal_refused` (already answered, or the draft changed so it no longer applies: it is then `stale`); 404 for another user's proposal
+
+#### POST /apps/seo/proposals/{proposal_id}/dismiss
+Dismiss Seo Proposal — closes it, with an optional note the agent is shown; the same proposal is not made again. The draft does not change.
+
+**Parameters:** proposal_id (path): string
+
+**Body:** note: string | null
+
+**Response 200:** the proposal, status `dismissed`; 409 `proposal_refused` when already answered; 404 for another user's proposal
+
+#### GET /apps/seo/proposals/waiting
+Waiting Seo Proposals — how many of the agent's proposals wait across the caller's drafts: the Collaborator's count. Reads only.
+
+**Response 200:** waiting: integer
 
 #### POST /apps/seo/drafts/{draft_id}/analyze
 Analyze Seo Draft

@@ -18,6 +18,7 @@ def _dispatch_tool_syscall(syscall_name: str, args: dict, user_id: str, *, capab
 
 
 def register() -> None:
+    _register_seo_tools()
     register_tool(
         "search.query",
         result_schema=TOOL_RESULTS["search.query"],  # FR-48 (2.25.0): apps/_shared/tool_results.py
@@ -124,6 +125,17 @@ def register() -> None:
     )(leadgen_act)
 
 
+def seo_read_draft(args: dict, user_id: str, db) -> dict:
+    data = _dispatch_tool_syscall("sys.v1.seo.read_draft", args, user_id, capability="seo.read")
+    return {"found": data.get("found", False), "draft": data.get("draft")}
+
+
+def seo_propose(args: dict, user_id: str, db) -> dict:
+    data = _dispatch_tool_syscall("sys.v1.seo.propose", args, user_id, capability="seo.propose")
+    return {"proposed": data.get("proposed", False), "proposal_id": data.get("proposal_id"),
+            "reason": data.get("reason")}
+
+
 def search_query(args: dict, user_id: str, db) -> dict:
     # AGENT_DOMAIN_ACCESS_SPEC decision 5 (2026-12-12): not for the agent. The mode analyses the `query` string as if
     # it were an article, so an agent got keyword statistics about its own search phrase. The page's route keeps it.
@@ -170,3 +182,51 @@ def leadgen_act(args: dict, user_id: str, db) -> dict:
         "dry_run": data.get("dry_run", False),
         "would_act": data.get("would_act"),
     }
+
+
+def _register_seo_tools() -> None:
+    """AGENT_DOMAIN_ACCESS_SPEC §11.1: read a saved draft, and propose an edit the owner answers beside it."""
+    register_tool(
+        "seo.read_draft",
+        result_schema=TOOL_RESULTS["seo.read_draft"],
+        risk="low",
+        description=(
+            "READ one of the user's saved SEO drafts (unpublished writing), named by its name from the SEO drafts "
+            "list above or its id: its title, text, target keywords, the findings of its latest stored analysis, and "
+            "which of the user's own published pieces it already links to. Stored readings only. Use it before "
+            "seo.propose. Returns {found, draft}."
+        ),
+        args_schema={"required": ["draft"], "properties": {"draft": {"type": "string", "description": "name or id"}}},
+        capability="tool:seo.read_draft",
+        required_capability="write_memory",
+        category="writing",
+        egress_scope="internal",
+    )(seo_read_draft)
+    register_tool(
+        "seo.propose",
+        result_schema=TOOL_RESULTS["seo.propose"],
+        risk="low",
+        description=(
+            "PROPOSE one edit to a saved SEO draft for the user to accept or dismiss beside it; it changes nothing "
+            "until they accept. kind=title: a new title (title). kind=own_link: a phrase that appears exactly once in "
+            "the draft (phrase, copied exactly from seo.read_draft's text) to link to one of the user's OWN published "
+            "pieces (piece: its title or address; find related pieces with memory.recall). Authority is links to the "
+            "user's own relevant pieces, never external ones. Always say why. At most 3 wait per draft; one the user "
+            "dismissed is not proposed again. Returns {proposed, proposal_id, reason}."
+        ),
+        args_schema={
+            "required": ["draft", "kind", "why"],
+            "properties": {
+                "draft": {"type": "string", "description": "the draft's name or id"},
+                "kind": {"type": "string", "description": "title | own_link"},
+                "why": {"type": "string", "description": "why, one or two sentences the user decides from"},
+                "title": {"type": "string", "description": "kind=title: the new title"},
+                "phrase": {"type": "string", "description": "kind=own_link: the exact phrase to link"},
+                "piece": {"type": "string", "description": "kind=own_link: the user's piece, by title or address"},
+            },
+        },
+        capability="tool:seo.propose",
+        required_capability="write_memory",
+        category="writing",
+        egress_scope="internal",
+    )(seo_propose)

@@ -17,3 +17,7 @@ def register() -> None:
     register_tool_capabilities("leadgen.search", ["external_api_call"])
     register_tool_capabilities("research.query", ["external_api_call"])
     register_tool_capabilities("leadgen.act", ["external_api_call"])
+    # AGENT_DOMAIN_ACCESS_SPEC §11.1: reading a stored draft and proposing an edit change nothing the owner has not
+    # accepted, the same authority as market.propose.
+    register_tool_capabilities("seo.read_draft", ["write_memory"])
+    register_tool_capabilities("seo.propose", ["write_memory"])

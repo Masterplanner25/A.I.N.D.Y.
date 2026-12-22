@@ -9,7 +9,8 @@ owner: "app-team"
 # Agent domain access: the MasterPlan, AI SEO and RippleTrace
 
 **Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). **Phase A built 2026-12-12**
-(§10). Phase C for the MasterPlan built 2026-12-21; **for SEO and RippleTrace scoped 2026-12-22 (§11), decisions open.**
+(§10). Phase C for the MasterPlan built 2026-12-21; **for SEO and RippleTrace scoped 2026-12-22 (§11), its seven decisions taken as recommended the same day; SEO built
+(§11.4), RippleTrace next.**
 
 **Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
 then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
@@ -265,7 +266,7 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
   - the Collaborator starts agent runs, so it gets all of this with no change of its own (decision 4);
   - `tests/unit/test_agent_domain_access.py` | none |
 | **B** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema` | none |
-| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6). **MasterPlan built 2026-12-21** (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12: a table per domain, `plan_proposals`, answered on the plan map with a count on the Collaborator); SEO and RippleTrace not yet | a proposals table per domain |
+| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6). **MasterPlan built 2026-12-21** (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12: a table per domain, `plan_proposals`, answered on the plan map with a count on the Collaborator); **SEO built 2026-12-22** (§11.4, with `seo.read_draft` from phase B); RippleTrace not yet | a proposals table per domain |
 | **D** | Revisit §9 (memory injection) once runs exist | none |
 
 Each phase is one PR per domain where that keeps it reviewable. A changes only what the planner reads.
@@ -317,7 +318,7 @@ the draft's text and the pieces it could link to, so each PR brings the read too
 - **Answered** on the RippleTrace page, beside the piece.
 - Table `ripple_proposals` (rippletrace domain).
 
-### 11.3 Decisions for the owner
+### 11.3 Decisions, all seven taken 2026-12-22 as recommended (owner: "go with your recs")
 
 1. **Order.** Recommended: **SEO first**, the smaller PR; then RippleTrace.
 2. **Read tools in the same PR.** Recommended: **yes**, only those the proposals need (`seo.read_draft`;
@@ -335,3 +336,25 @@ the draft's text and the pieces it could link to, so each PR brings the read too
    no-clock staleness and "dismissed stays dismissed" as the plan's.
 7. **A link to add becomes a task.** Recommended: **yes**, in the task list with both addresses; completing the task is
    how it is marked done. Alternative: a list on the RippleTrace page only.
+
+### 11.4 AI SEO as built, 2026-12-22
+
+- **`seo.read_draft`** (`sys.v1.seo.read_draft`, `apps/search/services/seo_proposals.py`): a draft named by its name or
+  id, with its title, text (up to 20,000 characters), target keywords, the findings of its latest stored analysis
+  (up to 8) and the owner's pieces it already links to. No paid call: the own-link reading it uses
+  (`rippletrace.public.own_pieces_linked`, new) does not embed. The "relevant pieces not linked yet" list does embed,
+  so the agent finds candidates with `memory.recall`, which it already has, and names the piece.
+- **`seo.propose`** (`sys.v1.seo.propose`): `title` (title), or `own_link` (phrase, piece by title or address,
+  resolved by `rippletrace.public.resolve_own_piece`, new; by title the earliest copy's address is used). Refused,
+  with a reason the run reads: a published draft, a phrase that does not appear exactly once as written, a piece that
+  is not the owner's, the draft itself, a piece already linked, a dismissed proposal, three already waiting.
+- **The table** `seo_proposals` (migration `sp1seoprop0001`), deleted with its draft.
+- **Stale** is checked against the draft as it is, not a fingerprint: a title proposal when the title moved; a link
+  when its phrase is no longer there exactly once or the piece is now linked. So accepting one link does not close the
+  others, as a whole-text fingerprint would have.
+- **The AI SEO tool** shows the open draft's proposals under the draft picker, each with its why. **Accept** waits
+  while the editor holds unsaved changes (it changes the saved draft), then reloads the draft; **Dismiss** takes an
+  optional note.
+- **The agent sees** its open SEO proposals and those dismissed in the last 90 days in the SEO block of its prompt
+  (within the block's 800 characters). **The Collaborator** counts them beside the plan's
+  (`GET /apps/seo/proposals/waiting`).

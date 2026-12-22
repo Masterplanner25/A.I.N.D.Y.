@@ -72,6 +72,20 @@ def own_piece_links(db, *, user_id, text, title=None, exclude_url=None, missing_
     )
 
 
+def own_pieces_linked(db, *, user_id, text):
+    """Which of the owner's pieces a text already links to, and its other links. No embedding, no paid call."""
+    from apps.rippletrace.services.own_links import own_pieces_linked as _linked
+
+    return _linked(db, user_id=user_id, text=text)
+
+
+def resolve_own_piece(db, *, user_id, ref):
+    """One of the owner's pieces named by a copy's address or its title: {key, title, url}, or None."""
+    from apps.rippletrace.services.own_links import resolve_own_piece as _resolve
+
+    return _resolve(db, user_id=user_id, ref=ref)
+
+
 __all__ = [
     "ContentSourceDB",
     "DropPointDB",
@@ -94,7 +108,9 @@ __all__ = [
     "link_events",
     "log_ripple_event",
     "own_piece_links",
+    "own_pieces_linked",
     "passage_in",
+    "resolve_own_piece",
     "series_pieces",
     "update_strategy_score",
 ]

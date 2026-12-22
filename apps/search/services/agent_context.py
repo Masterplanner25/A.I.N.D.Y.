@@ -51,9 +51,19 @@ def planning_summary(*, user_id: Any, db: Session) -> dict[str, Any] | None:
                                   and _utc(draft.updated_at) > _utc(latest.created_at)),
             "finding": _finding(latest.result if latest is not None else None),
         })
-    summary = {"total": len(rows), "drafts": drafts}
+    summary = {"total": len(rows), "drafts": drafts, "proposals": _proposals(db, uid)}
     summary["block"] = render_block(summary)
     return summary
+
+
+def _proposals(db: Session, uid) -> dict[str, list[dict]]:
+    """AGENT_DOMAIN_ACCESS_SPEC §11.1: what the agent already proposed, so it does not repeat itself."""
+    try:
+        from apps.search.services.seo_proposals import for_planner
+
+        return for_planner(db, uid)
+    except Exception:  # the block still renders without them
+        return {"open": [], "dismissed": []}
 
 
 def _utc(value):
@@ -84,4 +94,12 @@ def render_block(summary: dict[str, Any]) -> str:
         if d["finding"]:
             line += f"; needs: {clip(d['finding'], 80)}"
         lines.append(line)
+    proposals = summary.get("proposals") or {}
+    if proposals.get("open"):
+        lines.append("Your SEO proposals waiting for the user (seo.propose; do not propose them again):")
+        lines += [f"- {clip(p['draft'], 40)}: {clip(p['what'], 90)}" for p in proposals["open"]]
+    if proposals.get("dismissed"):
+        lines.append("SEO proposals the user dismissed (do not propose them again):")
+        lines += [f"- {clip(p['draft'], 40)}: {clip(p['what'], 90)}" + (f"; said: {clip(p['note'], 60)}" if p.get("note")
+                  else "") for p in proposals["dismissed"]]
     return fit_lines(lines, BLOCK_CAP)
