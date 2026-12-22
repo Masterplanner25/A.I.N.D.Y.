@@ -187,10 +187,18 @@ def assert_masterplan_owned(db: Session, masterplan_id: int, user_id: str) -> An
     Returns the MasterPlan instance on success.
     Raises HTTPException 404 on not-found or ownership mismatch.
     """
+    from AINDY.platform_layer.user_ids import parse_user_id
+
+    try:
+        owner = parse_user_id(user_id)
+    except (TypeError, ValueError):
+        owner = None
     plan = (
         db.query(MasterPlan)
-        .filter(MasterPlan.id == masterplan_id, MasterPlan.user_id == user_id)
+        .filter(MasterPlan.id == masterplan_id, MasterPlan.user_id == owner)
         .first()
+        if owner is not None
+        else None
     )
     if not plan:
         raise HTTPException(

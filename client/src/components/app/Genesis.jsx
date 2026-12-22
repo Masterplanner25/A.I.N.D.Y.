@@ -11,29 +11,9 @@ import { Toast } from "../shared/Toast";
 import { safeMap } from "../../utils/safe";
 import { useToast } from "../../utils/useToast";
 import GenesisDraftPreview from "./GenesisDraftPreview";
+import RevisePanel from "./RevisePanel";
+import { readStoredSessionId, writeStoredSessionId } from "../../utils/genesisSession.js";
 import { refusalMessage } from "../../lib/apiError.js";
-
-// Genesis progress lives server-side, but the session id is what lets us find it again after
-// a navigation. Persist it so returning to the page resumes instead of starting over.
-const SESSION_STORAGE_KEY = "aindy.genesis.session_id";
-
-function readStoredSessionId() {
-  try {
-    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
-    return raw ? Number(raw) || null : null;
-  } catch {
-    return null; // storage blocked (private mode / embedded) — resume simply won't apply
-  }
-}
-
-function writeStoredSessionId(sessionId) {
-  try {
-    if (sessionId == null) window.localStorage.removeItem(SESSION_STORAGE_KEY);
-    else window.localStorage.setItem(SESSION_STORAGE_KEY, String(sessionId));
-  } catch {
-    /* non-fatal: resume is a convenience, not a requirement */
-  }
-}
 
 // The transcript is not persisted server-side (genesis_sessions stores only the distilled
 // state), so a resumed session cannot replay the conversation. Say what IS known rather than
@@ -68,6 +48,19 @@ function restoreMessages(data) {
   return [{ role: "ai", content: buildResumeMessage(data?.summarized_state) }];
 }
 
+// What a revise lock did, in one message (spec §7.3). A carry that failed is said, not hidden.
+function reviseSummary(data) {
+  const r = data?.revise;
+  if (!r) return `MasterPlan ${data?.version} locked.`;
+  if (r.error) return `MasterPlan ${data?.version} locked, but carrying forward failed: ${r.message}`;
+  return (
+    `MasterPlan ${data.version} locked and active. Kept ${r.objectives_kept} objective(s), dropped ` +
+    `${r.objectives_retired}; carried ${r.strategies_carried} strategy(ies), ${r.tasks_moved} open task(s), ` +
+    `${r.goal_links_moved} goal link(s) and ${r.work_links_moved} work link(s).` +
+    (r.strategies_set_aside ? ` Set aside ${r.strategies_set_aside} strategy(ies).` : "")
+  );
+}
+
 export default function Genesis() {
   const [started, setStarted] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -82,6 +75,9 @@ export default function Genesis() {
   const [lockedPlan, setLockedPlan] = useState(null);
   const [importing, setImporting] = useState(false);
   const [importText, setImportText] = useState("");
+  // A revise (spec §7.3): the plan this session changes, and the owner's choices for what carries.
+  const [revisesPlanId, setRevisesPlanId] = useState(null);
+  const [revise, setRevise] = useState({ choices: null, ready: false });
   const { toast, showToast, clearToast } = useToast();
 
   const bottomRef = useRef(null);
@@ -105,6 +101,7 @@ export default function Genesis() {
         }
         setSessionId(data.session_id);
         setSynthesisReady(Boolean(data.synthesis_ready));
+        setRevisesPlanId(data.revises_plan_id ?? null);
         setStarted(true);
         setMessages(restoreMessages(data));
       } catch {
@@ -306,7 +303,9 @@ export default function Genesis() {
     if (!draft) return;
     setLocking(true);
     try {
-      const data = await lockMasterPlan(sessionId, draft);
+      const data = revisesPlanId ?
+      await lockMasterPlan(sessionId, draft, revise.choices || {}) :
+      await lockMasterPlan(sessionId, draft);
       setLockedPlan(data);
       // Session is finished — don't offer to resume it on the next visit.
       writeStoredSessionId(null);
@@ -314,12 +313,14 @@ export default function Genesis() {
       ...prev,
       {
         role: "ai",
-        content: `MasterPlan ${data.version} locked. Posture: ${data.posture}. The plan is now permanent.`
+        content: revisesPlanId ?
+        reviseSummary(data) :
+        `MasterPlan ${data.version} locked. Posture: ${data.posture}. The plan is now permanent.`
       }]
       );
     } catch (err) {
       console.error(err);
-      showToast(err?.message || "Lock failed.");
+      showToast(refusalMessage(err, "Lock failed."));
     } finally {
       setLocking(false);
     }
@@ -454,11 +455,18 @@ export default function Genesis() {
             {/* DRAFT PREVIEW — rich editable preview + Strategic Integrity Audit */}
             {draft && !lockedPlan &&
           <div className="mb-4">
+                {revisesPlanId &&
+              <RevisePanel
+                sessionId={sessionId}
+                draftKey={draft}
+                onChange={(choices, ready) => setRevise({ choices, ready })} />
+              }
                 <GenesisDraftPreview
               draft={draft}
               sessionId={sessionId}
               onLock={handleLock}
-              locking={locking} />
+              locking={locking}
+              lockBlocked={Boolean(revisesPlanId) && !revise.ready} />
 
               </div>
           }

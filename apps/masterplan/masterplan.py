@@ -111,6 +111,9 @@ class GenesisSessionDB(Base):
     synthesis_ready = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     draft_json = Column(JSON, nullable=True)
     locked_at = Column(DateTime(timezone=True), nullable=True)
+    # A revise: the plan this conversation is changing (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3). Its lock carries what
+    # the new version keeps forward from that plan instead of seeding from scratch.
+    revises_plan_id = Column(Integer, ForeignKey("master_plans.id"), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
