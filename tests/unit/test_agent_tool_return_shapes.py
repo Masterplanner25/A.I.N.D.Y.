@@ -45,6 +45,8 @@ _SHAPED = {
     "market.propose": ("apps.masterplan.agents.tools", "market_propose"),
     "content.draft": ("apps.masterplan.agents.tools", "content_draft"),
     "masterplan.propose": ("apps.masterplan.agents.tools", "masterplan_propose"),
+    "seo.read_draft": ("apps.search.agents.tools", "seo_read_draft"),
+    "seo.propose": ("apps.search.agents.tools", "seo_propose"),
 }
 
 

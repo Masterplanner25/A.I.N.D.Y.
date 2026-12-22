@@ -233,3 +233,21 @@ export function pruneDraftAnalyses(draftId, analysisIds) {
     body: JSON.stringify({ analysis_ids: analysisIds }),
   });
 }
+
+// ── The agent's proposals for a draft (AGENT_DOMAIN_ACCESS_SPEC §11.1) ──────────────────────────────────────────────
+// A new title, or a phrase to link to one of your own pieces. Accepting applies it to the saved draft.
+export function getDraftProposals(draftId) {
+  return authRequest(`${ROUTES.SEARCH.DRAFTS}/${draftId}/proposals`, { method: "GET" });
+}
+
+export function acceptSeoProposal(proposalId) {
+  return authRequest(`${ROUTES.SEARCH.SEO_PROPOSALS}/${proposalId}/accept`, { method: "POST" });
+}
+
+export function dismissSeoProposal(proposalId, note = null) {
+  return authRequest(`${ROUTES.SEARCH.SEO_PROPOSALS}/${proposalId}/dismiss`, { method: "POST", body: JSON.stringify({ note }) });
+}
+
+export function getWaitingSeoProposals() {
+  return authRequest(`${ROUTES.SEARCH.SEO_PROPOSALS}/waiting`, { method: "GET" });
+}

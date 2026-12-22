@@ -223,6 +223,10 @@ def delete_draft(db: Session, *, user_id: Any, draft_id: str) -> bool:
     db.query(SeoDraftAnalysis).filter(SeoDraftAnalysis.draft_id == draft.id).delete(
         synchronize_session=False
     )
+    # The agent's proposals for it go with it (AGENT_DOMAIN_ACCESS_SPEC §11.1).
+    from apps.search.models.seo_draft import SeoProposal
+
+    db.query(SeoProposal).filter(SeoProposal.draft_id == draft.id).delete(synchronize_session=False)
     db.delete(draft)
     db.commit()
     return True

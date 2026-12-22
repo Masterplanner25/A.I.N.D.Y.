@@ -119,3 +119,30 @@ class SeoDraftAnalysis(Base):
 
     def __repr__(self):
         return f"<SeoDraftAnalysis(draft={self.draft_id}, at={self.created_at})>"
+
+
+SEO_PROPOSAL_KINDS = ("title", "own_link")  # AGENT_DOMAIN_ACCESS_SPEC §11.3 decision 3
+
+
+class SeoProposal(Base):
+    """An edit the agent proposes to a saved draft (AGENT_DOMAIN_ACCESS_SPEC §11.1): a new title, or a phrase to link
+    to one of the owner's own pieces. Nothing changes until the owner accepts it; accepting applies it to the saved
+    draft and keeps what it replaced here (decision 5). Deleted with its draft."""
+
+    __tablename__ = "seo_proposals"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
+    draft_id = Column(String, ForeignKey("seo_drafts.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String(16), nullable=False)
+    # What it is about, so it is not proposed twice: `title:<new title>` or `link:<piece key>`.
+    proposal_key = Column(String(400), nullable=False, index=True)
+    # title: {"title", "before"}; own_link: {"phrase", "piece_title", "url"}.
+    change = Column(JSON, nullable=False)
+    why = Column(Text, nullable=False)
+    status = Column(String(12), nullable=False, default="open", index=True)  # open accepted dismissed stale
+    note = Column(Text, nullable=True)  # the owner's, on a dismissal; the agent is shown it
+    # What accepting replaced: the old title, or the phrase as it stood.
+    replaced = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    decided_at = Column(DateTime(timezone=True), nullable=True)

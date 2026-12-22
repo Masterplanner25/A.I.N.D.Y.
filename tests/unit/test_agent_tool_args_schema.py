@@ -53,8 +53,9 @@ def test_every_app_tool_declares_an_args_schema():
     tools = _app_tools()
     # Ours only: the runtime's own `runtime.selftest` (`platform_layer/runtime_agent_defaults.py`) is not ours to
     # describe. 15 until 2026-09-28 (`market.propose`), 16 until 2026-09-30 (`content.draft`), 17 until 2026-12-20
-    # (`task.delete`), 18 until 2026-12-21 (`masterplan.propose`).
-    assert len(tools) == 19, sorted(tools)
+    # (`task.delete`), 18 until 2026-12-21 (`masterplan.propose`), 19 until 2026-12-22 (`seo.read_draft`,
+    # `seo.propose`).
+    assert len(tools) == 21, sorted(tools)
 
     missing = sorted(name for name, entry in tools.items() if not isinstance(entry.get("args_schema"), dict))
     assert not missing, (

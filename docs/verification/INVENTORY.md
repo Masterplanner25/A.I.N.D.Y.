@@ -17,13 +17,13 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 303 (205 called by the client, 98 not) | 35 (mounted under `/apps`) |
-| Syscalls | 92 | 24 |
-| Agent tools | 19 | 0 |
+| `/apps` routes | 307 (205 called by the client, 102 not) | 35 (mounted under `/apps`) |
+| Syscalls | 94 | 24 |
+| Agent tools | 21 | 0 |
 | Scheduled jobs | 17 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
-| Tables | 93 | 39 |
+| Tables | 94 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
 | `AINDY_*` flags read by our code | 55 | |
 
@@ -44,7 +44,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 2 | 0 | 3 | 8 |
-| search |  | analytics, rippletrace | 35 | 12 | 9 | 4 | 0 | 3 | 8 | 0 | 7 |
+| search |  | analytics, rippletrace | 39 | 16 | 11 | 6 | 0 | 3 | 8 | 0 | 8 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | tasks | yes |  | 7 | 2 | 20 | 3 | 5 | 7 | 8 | 0 | 1 |
 | (runtime) | | | 35 | 23 | 24 | 0 | 0 | 0 | 1 | 0 | 39 |
@@ -451,7 +451,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## search
 
-**Routes (35).** — = no client code calls it.
+**Routes (39).** — = no client code calls it.
 
 - `GET /apps/leadgen/`
 - `POST /apps/leadgen/`
@@ -479,25 +479,29 @@ the audit's question. Live row counts are not here (they change): `python script
 - — `GET /apps/seo/drafts/{draft_id}`
 - — `PATCH /apps/seo/drafts/{draft_id}`
 - — `POST /apps/seo/drafts/{draft_id}/analyze`
+- — `GET /apps/seo/drafts/{draft_id}/proposals`
 - — `POST /apps/seo/drafts/{draft_id}/prune`
 - `POST /apps/seo/generate_meta/`
 - — `POST /apps/seo/meta`
 - `POST /apps/seo/own_links`
+- — `GET /apps/seo/proposals/waiting`
+- — `POST /apps/seo/proposals/{proposal_id}/accept`
+- — `POST /apps/seo/proposals/{proposal_id}/dismiss`
 - `POST /apps/seo/structure`
 - `POST /apps/seo/structure/patterns`
 - — `POST /apps/seo/suggest`
 - `POST /apps/seo/suggest_improvements/`
 - `POST /apps/seo/title`
 
-**Syscalls (9):** `sys.v1.leadgen.act` (leadgen.act), `sys.v1.leadgen.search` (leadgen.search), `sys.v1.leadgen.search_ai` (leadgen.search_ai), `sys.v1.leadgen.search_segment` (leadgen.search), `sys.v1.leadgen.store` (leadgen.store), `sys.v1.research.query` (research.query), `sys.v1.search.get_performance_signals` (search.read), `sys.v1.search.query` (search.query), `sys.v1.search.record_feedback` (search.feedback)
+**Syscalls (11):** `sys.v1.leadgen.act` (leadgen.act), `sys.v1.leadgen.search` (leadgen.search), `sys.v1.leadgen.search_ai` (leadgen.search_ai), `sys.v1.leadgen.search_segment` (leadgen.search), `sys.v1.leadgen.store` (leadgen.store), `sys.v1.research.query` (research.query), `sys.v1.search.get_performance_signals` (search.read), `sys.v1.search.query` (search.query), `sys.v1.search.record_feedback` (search.feedback), `sys.v1.seo.propose` (seo.propose), `sys.v1.seo.read_draft` (seo.read)
 
-**Agent tools (4):** `leadgen.act` (risk medium), `leadgen.search` (risk medium), `research.query` (risk low), `search.query` (risk medium)
+**Agent tools (6):** `leadgen.act` (risk medium), `leadgen.search` (risk medium), `research.query` (risk low), `search.query` (risk medium), `seo.propose` (risk low), `seo.read_draft` (risk low)
 
 **Registered jobs (3):** `search.retire_lead`, `search.seo_planning_context`, `search.unactioned_leads`
 
 **Python flow graphs (8):** `leadgen_list` (1 nodes), `leadgen_preview_search` (1 nodes), `research_create` (1 nodes), `research_list` (1 nodes), `research_query` (1 nodes), `search_history_delete` (1 nodes), `search_history_get` (1 nodes), `search_history_list` (1 nodes)
 
-**Tables (7):** `lead_actions`, `leadgen_results`, `research_results`, `search_history`, `search_result_feedback`, `seo_draft_analyses`, `seo_drafts`
+**Tables (8):** `lead_actions`, `leadgen_results`, `research_results`, `search_history`, `search_result_feedback`, `seo_draft_analyses`, `seo_drafts`, `seo_proposals`
 
 ## social
 

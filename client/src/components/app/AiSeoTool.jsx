@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import SeoProposals from "./SeoProposals.jsx";
 import {
   analyzeSeo as apiAnalyzeSeo,
   analyzeDraft as apiAnalyzeDraft,
@@ -352,6 +353,11 @@ export default function AiSeoTool() {
                   </button>
                 }
             </div>
+
+            {/* The agent's proposals for this draft (AGENT_DOMAIN_ACCESS_SPEC §11.1). */}
+            <SeoProposals draftId={draftId}
+              dirty={Boolean(draftDetail) && (content !== (draftDetail.content || "") || title !== (draftDetail.title || ""))}
+              onApplied={() => refreshDraft(draftId)} />
 
             {/* TITLE — optional. The tool had no concept of a title at all, so it could
                 report on a draft without ever looking at the line a search result shows. */}

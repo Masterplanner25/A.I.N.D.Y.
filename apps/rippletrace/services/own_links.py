@@ -171,3 +171,49 @@ def own_piece_links(
         "pieces_known": len(pieces),
         "reason": reason,
     }
+
+
+# ── Free readings for the agent (AGENT_DOMAIN_ACCESS_SPEC §11.1) ────────────────────────────────────────────────────
+# The SEO agent tools read and propose without a paid call: `missing` above embeds the draft, these do not.
+
+def own_pieces_linked(db: Session, *, user_id, text: str) -> dict[str, Any]:
+    """Which of the owner's pieces ``text`` already links to, and its other links. No embedding."""
+    owner = _uid(user_id)
+    pieces = _owner_pieces(db, owner)
+    resolver = OwnPieceResolver((p["key"], p["title"], (c["url"] for c in p["copies"])) for p in pieces.values())
+    linked: dict[str, dict[str, Any]] = {}
+    other: list[str] = []
+    for url in extract_links(text):
+        key = resolver.resolve(url)
+        if key is None or key not in pieces:
+            other.append(url)
+            continue
+        linked.setdefault(key, {"key": key, "title": pieces[key]["title"]})
+    return {"linked": list(linked.values()), "other_links": other}
+
+
+def resolve_own_piece(db: Session, *, user_id, ref: str) -> dict[str, Any] | None:
+    """One of the owner's pieces named by a copy's address or by its title: {key, title, url}, or None.
+
+    Named by address, that copy's address is kept; named by title, the earliest published copy's."""
+    ref = (ref or "").strip()
+    if not ref:
+        return None
+    owner = _uid(user_id)
+    pieces = _owner_pieces(db, owner)
+    if "://" in ref:
+        resolver = OwnPieceResolver((p["key"], p["title"], (c["url"] for c in p["copies"])) for p in pieces.values())
+        key = resolver.resolve(ref)
+        piece = pieces.get(key) if key else None
+        if piece is None:
+            return None
+        url = next((c["url"] for c in piece["copies"] if c["url"] == ref), None)
+    else:
+        piece = pieces.get(_normalize_title(ref))
+        if piece is None:
+            return None
+        url = None
+    if url is None:
+        copies = sorted(piece["copies"], key=lambda c: (c["published"] is None, c["published"] or ""))
+        url = copies[0]["url"]
+    return {"key": piece["key"], "title": piece["title"], "url": url}
