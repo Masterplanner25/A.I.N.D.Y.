@@ -24,6 +24,7 @@ _TOOL_MODULES = (
     "apps.arm.agents.tools",
     "apps.freelance.agents.tools",
     "apps.masterplan.agents.tools",
+    "apps.rippletrace.agents.tools",
     "apps.search.agents.tools",
     "apps.tasks.agents.tools",
 )
@@ -47,6 +48,9 @@ _SHAPED = {
     "masterplan.propose": ("apps.masterplan.agents.tools", "masterplan_propose"),
     "seo.read_draft": ("apps.search.agents.tools", "seo_read_draft"),
     "seo.propose": ("apps.search.agents.tools", "seo_propose"),
+    "rippletrace.read_piece": ("apps.rippletrace.agents.tools", "rippletrace_read_piece"),
+    "rippletrace.find_pieces": ("apps.rippletrace.agents.tools", "rippletrace_find_pieces"),
+    "rippletrace.propose": ("apps.rippletrace.agents.tools", "rippletrace_propose"),
 }
 
 

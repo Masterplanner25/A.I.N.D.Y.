@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-21"
+last_verified: "2026-12-22"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -17,13 +17,13 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 307 (205 called by the client, 102 not) | 35 (mounted under `/apps`) |
-| Syscalls | 94 | 24 |
-| Agent tools | 21 | 0 |
+| `/apps` routes | 311 (209 called by the client, 102 not) | 35 (mounted under `/apps`) |
+| Syscalls | 97 | 24 |
+| Agent tools | 24 | 0 |
 | Scheduled jobs | 17 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
-| Tables | 94 | 39 |
+| Tables | 95 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
 | `AINDY_*` flags read by our code | 55 | |
 
@@ -43,7 +43,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | masterplan |  | identity | 88 | 12 | 19 | 4 | 4 | 14 | 16 | 1 | 27 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 2 | 0 | 3 | 8 |
+| rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
 | search |  | analytics, rippletrace | 39 | 16 | 11 | 6 | 0 | 3 | 8 | 0 | 8 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | tasks | yes |  | 7 | 2 | 20 | 3 | 5 | 7 | 8 | 0 | 1 |
@@ -386,7 +386,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## rippletrace
 
-**Routes (50).** — = no client code calls it.
+**Routes (54).** — = no client code calls it.
 
 - `GET /apps/rippletrace/causal/chain/{drop_point_id}`
 - `GET /apps/rippletrace/causal/graph`
@@ -424,6 +424,10 @@ the audit's question. Live row counts are not here (they change): `python script
 - `GET /apps/rippletrace/playbooks/{playbook_id}`
 - `GET /apps/rippletrace/predictions/summary`
 - `GET /apps/rippletrace/predictions/{drop_point_id}`
+- `GET /apps/rippletrace/proposals`
+- `GET /apps/rippletrace/proposals/waiting`
+- `POST /apps/rippletrace/proposals/{proposal_id}/accept`
+- `POST /apps/rippletrace/proposals/{proposal_id}/dismiss`
 - `GET /apps/rippletrace/recent`
 - `GET /apps/rippletrace/recommendations/summary`
 - `GET /apps/rippletrace/recommendations/system`
@@ -439,7 +443,9 @@ the audit's question. Live row counts are not here (they change): `python script
 - `GET /apps/rippletrace/strategies/{strategy_id}`
 - `GET /apps/rippletrace/{trace_id}`
 
-**Syscalls (11):** `sys.v1.rippletrace.create_piece_answers` (rippletrace.write), `sys.v1.rippletrace.create_share_drafts` (rippletrace.write), `sys.v1.rippletrace.get_answered_pieces` (rippletrace.read), `sys.v1.rippletrace.get_goal_metric` (rippletrace.read), `sys.v1.rippletrace.get_performance_signals` (rippletrace.read), `sys.v1.rippletrace.list_recent_pings` (rippletrace.read), `sys.v1.rippletrace.log_ripple_event` (rippletrace.write), `sys.v1.rippletrace.store_published_text` (rippletrace.write), `sys.v1.rippletrace.update_cross_posts` (rippletrace.write), `sys.v1.rippletrace.update_stored_text` (rippletrace.write), `sys.v1.rippletrace.write_published_memory` (rippletrace.write)
+**Syscalls (14):** `sys.v1.rippletrace.create_piece_answers` (rippletrace.write), `sys.v1.rippletrace.create_share_drafts` (rippletrace.write), `sys.v1.rippletrace.find_pieces` (rippletrace.read), `sys.v1.rippletrace.get_answered_pieces` (rippletrace.read), `sys.v1.rippletrace.get_goal_metric` (rippletrace.read), `sys.v1.rippletrace.get_performance_signals` (rippletrace.read), `sys.v1.rippletrace.list_recent_pings` (rippletrace.read), `sys.v1.rippletrace.log_ripple_event` (rippletrace.write), `sys.v1.rippletrace.propose` (rippletrace.propose), `sys.v1.rippletrace.read_piece` (rippletrace.read), `sys.v1.rippletrace.store_published_text` (rippletrace.write), `sys.v1.rippletrace.update_cross_posts` (rippletrace.write), `sys.v1.rippletrace.update_stored_text` (rippletrace.write), `sys.v1.rippletrace.write_published_memory` (rippletrace.write)
+
+**Agent tools (3):** `rippletrace.find_pieces` (risk low), `rippletrace.propose` (risk low), `rippletrace.read_piece` (risk low)
 
 **Scheduled jobs (5):** `rippletrace_archive_published_work` (interval minutes=10), `rippletrace_detect_mentions` (interval minutes=360), `rippletrace_piece_answers` (interval minutes=10), `rippletrace_poll_content_sources` (interval minutes=60), `rippletrace_share_drafts` (interval minutes=10)
 
@@ -447,7 +453,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Nodus workflows (3):** `apps/rippletrace/nodus/archive_published_work_v1.nd`, `apps/rippletrace/nodus/piece_answers_v1.nd`, `apps/rippletrace/nodus/share_drafts_v1.nd`
 
-**Tables (8):** `drop_points`, `piece_answers`, `pings`, `playbooks`, `ripple_containers`, `ripple_content_sources`, `ripple_edges`, `strategies`
+**Tables (9):** `drop_points`, `piece_answers`, `pings`, `playbooks`, `ripple_containers`, `ripple_content_sources`, `ripple_edges`, `ripple_proposals`, `strategies`
 
 ## search
 

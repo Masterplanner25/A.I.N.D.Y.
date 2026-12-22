@@ -25,6 +25,7 @@ _TOOL_MODULES = (
     "apps.arm.agents.tools",
     "apps.freelance.agents.tools",
     "apps.masterplan.agents.tools",
+    "apps.rippletrace.agents.tools",
     "apps.search.agents.tools",
     "apps.tasks.agents.tools",
 )

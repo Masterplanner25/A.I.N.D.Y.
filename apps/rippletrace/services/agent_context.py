@@ -72,9 +72,20 @@ def planning_summary(*, user_id: Any, db: Session) -> dict[str, Any] | None:
         "orphan_titles": [p["title"] for p in orphans[:ORPHAN_TITLES]],
         "links_unknown": unread,
         "share_drafts_made": share_made,
+        "proposals": _proposals(db, owner),
     }
     summary["block"] = render_block(summary)
     return summary
+
+
+def _proposals(db: Session, owner) -> dict[str, list[dict]]:
+    """AGENT_DOMAIN_ACCESS_SPEC §11.2: what the agent already proposed, so it does not repeat itself."""
+    try:
+        from apps.rippletrace.services.ripple_proposals import for_planner
+
+        return for_planner(db, owner)
+    except Exception:  # the block still renders without them
+        return {"open": [], "dismissed": []}
 
 
 def _works_by_series(db: Session, owner) -> dict[str, list[str]]:
@@ -122,4 +133,12 @@ def render_block(summary: dict[str, Any]) -> str:
         for s in series:
             work = f"; Work: {', '.join(s['works'])}" if s.get("works") else ""
             lines.append(f"- {s['name']} ({s['pieces']} pieces, latest {s['latest']}{work})")
+    proposals = summary.get("proposals") or {}
+    if proposals.get("open"):
+        lines.append("Your RippleTrace proposals waiting for the user (rippletrace.propose; do not propose them again):")
+        lines += [f"- {clip(p['what'], 140)}" for p in proposals["open"]]
+    if proposals.get("dismissed"):
+        lines.append("RippleTrace proposals the user dismissed (do not propose them again):")
+        lines += [f"- {clip(p['what'], 120)}" + (f"; said: {clip(p['note'], 60)}" if p.get("note") else "")
+                  for p in proposals["dismissed"]]
     return fit_lines(lines, BLOCK_CAP)

@@ -28,6 +28,7 @@ _TOOL_MODULES = (
     "apps.arm.agents.tools",
     "apps.freelance.agents.tools",
     "apps.masterplan.agents.tools",
+    "apps.rippletrace.agents.tools",
     "apps.search.agents.tools",
     "apps.tasks.agents.tools",
 )
@@ -54,8 +55,8 @@ def test_every_app_tool_declares_an_args_schema():
     # Ours only: the runtime's own `runtime.selftest` (`platform_layer/runtime_agent_defaults.py`) is not ours to
     # describe. 15 until 2026-09-28 (`market.propose`), 16 until 2026-09-30 (`content.draft`), 17 until 2026-12-20
     # (`task.delete`), 18 until 2026-12-21 (`masterplan.propose`), 19 until 2026-12-22 (`seo.read_draft`,
-    # `seo.propose`).
-    assert len(tools) == 21, sorted(tools)
+    # `seo.propose`), 21 until the same day (`rippletrace.read_piece`, `find_pieces`, `propose`).
+    assert len(tools) == 24, sorted(tools)
 
     missing = sorted(name for name, entry in tools.items() if not isinstance(entry.get("args_schema"), dict))
     assert not missing, (

@@ -10,6 +10,7 @@ def register() -> None:
     _register_routers()
     _register_response_adapters()
     _register_syscalls()
+    _register_agent_tools()
     _register_jobs()
     _register_flow_strategy()
     _register_flow_results()
@@ -194,6 +195,15 @@ def _confirmed_containers(*, user_id, db):
     from apps.rippletrace.services.container_service import list_containers
 
     return [c for c in list_containers(db, user_id) if c.get("status") == "confirmed"]
+
+
+def _register_agent_tools() -> None:
+    """The agent's RippleTrace tools (AGENT_DOMAIN_ACCESS_SPEC §11.2)."""
+    from apps.rippletrace.agents.capabilities import register as register_capabilities
+    from apps.rippletrace.agents.tools import register as register_tools
+
+    register_tools()
+    register_capabilities()
 
 
 def _register_syscalls() -> None:

@@ -10,7 +10,7 @@ owner: "app-team"
 
 **Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). **Phase A built 2026-12-12**
 (§10). Phase C for the MasterPlan built 2026-12-21; **for SEO and RippleTrace scoped 2026-12-22 (§11), its seven decisions taken as recommended the same day; SEO built
-(§11.4), RippleTrace next.**
+(§11.4) and RippleTrace built (§11.5), the same day.** Phase C is complete for all three domains.
 
 **Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
 then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
@@ -266,7 +266,7 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
   - the Collaborator starts agent runs, so it gets all of this with no change of its own (decision 4);
   - `tests/unit/test_agent_domain_access.py` | none |
 | **B** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema` | none |
-| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6). **MasterPlan built 2026-12-21** (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12: a table per domain, `plan_proposals`, answered on the plan map with a count on the Collaborator); **SEO built 2026-12-22** (§11.4, with `seo.read_draft` from phase B); RippleTrace not yet | a proposals table per domain |
+| **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6). **MasterPlan built 2026-12-21** (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12: a table per domain, `plan_proposals`, answered on the plan map with a count on the Collaborator); **SEO built 2026-12-22** (§11.4, with `seo.read_draft` from phase B); **RippleTrace built the same day** (§11.5, with `rippletrace.read_piece` and `find_pieces` from phase B) | a proposals table per domain |
 | **D** | Revisit §9 (memory injection) once runs exist | none |
 
 Each phase is one PR per domain where that keeps it reviewable. A changes only what the planner reads.
@@ -358,3 +358,30 @@ the draft's text and the pieces it could link to, so each PR brings the read too
 - **The agent sees** its open SEO proposals and those dismissed in the last 90 days in the SEO block of its prompt
   (within the block's 800 characters). **The Collaborator** counts them beside the plan's
   (`GET /apps/seo/proposals/waiting`).
+
+### 11.5 RippleTrace as built, 2026-12-22
+
+- **New agent tools module** `apps/rippletrace/agents/` (RippleTrace had none), registered at boot. Its syscalls are
+  module-level functions: the registry refuses a second registration with a different handler, and a handler built
+  per call by a factory is a different handler each time the domain registers (it took the domain down at boot in the
+  first test run).
+- **`rippletrace.read_piece`**: a piece named by id, title or address (its earliest copy), with its text (up to
+  15,000 characters), the questions it answers, its links to and from the owner's other pieces, its series place and
+  whether the neighbours link, up to 10 recorded citations and its share-draft status. Stored data only.
+- **`rippletrace.find_pieces`**: by `series`, `work` (a Work's name, through the series it is tied to), `text` (words
+  in the title or themes) and `orphans` (linked from no other piece of theirs), newest first, at most 20. Pieces by
+  an unanswered question are not built: the Resolution Check's missed questions already reach the agent in the Work
+  block (§5.1).
+- **`rippletrace.propose`**: `link` (piece and `to`), `share_drafts` (a piece whose drafts were `skipped` or
+  `failed`, with stored text), `citation` (piece and `url`; the tool says only pages met in this run, never a search).
+  Refused with a reason: a piece that is not the owner's, a link to itself or one already there, drafts already
+  written or queued, an address that is one of the owner's own pieces, a page already recorded, a dismissed
+  proposal, five waiting.
+- **Accepting:** a link adds a task, `Link "A" to "B": <B's address>`, through `sys.v1.task.create` (RippleTrace
+  imports nothing of tasks); share drafts are queued with `share_drafts.queue_piece`; a citation goes to
+  `citation_record.record_citation`, and the proposal is `accepted` whatever the verifier says, with its verdict in
+  `result` (verified, unverified, or not a citation).
+- **The table** `ripple_proposals` (migration `rp1rippleprop0001`), deleted with its piece.
+- **The RippleTrace page** shows each proposal under its piece, and a line above the list naming the pieces that have
+  one. **The agent sees** its open and recently dismissed proposals at the end of the RippleTrace block (within 1,200
+  characters). **The Collaborator** counts them beside the plan's and the SEO drafts'.
