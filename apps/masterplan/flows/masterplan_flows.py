@@ -134,6 +134,8 @@ def genesis_session_get_node(state, context):
             # Without it a refresh replaced the dialogue with a synthetic one-line
             # summary rebuilt from summarized_state.
             "transcript": session.transcript or [],
+            # A revise names the plan it changes; the page shows the carry before the lock (spec §7.3).
+            "revises_plan_id": getattr(session, "revises_plan_id", None),
             "created_at": _iso(session.created_at),
             "updated_at": _iso(session.updated_at),
         }

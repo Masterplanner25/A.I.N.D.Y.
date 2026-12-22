@@ -616,6 +616,19 @@ def _handle_market_propose(payload: dict, ctx: SyscallContext) -> dict:
             db.close()
 
 
+def _handle_masterplan_propose(payload: dict, ctx: SyscallContext) -> dict:
+    """sys.v1.masterplan.propose — propose one change to the active plan for the owner to answer
+    (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11). The agent's only way into the plan: it never applies a change."""
+    from apps.masterplan.services.plan_proposals import propose
+
+    db, owns_session = _session_from_context(ctx)
+    try:
+        return propose(db, ctx.user_id, dict(payload or {}))
+    finally:
+        if owns_session:
+            db.close()
+
+
 def _handle_content_draft(payload: dict, ctx: SyscallContext) -> dict:
     """sys.v1.content.draft — write a draft from a brief and its sources, and keep it as a document."""
     from apps.masterplan.services.draft_service import write_draft
@@ -790,6 +803,13 @@ def register_masterplan_syscall_handlers() -> None:
         handler=_handle_market_propose,
         capability="market.propose",
         description="Propose a market segment or entry for the owner to confirm.",
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.masterplan.propose",
+        handler=_handle_masterplan_propose,
+        capability="masterplan.propose",
+        description="Propose a new strategy or a strategy concluded, for the owner to answer on the MasterPlan page.",
         stable=False,
     )
     register_syscall(

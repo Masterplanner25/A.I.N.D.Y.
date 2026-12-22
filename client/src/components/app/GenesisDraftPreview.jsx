@@ -14,7 +14,7 @@ const SEVERITY_COLORS = {
   advisory: "#60a5fa"
 };
 
-export default function GenesisDraftPreview({ draft, sessionId, onLock, locking }) {
+export default function GenesisDraftPreview({ draft, sessionId, onLock, locking, lockBlocked = false }) {
   const [auditing, setAuditing] = useState(false);
   const [auditResult, setAuditResult] = useState(null);
   const [auditError, setAuditError] = useState(null);
@@ -67,14 +67,14 @@ export default function GenesisDraftPreview({ draft, sessionId, onLock, locking 
           </button>
           <button
             onClick={onLock}
-            disabled={locking}
+            disabled={locking || lockBlocked}
             style={{
               padding: "10px 20px",
-              backgroundColor: locking ? "#27272a" : "#fff",
+              backgroundColor: locking || lockBlocked ? "#27272a" : "#fff",
               color: "#000",
               border: "none",
               borderRadius: "8px",
-              cursor: locking ? "not-allowed" : "pointer",
+              cursor: locking || lockBlocked ? "not-allowed" : "pointer",
               fontWeight: "800",
               fontSize: "12px"
             }}>

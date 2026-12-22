@@ -52,6 +52,7 @@ TOOL_RESULTS: dict[str, dict] = {
         sources_used={"type": "array", "items": _obj(title=_S, url=_ANY, own=_B)},
     ),
     "market.propose": _obj(proposed=_B, key=_ANY, reason=_ANY),
+    "masterplan.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),
     "leadgen.search": _obj(
         leads={"type": "array", "items": _open(id=_ANY, company=_ANY, url=_ANY, context=_ANY, overall_score=_ANY)},
         count=_I, saved=_B, segment=_ANY, proposed=_LIST,
