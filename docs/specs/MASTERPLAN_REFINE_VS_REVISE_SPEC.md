@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; (c) revise with carry-forward built 2026-12-21 (§7.10); agent proposals (d) are not.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; (c) revise with carry-forward built 2026-12-21 (§7.10); agent proposals (d) scoped the same day (§7.11), its decisions open.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -448,3 +448,59 @@ fits together". It reads the plan's strategy layer, the goals overview and the t
   route, but the page offers only the active one); carrying the phase-advance history, which stays on the old version
   by design.
 
+### 7.11 Step (d), agent proposals: scoped 2026-12-21
+
+This is `AGENT_DOMAIN_ACCESS_SPEC` phase C for the MasterPlan: the `masterplan.propose` tool (its §3.3), with the kinds
+its decision 2 chose (**a new strategy**, and **a strategy concluded**), answered on the MasterPlan page with a count
+on the Collaborator (its decision 6). §7.4 says how it arrives: **as a staged review**, never applied by the agent.
+
+**What exists to build on:**
+- the review (§7.9) already takes both kinds as changes (`add_strategy`, `conclude`), checks them against the plan,
+  and records one refinement with a reason. `refine()` refuses `trigger = "agent"` today, held for this step;
+- the agent sees the whole plan in its prompt, with finished strategies and their outcomes, so it can propose from it
+  (`AGENT_DOMAIN_ACCESS_SPEC` phase A);
+- `market.propose` is the pattern for an agent tool that stores a proposal for the owner to answer
+  (`market_proposals`, `status = open`);
+- a rule already proposes concluding a strategy whose tasks are all done (`services/strategy_conclude.py`), answered on
+  its own card. The agent's conclude covers what the rule cannot judge: work that is not working.
+
+**The design:**
+- **A proposal** is a row in a new table `plan_proposals`: `masterplan_id`, `user_id`, `kind`, `change` (one change in
+  the review's own format, so the review checks and applies it unchanged), `why` (the agent's reason, one or two
+  sentences), `evidence` (what it read: the strategy's task counts, its age, the goal it serves), `status`
+  (`open` · `accepted` · `dismissed` · `stale`), `created_at`, `decided_at`, `refinement_id` once accepted.
+- **The tool** `masterplan.propose` (args `kind`, plus `name`, `objective`, `phase`, `description`, `tasks` for a new
+  strategy; `strategy_id`, `outcome`, `note` for a conclude; `why` for both), declared with `args_schema` and a closed
+  `result_schema` (`{proposed, proposal_id, reason}`). It checks the change against the plan before storing it, as the
+  review would, and refuses what the review would refuse.
+- **Answering it** on the plan map: each open proposal shows beside what it changes (a new strategy under its
+  objective, a conclude on its strategy), with the agent's why.
+  - **Accept** opens the review with the change staged and the why as the reason, which the owner can edit, and
+    other changes can be staged with it. Confirming records one refinement with `trigger = "agent"`, the proposal
+    ids in its evidence, and marks them accepted.
+  - **Dismiss** closes it, with an optional note the agent sees.
+- **The agent sees what it proposed:** the plan block in its prompt lists open proposals and recently dismissed ones
+  (with the note), so it does not repeat itself.
+
+**Decisions for the owner:**
+1. **How a proposal is confirmed.** Recommended: **Accept opens the review with it staged** (above), so a change the
+   agent proposed is confirmed the way the owner's own are, with the whole plan in view and a reason in the owner's
+   words. Alternative: Accept applies it at once, with the agent's why as the reason.
+2. **A dismissed proposal.** Recommended: **not proposed again** for the same strategy (conclude) or the same name
+   under the same objective (new strategy), unless the strategy's tasks have changed since, as the rule's conclude
+   already does. Alternative: it may come back after 30 days.
+3. **Expiry.** Recommended: **no clock; an open proposal goes `stale` when what it is about changes** (the strategy
+   finishes, a strategy of that name is added, the plan is revised). Alternative: expire after 14 days.
+4. **How many at once.** Recommended: **at most 3 open proposals per plan**; the tool refuses a fourth and says so, so
+   a run cannot fill the page. Alternative: no cap.
+5. **The rule's conclude and the agent's on the same strategy.** Recommended: **one card**, the rule's, with the
+   agent's why added to it. Alternative: both shown.
+6. **The review's other unbuilt opener (§7.9):** a phase-advance or pace proposal opening the review with its
+   evidence filled in. Recommended: **in the same PR**, since it is the same "a proposal opens the review" path.
+   Alternative: leave the two cards applying on their own as today.
+7. **Kinds after these two** (`AGENT_DOMAIN_ACCESS_SPEC` §3.3: an objective's intent, a phase change). Recommended:
+   **not now.** An objective change is a revise (§7.3), so the agent's form of it would be *"consider revising"*, which
+   is a different card; decide it once the two kinds have been used.
+
+**Schema:** one table, `plan_proposals`. **Not in this step:** the agent proposing a revise; proposals for
+the other domains (`seo.propose`, RippleTrace), which are their own PRs under `AGENT_DOMAIN_ACCESS_SPEC` phase C.
