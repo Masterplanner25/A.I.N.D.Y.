@@ -20,7 +20,7 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
-> **Open as of 2026-12-16:** none of ours. **FR-71 closed** on 2.45.0, live 2026-12-16: the route answered 200 with 50 rows (`RUNTIME_2_45_0_UPGRADE.md` §4).
+> **Open as of 2026-12-22:** none of ours (2.45.1 opened and closed nothing: `RUNTIME_2_45_1_UPGRADE.md`). **FR-71 closed** on 2.45.0, live 2026-12-16: the route answered 200 with 50 rows (`RUNTIME_2_45_0_UPGRADE.md` §4).
 >
 > **Open as of 2026-12-06:** **FR-71 (P3: `GET /platform/observability/requests` fails every time: its flow returns a
 > raw `datetime`, and the `execution.completed` event cannot store it)**.
