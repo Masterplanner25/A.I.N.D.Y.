@@ -3,8 +3,31 @@ import { safeMap } from "./safe";
 // Text for the plan's refinements (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.2), shared by the review and its history.
 
 // A staged change is the server's change plus `label` and `key`, which are only for the page and never sent.
+const PAGE_ONLY = new Set(["label", "key", "proposal_id"]);
+
 export function forServer(staged) {
-  return safeMap(staged || [], (c) => Object.fromEntries(Object.entries(c).filter(([k]) => k !== "label" && k !== "key")));
+  return safeMap(staged || [], (c) => Object.fromEntries(Object.entries(c).filter(([k]) => !PAGE_ONLY.has(k))));
+}
+
+// The agent's proposals a review accepts: the staged changes that came from one.
+export function proposalIdsOf(staged) {
+  return safeMap(staged || [], (c) => c.proposal_id).filter(Boolean);
+}
+
+// How a proposal reads, and its change as the review stages it. `names` maps ids to names on the plan.
+export function describeProposal(p, names = {}) {
+  const c = p?.change || {};
+  if (p?.kind === "conclude_strategy") {
+    const outcome = String(c.outcome || "").replace(/_/g, " ");
+    return `Conclude "${names[c.strategy_id] || "a strategy"}": ${outcome}`;
+  }
+  const where = names[c.objective_id] ? ` to ${names[c.objective_id]}` : "";
+  const tasks = (c.tasks || []).length;
+  return `Add strategy "${c.name}"${where}${tasks ? ` with ${tasks} ${tasks === 1 ? "task" : "tasks"}` : ""}`;
+}
+
+export function stagedFromProposal(p, names = {}) {
+  return { ...(p?.change || {}), proposal_id: p?.id, label: `${describeProposal(p, names)} (proposed by the agent)` };
 }
 
 export const TRIGGER = { owner: null, phase_advance: "after a phase closed", pace: "from the pace", divergence: "divergence",

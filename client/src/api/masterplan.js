@@ -196,9 +196,29 @@ export function getRefinements(planId) {
 
 // The review: several changes confirmed with one reason (required). Every change is checked against the plan first;
 // a change naming something not on it refuses the whole review (409) before anything moves.
-export function refinePlan(planId, { reason, changes, trigger = "owner", evidence = null }) {
+export function refinePlan(planId, { reason, changes, trigger = "owner", evidence = null, proposalIds = null }) {
+  const body = { reason, changes, trigger, evidence };
+  if (proposalIds && proposalIds.length) body.proposal_ids = proposalIds;
   return authRequest(`/apps/masterplans/${planId}/refine`, {
     method: "POST",
-    body: JSON.stringify({ reason, changes, trigger, evidence }),
+    body: JSON.stringify(body),
   });
+}
+
+// ── The agent's proposals (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11) ─────────────────────────────────────────────────
+// A proposal changes nothing on its own: accepting one is the review with it staged (refinePlan with proposalIds).
+export function getPlanProposals(planId) {
+  return authRequest(`/apps/masterplans/${planId}/proposals`, { method: "GET" });
+}
+
+export function dismissPlanProposal(planId, proposalId, note = null) {
+  return authRequest(`/apps/masterplans/${planId}/proposals/${proposalId}/dismiss`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
+// How many wait on the active plan: the Collaborator's count.
+export function getWaitingPlanProposals() {
+  return authRequest(`/apps/masterplans/proposals/waiting`, { method: "GET" });
 }

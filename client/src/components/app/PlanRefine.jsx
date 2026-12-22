@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getRefinements } from "../../api/masterplan.js";
 import { safeMap } from "../../utils/safe";
-import { TRIGGER, describeChange } from "../../utils/planRefine.js";
+import { TRIGGER, describeChange, describeProposal } from "../../utils/planRefine.js";
 
 // The review's parts (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.2): the controls that stage a change on the plan map, the bar
 // that holds the staged changes and the one reason (required), and the history of what changed. Nothing staged
@@ -129,8 +129,47 @@ export function AddStrategy({ objective, phases, stage }) {
   );
 }
 
-export function ReviewBar({ staged, onUnstage, onConfirm, onCancel, busy, error }) {
+// One of the agent's proposals, beside what it would change (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11). Accept stages it
+// in the review with the agent's why as a reason to edit; nothing applies until the review is confirmed.
+export function ProposalCard({ proposal, names, staged, onAccept, onDismiss, busy }) {
+  const [noting, setNoting] = useState(false);
+  const [note, setNote] = useState("");
+  const tasks = proposal.change?.tasks || [];
+  return (
+    <div data-testid="plan-proposal" className="mt-2 rounded-lg border border-sky-800/60 bg-sky-950/20 p-2 text-[12px]">
+      <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300">The agent proposes</div>
+      <div className="text-zinc-200">{describeProposal(proposal, names)}</div>
+      {tasks.length > 0 && (
+        <ul className="ml-4 list-disc text-[11px] text-zinc-400">
+          {safeMap(tasks, (t, i) => <li key={i}>{t.name}</li>)}
+        </ul>
+      )}
+      <p className="mt-0.5 text-[11px] text-zinc-400">Why: {proposal.why}</p>
+      {staged ? (
+        <p className="mt-1 text-[11px] text-sky-300">Staged in the review below.</p>
+      ) : noting ? (
+        <form className="mt-1 flex flex-wrap items-center gap-1" onSubmit={(e) => { e.preventDefault(); onDismiss(note.trim()); }}>
+          <input aria-label="Why not (optional, the agent sees it)" placeholder="why not (optional)" maxLength={600}
+            className={FIELD} value={note} onChange={(e) => setNote(e.target.value)} />
+          <button type="submit" disabled={busy} className={MINI}>Dismiss</button>
+          <button type="button" className="text-[10px] text-zinc-500" onClick={() => setNoting(false)}>cancel</button>
+        </form>
+      ) : (
+        <div className="mt-1 flex gap-1.5">
+          <button type="button" disabled={busy} className={MINI} onClick={onAccept}>Accept into the review</button>
+          <button type="button" disabled={busy} className={MINI} onClick={() => setNoting(true)}>Dismiss</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ReviewBar({ staged, onUnstage, onConfirm, onCancel, busy, error, suggestedReason }) {
   const [reason, setReason] = useState("");
+  // A proposal opening the review offers its why as the reason; words already written stay.
+  useEffect(() => {
+    if (suggestedReason) setReason((r) => (r.trim() ? r : suggestedReason));
+  }, [suggestedReason]);
   const ready = staged.length > 0 && reason.trim() && !busy;
   return (
     <div data-testid="review-bar" className="mt-4 rounded-lg border border-[#00ffaa]/40 bg-black/40 p-3">

@@ -39,3 +39,39 @@ class PlanRefinement(Base):
     # Python-side too, to the microsecond: two moves in one second must still read in order.
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc),
                         server_default=func.now(), nullable=False)
+
+
+# ── Proposals: a change the agent suggests, for the owner to answer (§7.11, step d) ─────────────────────────────────
+
+PROPOSAL_OPEN = "open"
+PROPOSAL_ACCEPTED = "accepted"
+PROPOSAL_DISMISSED = "dismissed"
+PROPOSAL_STALE = "stale"  # what it was about changed before it was answered (decision 3: no clock)
+PROPOSAL_KINDS = ("new_strategy", "conclude_strategy")  # AGENT_DOMAIN_ACCESS_SPEC decision 2
+
+
+class PlanProposal(Base):
+    """One change the agent proposes. Nothing applies until the owner accepts it, which opens the review with the
+    change staged (decision 1); confirming the review records the refinement and names it here."""
+
+    __tablename__ = "plan_proposals"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()), index=True)
+    masterplan_id = Column(Integer, ForeignKey("master_plans.id"), nullable=False, index=True)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    source = Column(String(16), nullable=False, default="agent")
+    kind = Column(String(24), nullable=False)
+    # What it is about, so the same proposal is not made twice: `new:<objective>:<name>` or `conclude:<strategy>`.
+    proposal_key = Column(String(400), nullable=False, index=True)
+    # One change in the review's own format ({"op": ...}), so the review checks and applies it unchanged.
+    change = Column(JSON, nullable=False)
+    why = Column(Text, nullable=False)
+    # What it was read from: for a conclude, the strategy's task counts, which decide whether a dismissal stands.
+    evidence = Column(JSON, nullable=True)
+    status = Column(String(12), nullable=False, default=PROPOSAL_OPEN, index=True)
+    # The owner's note on a dismissal, which the agent is shown.
+    note = Column(Text, nullable=True)
+    refinement_id = Column(String, ForeignKey("plan_refinements.id"), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc),
+                        server_default=func.now(), nullable=False)
+    decided_at = Column(DateTime(timezone=True), nullable=True)

@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; (c) revise with carry-forward built 2026-12-21 (§7.10); agent proposals (d) scoped the same day (§7.11), its decisions open.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; (c) revise with carry-forward built 2026-12-21 (§7.10); agent proposals (d) scoped the same day (§7.11), its seven decisions taken as recommended, and built (§7.12). The build order is complete.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -448,7 +448,7 @@ fits together". It reads the plan's strategy layer, the goals overview and the t
   route, but the page offers only the active one); carrying the phase-advance history, which stays on the old version
   by design.
 
-### 7.11 Step (d), agent proposals: scoped 2026-12-21
+### 7.11 Step (d), agent proposals: scoped 2026-12-21, decisions taken the same day (owner: "go with your recs")
 
 This is `AGENT_DOMAIN_ACCESS_SPEC` phase C for the MasterPlan: the `masterplan.propose` tool (its §3.3), with the kinds
 its decision 2 chose (**a new strategy**, and **a strategy concluded**), answered on the MasterPlan page with a count
@@ -482,7 +482,7 @@ on the Collaborator (its decision 6). §7.4 says how it arrives: **as a staged r
 - **The agent sees what it proposed:** the plan block in its prompt lists open proposals and recently dismissed ones
   (with the note), so it does not repeat itself.
 
-**Decisions for the owner:**
+**Decisions, all seven taken 2026-12-21 as recommended:**
 1. **How a proposal is confirmed.** Recommended: **Accept opens the review with it staged** (above), so a change the
    agent proposed is confirmed the way the owner's own are, with the whole plan in view and a reason in the owner's
    words. Alternative: Accept applies it at once, with the agent's why as the reason.
@@ -504,3 +504,31 @@ on the Collaborator (its decision 6). §7.4 says how it arrives: **as a staged r
 
 **Schema:** one table, `plan_proposals`. **Not in this step:** the agent proposing a revise; proposals for
 the other domains (`seo.propose`, RippleTrace), which are their own PRs under `AGENT_DOMAIN_ACCESS_SPEC` phase C.
+
+### 7.12 Agent proposals as built, 2026-12-21
+
+- **The tool:** `masterplan.propose` (`apps/masterplan/agents/tools.py`, syscall `sys.v1.masterplan.propose`, service
+  `services/plan_proposals.py`), with `args_schema` and a closed `result_schema` `{proposed, proposal_id, reason}`.
+  It proposes on the active plan only. A new strategy names its objective and phase by id or by name and may carry up
+  to 10 first tasks; a conclude names an active strategy and an outcome. Every proposal needs `why`. It is checked as
+  the review would check it, and a refusal is a reason the run reads, never an error: a live strategy of that name, an
+  ended one (with its outcome), an unknown objective or phase, a dismissed proposal (decision 2), three already
+  waiting (decision 4). The same open proposal asked again returns the one waiting.
+- **The table:** `plan_proposals` (migration `pr3proposals0001`): the change in the review's own format, the why, the
+  evidence (a conclude's task counts, which decide whether its dismissal stands), `open` · `accepted` · `dismissed` ·
+  `stale`, the owner's note, and the refinement that accepted it. Staleness is checked whenever proposals are read or
+  made (decision 3).
+- **The plan map:** each open proposal shows beside what it changes, a new strategy under its objective and a conclude
+  on its strategy, with its tasks and why. **Accept into the review** stages it and offers the why as the reason
+  (decision 1); **Dismiss** takes an optional note. Confirming sends `proposal_ids` with the review, so the refinement's
+  trigger is `agent` and its evidence names the proposals. A conclude the rule also asks for is shown on the rule's
+  card in the phase panel ("The agent agrees"), and "not done" there dismisses both (decision 5).
+- **The phase and pace cards** (decision 6): with the plan map on the page, confirming a phase close or a retarget
+  stages it in the review (new changes `close_phase` and `retarget`) with the proposal's evidence and a suggested
+  reason, so it is confirmed with whatever else changes with it. Elsewhere (a plan's detail view) they apply on their
+  own as before.
+- **The agent sees its proposals:** the plan block in its prompt lists the open ones (always) and those dismissed in
+  the last 90 days with the note (within the cap).
+- **The Collaborator** says how many proposals wait, with a link to the MasterPlan page
+  (`GET /apps/masterplans/proposals/waiting`).
+- **Not built:** the other kinds (decision 7); the agent proposing a revise; proposals for the other domains.

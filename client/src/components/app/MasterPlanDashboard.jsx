@@ -335,6 +335,10 @@ function PlanMeta({ plan }) {
 function ActivePlan({ plan, onSetAnchor }) {
   const navigate = useNavigate();
   const [revising, setRevising] = useState(false);
+  // A phase or pace proposal opens the review on the plan map (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11 decision 6);
+  // a confirmed review reloads the cards beneath it.
+  const [reviewSeed, setReviewSeed] = useState(null);
+  const [panelsKey, setPanelsKey] = useState(0);
   const [reviseError, setReviseError] = useState(null);
 
   // A revise changes what the plan aims at, so it happens in Genesis, seeded from this plan
@@ -390,15 +394,15 @@ function ActivePlan({ plan, onSetAnchor }) {
       </div>
       {reviseError && <p role="alert" style={{ color: "#fbbf24", fontSize: "12px", margin: "8px 0 0" }}>{reviseError}</p>}
 
-      <PlanMap planId={plan.id} />
+      <PlanMap planId={plan.id} seed={reviewSeed} onApplied={() => setPanelsKey((k) => k + 1)} />
 
       <Row min="340px" testId="plan-readouts">
         <ETAProjectionPanel planId={plan.id} />
-        <PacePanel planId={plan.id} />
+        <PacePanel key={`pace-${panelsKey}`} planId={plan.id} onReview={setReviewSeed} />
       </Row>
 
       <Row min="440px" testId="plan-workspace">
-        <PhasePanel planId={plan.id} />
+        <PhasePanel key={`phase-${panelsKey}`} planId={plan.id} onReview={setReviewSeed} />
         <GoalsPanel />
       </Row>
 

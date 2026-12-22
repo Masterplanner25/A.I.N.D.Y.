@@ -17,13 +17,13 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 300 (202 called by the client, 98 not) | 35 (mounted under `/apps`) |
-| Syscalls | 91 | 24 |
-| Agent tools | 18 | 0 |
+| `/apps` routes | 303 (205 called by the client, 98 not) | 35 (mounted under `/apps`) |
+| Syscalls | 92 | 24 |
+| Agent tools | 19 | 0 |
 | Scheduled jobs | 17 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
-| Tables | 92 | 39 |
+| Tables | 93 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
 | `AINDY_*` flags read by our code | 55 | |
 
@@ -40,7 +40,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
 | identity | yes |  | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
-| masterplan |  | identity | 85 | 12 | 18 | 3 | 4 | 14 | 16 | 1 | 26 |
+| masterplan |  | identity | 88 | 12 | 19 | 4 | 4 | 14 | 16 | 1 | 27 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 50 | 4 | 11 | 0 | 5 | 2 | 0 | 3 | 8 |
@@ -258,7 +258,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## masterplan
 
-**Routes (85).** — = no client code calls it.
+**Routes (88).** — = no client code calls it.
 
 - `POST /apps/genesis/audit`
 - `GET /apps/genesis/draft/{session_id}`
@@ -291,6 +291,7 @@ the audit's question. Live row counts are not here (they change): `python script
 - `PUT /apps/market/segments/{segment_id}/works`
 - `GET /apps/masterplans/`
 - — `POST /apps/masterplans/lock`
+- `GET /apps/masterplans/proposals/waiting`
 - `GET /apps/masterplans/{plan_id}`
 - `POST /apps/masterplans/{plan_id}/activate`
 - — `POST /apps/masterplans/{plan_id}/activate-cascade`
@@ -304,6 +305,8 @@ the audit's question. Live row counts are not here (they change): `python script
 - `POST /apps/masterplans/{plan_id}/phase-advance/dismiss`
 - `POST /apps/masterplans/{plan_id}/phases/{phase_id}/reopen`
 - `GET /apps/masterplans/{plan_id}/projection`
+- `GET /apps/masterplans/{plan_id}/proposals`
+- `POST /apps/masterplans/{plan_id}/proposals/{proposal_id}/dismiss`
 - `POST /apps/masterplans/{plan_id}/refine`
 - `GET /apps/masterplans/{plan_id}/refinements`
 - `POST /apps/masterplans/{plan_id}/revise`
@@ -346,9 +349,9 @@ the audit's question. Live row counts are not here (they change): `python script
 - `PUT /apps/works/{work_id}/objectives`
 - `POST /apps/works/{work_id}/presence`
 
-**Syscalls (18):** `sys.v1.content.draft` (content.draft), `sys.v1.genesis.call_llm` (genesis.execute_llm), `sys.v1.genesis.execute_llm` (genesis.execute_llm), `sys.v1.genesis.import_plan` (genesis.execute_llm), `sys.v1.genesis.message` (genesis.message), `sys.v1.goal.create` (goal.create), `sys.v1.market.propose` (market.propose), `sys.v1.masterplan.assert_owned` (masterplan.read), `sys.v1.masterplan.cascade_activate` (masterplan.cascade_activate), `sys.v1.masterplan.get_active` (masterplan.read), `sys.v1.masterplan.get_eta` (masterplan.read), `sys.v1.masterplan.get_objective_attainment` (masterplan.read), `sys.v1.masterplan.recalculate_wcu` (masterplan.read), `sys.v1.masterplan.resolve_phase` (masterplan.read), `sys.v1.resolution.update_run` (resolution.write), `sys.v1.work.context` (work.context), `sys.v1.work.facts` (work.facts), `sys.v1.work.get_claim_truth` (work.read)
+**Syscalls (19):** `sys.v1.content.draft` (content.draft), `sys.v1.genesis.call_llm` (genesis.execute_llm), `sys.v1.genesis.execute_llm` (genesis.execute_llm), `sys.v1.genesis.import_plan` (genesis.execute_llm), `sys.v1.genesis.message` (genesis.message), `sys.v1.goal.create` (goal.create), `sys.v1.market.propose` (market.propose), `sys.v1.masterplan.assert_owned` (masterplan.read), `sys.v1.masterplan.cascade_activate` (masterplan.cascade_activate), `sys.v1.masterplan.get_active` (masterplan.read), `sys.v1.masterplan.get_eta` (masterplan.read), `sys.v1.masterplan.get_objective_attainment` (masterplan.read), `sys.v1.masterplan.propose` (masterplan.propose), `sys.v1.masterplan.recalculate_wcu` (masterplan.read), `sys.v1.masterplan.resolve_phase` (masterplan.read), `sys.v1.resolution.update_run` (resolution.write), `sys.v1.work.context` (work.context), `sys.v1.work.facts` (work.facts), `sys.v1.work.get_claim_truth` (work.read)
 
-**Agent tools (3):** `content.draft` (risk low), `genesis.message` (risk high), `market.propose` (risk low)
+**Agent tools (4):** `content.draft` (risk low), `genesis.message` (risk high), `market.propose` (risk low), `masterplan.propose` (risk low)
 
 **Scheduled jobs (4):** `daily_eta_recalculation` (cron hour=6), `goal_check_in_reminders` (cron hour=14), `masterplan_resolution_tick` (interval minutes=1), `masterplan_resolution_weekly` (cron day_of_week=mon, hour=7, minute=30)
 
@@ -358,7 +361,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Nodus workflows (1):** `apps/masterplan/nodus/resolution_check_v1.nd`
 
-**Tables (26):** `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_refinements`, `plan_strategies`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
+**Tables (27):** `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_proposals`, `plan_refinements`, `plan_strategies`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
 
 ## memory
 

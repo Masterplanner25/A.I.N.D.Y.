@@ -161,6 +161,105 @@ async def list_masterplans(
 
 
 # ------------------------------
+# THE AGENT'S PROPOSALS (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11)
+# ------------------------------
+@router.get("/proposals/waiting")
+@limiter.limit("60/minute")
+async def get_waiting_plan_proposals(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """How many of the agent's proposals wait on the active plan: the Collaborator's count. Reads only."""
+    user_id = str(current_user["sub"])
+
+    def handler(ctx):
+        from apps.masterplan.services.plan_proposals import waiting
+
+        return waiting(db, user_id)
+
+    result = await execute_with_pipeline(
+        request=request,
+        route_name="masterplan.proposals.waiting",
+        handler=handler,
+        user_id=user_id,
+        input_payload={},
+        metadata={"db": db},
+    )
+    return _with_execution_envelope(result)
+
+
+@router.get("/{plan_id}/proposals")
+@limiter.limit("60/minute")
+async def get_plan_proposals(
+    request: Request,
+    plan_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """The agent's open proposals for this plan. Accepting one is the review with it staged (`POST /refine` with
+    `proposal_ids`); a proposal changes nothing on its own."""
+    user_id = str(current_user["sub"])
+
+    def handler(ctx):
+        from apps.masterplan.services.masterplan_service import assert_masterplan_owned
+        from apps.masterplan.services.plan_proposals import for_plan
+
+        plan = assert_masterplan_owned(db, plan_id, user_id)
+        return for_plan(db, plan)
+
+    result = await execute_with_pipeline(
+        request=request,
+        route_name="masterplan.proposals",
+        handler=handler,
+        user_id=user_id,
+        input_payload={"plan_id": plan_id},
+        metadata={"db": db},
+    )
+    return _with_execution_envelope(result)
+
+
+class ProposalDismissRequest(BaseModel):
+    note: Optional[str] = Field(None, max_length=600)
+
+
+@router.post("/{plan_id}/proposals/{proposal_id}/dismiss")
+@limiter.limit("30/minute")
+async def dismiss_plan_proposal_route(
+    request: Request,
+    plan_id: int,
+    proposal_id: str,
+    body: ProposalDismissRequest,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Dismiss one of the agent's proposals, with an optional note the agent is shown. The plan does not change."""
+    user_id = str(current_user["sub"])
+
+    def handler(ctx):
+        from apps.masterplan.services.masterplan_service import assert_masterplan_owned
+        from apps.masterplan.services.plan_proposals import ProposalRefused, dismiss
+
+        plan = assert_masterplan_owned(db, plan_id, user_id)
+        try:
+            return dismiss(db, plan, proposal_id, body.note)
+        except ProposalRefused as exc:
+            raise HTTPException(
+                status_code=409, detail={"error": "proposal_refused", "message": str(exc)}
+            ) from exc
+
+    result = await execute_with_pipeline(
+        request=request,
+        route_name="masterplan.proposals.dismiss",
+        handler=handler,
+        user_id=user_id,
+        input_payload={"plan_id": plan_id, "proposal_id": proposal_id},
+        metadata={"db": db},
+    )
+    return _with_execution_envelope(result)
+
+
+# ------------------------------
 # GET SINGLE
 # ------------------------------
 @router.get("/{plan_id}")
@@ -683,8 +782,15 @@ async def get_strategy_conclusion_proposals(
         from apps.masterplan.services.masterplan_service import assert_masterplan_owned
         from apps.masterplan.services.strategy_conclude import propose_strategy_conclusions
 
+        from apps.masterplan.services.plan_proposals import agent_concludes
+
         plan = assert_masterplan_owned(db, plan_id, user_id)
-        return propose_strategy_conclusions(db, masterplan_id=plan.id, user_id=user_id)
+        result = propose_strategy_conclusions(db, masterplan_id=plan.id, user_id=user_id)
+        # MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11 decision 5: the agent's conclude on the same strategy shares this card.
+        agent = agent_concludes(db, plan)
+        for entry in result.get("proposed") or []:
+            entry["agent"] = agent.get(str(entry["strategy"]["id"]))
+        return result
 
     result = await execute_with_pipeline(
         request=request,
@@ -713,13 +819,17 @@ async def dismiss_strategy_conclusion_route(
         from apps.masterplan.services.masterplan_service import assert_masterplan_owned
         from apps.masterplan.services.strategy_conclude import dismiss_strategy_conclusion
 
+        from apps.masterplan.services.plan_proposals import dismiss_with_rule
+
         plan = assert_masterplan_owned(db, plan_id, user_id)
         try:
-            return dismiss_strategy_conclusion(
+            result = dismiss_strategy_conclusion(
                 db, masterplan_id=plan.id, strategy_id=strategy_id, user_id=user_id
             )
         except ValueError as exc:
             raise _conclusion_refused(exc) from exc
+        dismiss_with_rule(db, plan, strategy_id)
+        return result
 
     result = await execute_with_pipeline(
         request=request,
@@ -1187,6 +1297,8 @@ class RefineRequest(BaseModel):
     changes: list[dict] = Field(..., max_length=50)
     trigger: Optional[str] = "owner"
     evidence: Optional[dict] = None
+    # The agent's proposals this review accepts (§7.11): its trigger is then `agent`.
+    proposal_ids: Optional[list[str]] = Field(None, max_length=10)
 
 
 @router.post("/{plan_id}/refine")
@@ -1209,7 +1321,7 @@ async def refine_plan_route(
         plan = assert_masterplan_owned(db, plan_id, user_id)
         try:
             return refine(db, plan, user_id, reason=body.reason, changes=body.changes,
-                          trigger=body.trigger or "owner", evidence=body.evidence)
+                          trigger=body.trigger or "owner", evidence=body.evidence, proposal_ids=body.proposal_ids)
         except RefineRefused as exc:
             raise HTTPException(
                 status_code=409, detail={"error": "refine_refused", "message": str(exc)}

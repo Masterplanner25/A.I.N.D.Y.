@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
-import { getStrategyLayer, refinePlan } from "../../api/masterplan.js";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { dismissPlanProposal, getPlanProposals, getStrategyLayer, refinePlan } from "../../api/masterplan.js";
 import { getGoalsOverview } from "../../api/goals.js";
 import { getTasks } from "../../api/tasks.js";
 import { safeMap } from "../../utils/safe";
 import { refusalMessage } from "../../lib/apiError.js";
-import { AddStrategy, RefinementHistory, ReviewBar, StrategyEdit } from "./PlanRefine.jsx";
-import { forServer } from "../../utils/planRefine.js";
+import { AddStrategy, ProposalCard, RefinementHistory, ReviewBar, StrategyEdit } from "./PlanRefine.jsx";
+import { forServer, proposalIdsOf, stagedFromProposal } from "../../utils/planRefine.js";
 
 // How the plan fits together (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.6, owner 2026-12-20: "the user needs to know how
 // the objectives, strategies, tasks and goals fit together with your masterplan"). Read-only. Goals sit above the
@@ -53,7 +53,7 @@ function Tag({ children, className = "" }) {
   );
 }
 
-function StrategyRow({ strategy, counts, phaseName, tasks, edit }) {
+function StrategyRow({ strategy, counts, phaseName, tasks, edit, proposalCards }) {
   const [open, setOpen] = useState(false);
   const total = counts?.total || 0;
   const done = counts?.completed || 0;
@@ -76,6 +76,7 @@ function StrategyRow({ strategy, counts, phaseName, tasks, edit }) {
       {strategy.status === "active" && openCount === 0 && (
         <Gap>An active strategy with no open tasks: nothing is being done on it.</Gap>
       )}
+      {proposalCards}
       {edit && <StrategyEdit strategy={strategy} objectives={edit.objectives} phases={edit.phases} stage={edit.stage} />}
       {(open || (edit && tasks.length > 0)) && (
         <ul className="ml-4 mt-1 space-y-0.5">
@@ -101,7 +102,9 @@ function StrategyRow({ strategy, counts, phaseName, tasks, edit }) {
   );
 }
 
-export default function PlanMap({ planId }) {
+// `seed` opens the review from a proposal elsewhere on the page (a phase closing, the pace): {id, changes, trigger,
+// evidence, reason}. `onApplied` tells the page a review was confirmed, so the other panels read the plan again.
+export default function PlanMap({ planId, seed = null, onApplied = null }) {
   const [layer, setLayer] = useState(null);
   const [goals, setGoals] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -113,6 +116,11 @@ export default function PlanMap({ planId }) {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [proposals, setProposals] = useState([]);
+  const [context, setContext] = useState(null);   // {trigger, evidence} of a review a proposal opened
+  const [suggested, setSuggested] = useState("");
+  const [answering, setAnswering] = useState(false);
+  const barRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -120,10 +128,14 @@ export default function PlanMap({ planId }) {
       getStrategyLayer(planId),
       getGoalsOverview().catch(() => null),
       getTasks().catch(() => null),
+      // Optional, like goals and tasks: the map stands without them.
+      Promise.resolve().then(() => getPlanProposals(planId)).catch(() => null),
     ])
-      .then(([layerData, overview, taskData]) => {
+      .then(([layerData, overview, taskData, proposalData]) => {
         if (cancelled) return;
         setLayer(layerData || null);
+        // The rule's conclude card carries the agent's conclude on the same strategy (§7.11 decision 5).
+        setProposals((proposalData?.proposals || proposalData?.data?.proposals || []).filter((p) => !p.on_rule_card));
         setGoals(unwrapGoals(overview)?.goals || []);
         setTasks(Array.isArray(taskData) ? taskData : []);
       })
@@ -170,11 +182,71 @@ export default function PlanMap({ planId }) {
     });
   };
 
+  const names = useMemo(() => Object.fromEntries([
+    ...safeMap(layer?.objectives || [], (o) => [o.id, o.name]),
+    ...safeMap(layer?.strategies || [], (st) => [st.id, st.name]),
+  ]), [layer]);
+
+  const openReview = () => {
+    setEditing(true);
+    setNotice(null);
+    setTimeout(() => barRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 0);
+  };
+
+  // A proposal from the phase or pace card: the review opens with its change staged and its evidence kept.
+  useEffect(() => {
+    if (!seed?.id) return;
+    openReview();
+    for (const op of seed.changes || []) stage(op);
+    setContext({ trigger: seed.trigger || "owner", evidence: seed.evidence || null });
+    if (seed.reason) setSuggested(seed.reason);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed?.id]);
+
+  const accept = (p) => {
+    if (staged.some((c) => c.proposal_id === p.id)) return;
+    openReview();
+    stage(stagedFromProposal(p, names));
+    setSuggested(p.why);
+  };
+
+  const dismiss = async (p, note) => {
+    setAnswering(true);
+    setError(null);
+    try {
+      await dismissPlanProposal(planId, p.id, note || null);
+      setProposals((list) => list.filter((x) => x.id !== p.id));
+    } catch (err) {
+      setError(refusalMessage(err, "The proposal could not be dismissed."));
+    } finally {
+      setAnswering(false);
+    }
+  };
+
+  const endReview = () => {
+    setEditing(false);
+    setStaged([]);
+    setContext(null);
+    setSuggested("");
+  };
+
+  const cardsFor = (match) => safeMap(proposals.filter(match), (p) => (
+    <ProposalCard key={p.id} proposal={p} names={names} busy={answering}
+      staged={staged.some((c) => c.proposal_id === p.id)}
+      onAccept={() => accept(p)} onDismiss={(note) => dismiss(p, note)} />
+  ));
+
   const confirm = async (reason) => {
     setBusy(true);
     setError(null);
     try {
-      const res = await refinePlan(planId, { reason, changes: forServer(staged) });
+      // A plain review sends what it always has; a proposal adds where it came from.
+      const ids = proposalIdsOf(staged);
+      const res = await refinePlan(planId, {
+        reason, changes: forServer(staged),
+        ...(context ? { trigger: context.trigger, evidence: context.evidence } : {}),
+        ...(ids.length ? { proposalIds: ids } : {}),
+      });
       const result = res?.data && res.applied === undefined ? res.data : res;
       if (result?.failed) {
         setError(`Stopped at change ${result.failed.index + 1}: ${result.failed.message}. The ${result.applied} before it applied and are recorded.`);
@@ -182,10 +254,10 @@ export default function PlanMap({ planId }) {
         setNotice(result?.applied
           ? `${result.applied} ${result.applied === 1 ? "change" : "changes"} applied and recorded.`
           : "Nothing changed: the plan already read that way.");
-        setEditing(false);
       }
-      setStaged([]);
+      endReview();
       setReloadKey((k) => k + 1);
+      onApplied?.();
     } catch (err) {
       setError(refusalMessage(err, "The review could not be applied."));
     } finally {
@@ -223,6 +295,12 @@ export default function PlanMap({ planId }) {
         </span>
       </div>
       {notice && <p data-testid="review-notice" className="mt-1 text-[11px] text-[#00ffaa]">{notice}</p>}
+      {proposals.length > 0 && (
+        <p data-testid="plan-proposals-count" className="mt-1 text-[11px] text-sky-300">
+          The agent proposes {proposals.length === 1 ? "a change" : `${proposals.length} changes`}, shown beside what
+          {proposals.length === 1 ? " it changes" : " each changes"}. Nothing changes until you accept and confirm.
+        </p>
+      )}
       <p data-testid="plan-map-legend" className="mt-1 text-[11px] leading-relaxed text-zinc-500">
         A <strong className="text-zinc-300">goal</strong> is what you want. An <strong className="text-zinc-300">objective</strong> is
         one of the plan&apos;s major outcomes, and it serves your goals. A <strong className="text-zinc-300">strategy</strong> is
@@ -269,9 +347,11 @@ export default function PlanMap({ planId }) {
               <ul className="mt-2 border-t border-zinc-900 pt-1">
                 {safeMap(shown(list), (s) => (
                   <StrategyRow key={s.id} strategy={s} counts={view.counts[s.id]}
-                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} edit={edit} />
+                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} edit={edit}
+                    proposalCards={cardsFor((p) => p.kind === "conclude_strategy" && p.change?.strategy_id === s.id)} />
                 ))}
               </ul>
+              {cardsFor((p) => p.kind === "new_strategy" && p.change?.objective_id === o.id)}
               {editing && <AddStrategy objective={o} phases={layer.phases || []} stage={stage} />}
             </div>
           );
@@ -289,7 +369,8 @@ export default function PlanMap({ planId }) {
               <ul className="mt-1">
                 {safeMap(shown(view.unhoused), (s) => (
                   <StrategyRow key={s.id} strategy={s} counts={view.counts[s.id]}
-                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} edit={edit} />
+                    phaseName={view.phaseName[s.phase_id]} tasks={view.tasksBy[s.id] || []} edit={edit}
+                    proposalCards={cardsFor((p) => p.kind === "conclude_strategy" && p.change?.strategy_id === s.id)} />
                 ))}
               </ul>
             </>
@@ -328,11 +409,16 @@ export default function PlanMap({ planId }) {
         </div>
       )}
 
+      {/* A new strategy proposed for no objective, or one the map does not show, still has a place to be answered. */}
+      {cardsFor((p) => p.kind === "new_strategy" && !view.objectives.some((o) => o.id === p.change?.objective_id))}
+
       {editing && (
-        <ReviewBar staged={staged} busy={busy} error={error}
-          onUnstage={(i) => setStaged((list) => list.filter((_, j) => j !== i))}
-          onConfirm={confirm}
-          onCancel={() => { setEditing(false); setStaged([]); setError(null); }} />
+        <div ref={barRef}>
+          <ReviewBar staged={staged} busy={busy} error={error} suggestedReason={suggested}
+            onUnstage={(i) => setStaged((list) => list.filter((_, j) => j !== i))}
+            onConfirm={confirm}
+            onCancel={() => { endReview(); setError(null); }} />
+        </div>
       )}
       {!editing && error && <p data-testid="review-error" className="mt-2 text-[11px] text-red-400">{error}</p>}
 

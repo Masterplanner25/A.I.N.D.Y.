@@ -274,6 +274,14 @@ def _render_plan_block(plan: dict) -> str:
                 how = s.get("outcome") or s.get("status") or "ended"
                 note = f": {clip(s['note'], 120)}" if s.get("note") else ""
                 lines.append((f"- {s['name']} ({how}){note}", "finished"))
+        proposals = plan.get("proposals") or {}
+        if proposals.get("open"):
+            lines.append(("Your proposals waiting for the user (masterplan.propose; do not propose them again):",
+                          "required"))
+            lines += [(f"- {_proposal_line(p)}", "required") for p in proposals["open"]]
+        if proposals.get("dismissed"):
+            lines.append(("Proposals the user dismissed (do not propose them again):", "dismissed"))
+            lines += [(f"- {_proposal_line(p)}", "dismissed") for p in proposals["dismissed"]]
     goals = plan.get("goals") or []
     if goals:
         lines.append(("## What the user is working toward (their goals, highest priority first)", "required"))
@@ -295,7 +303,17 @@ def _render_plan_block(plan: dict) -> str:
 
 # What is added first when the plan block is near its cap: the vision and target say what the plan is for, the
 # phases and objectives how it is shaped, the ended strategies what was already tried.
-OPTIONAL_PRIORITY = ("vision", "target", "phases", "objectives", "finished")
+OPTIONAL_PRIORITY = ("vision", "target", "phases", "objectives", "finished", "dismissed")
+
+
+def _proposal_line(p: dict) -> str:
+    from apps._shared.context_block import clip
+
+    if p.get("kind") == "conclude_strategy":
+        text = f"conclude strategy_id {p.get('strategy_id')} ({p.get('outcome')})"
+    else:
+        text = f"new strategy {p.get('name')!r}"
+    return text + (f"; the user said: {clip(p['note'], 120)}" if p.get("note") else "")
 
 
 def _plan_target_line(meta: dict) -> str:

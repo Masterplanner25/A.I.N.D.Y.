@@ -89,6 +89,38 @@ def register() -> None:
         egress_scope="internal",
     )(market_propose)
     register_tool(
+        "masterplan.propose",
+        result_schema=TOOL_RESULTS["masterplan.propose"],
+        risk="low",
+        description=(
+            "PROPOSE one change to the user's MasterPlan for them to answer; it changes nothing until they accept "
+            "it. kind=new_strategy: a strategy to pursue (name, the objective it serves and the phase, by the "
+            "IDs in the plan above; optional description and up to 10 first tasks). kind=conclude_strategy: an "
+            "active strategy has run its course (strategy_id, outcome worked|did_not_work|inconclusive, note). "
+            "Always say why in one or two sentences, from the plan's evidence. At most 3 wait at once; one the "
+            "user dismissed is not proposed again. Returns {proposed, proposal_id, reason}."
+        ),
+        args_schema={
+            "required": ["kind", "why"],
+            "properties": {
+                "kind": {"type": "string", "description": "new_strategy | conclude_strategy"},
+                "why": {"type": "string", "description": "why, one or two sentences the user decides from"},
+                "name": {"type": "string", "description": "new_strategy: its name"},
+                "objective": {"type": "string", "description": "new_strategy: the objective_id it serves"},
+                "phase": {"type": "string", "description": "new_strategy: the phase_id it belongs to"},
+                "description": {"type": "string"},
+                "tasks": {"type": "array", "description": "new_strategy: first task names, at most 10"},
+                "strategy_id": {"type": "string", "description": "conclude_strategy: the strategy"},
+                "outcome": {"type": "string", "description": "conclude_strategy: worked | did_not_work | inconclusive"},
+                "note": {"type": "string", "description": "conclude_strategy: what was learned"},
+            },
+        },
+        capability="tool:masterplan.propose",
+        required_capability="write_memory",
+        category="planning",
+        egress_scope="internal",
+    )(masterplan_propose)
+    register_tool(
         "content.draft",
         result_schema=TOOL_RESULTS["content.draft"],  # FR-48 (2.25.0): apps/_shared/tool_results.py
         risk="low",
@@ -133,3 +165,9 @@ def content_draft(args: dict, user_id: str, db) -> dict:
 def market_propose(args: dict, user_id: str, db) -> dict:
     data = _dispatch_tool_syscall("sys.v1.market.propose", args, user_id, capability="market.propose")
     return {"proposed": data.get("proposed", False), "key": data.get("key"), "reason": data.get("reason")}
+
+
+def masterplan_propose(args: dict, user_id: str, db) -> dict:
+    data = _dispatch_tool_syscall("sys.v1.masterplan.propose", args, user_id, capability="masterplan.propose")
+    return {"proposed": data.get("proposed", False), "proposal_id": data.get("proposal_id"),
+            "reason": data.get("reason")}
