@@ -17,6 +17,7 @@ import MarketPanel from "./MarketPanel";
 import StepResult from "./StepResult";
 import ReleasePanel from "./ReleasePanel";
 import AgentStartingPoints from "./AgentStartingPoints";
+import PlanProposalsNotice from "./PlanProposalsNotice";
 import { buildFindingsDigest, composeFollowUpGoal, splitGoal } from "../../utils/runFindings";
 
 // The user-facing face for the agent: goal -> plan -> approve -> execute -> result.
@@ -340,6 +341,7 @@ export default function Assistant() {
             <p className="text-zinc-500 mt-3 mb-8 max-w-md">
               Tell the agent a goal. It plans the steps, waits for your approval, then executes and reports back.
             </p>
+            <PlanProposalsNotice />
             <form onSubmit={submit} className="space-y-3">
               <textarea
                 value={goal}

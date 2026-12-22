@@ -17,6 +17,7 @@ from AINDY.services.auth_service import get_current_user
 # from services.masterplan_factory import create_masterplan_from_genesis
 from apps.masterplan.services.genesis_ai import call_genesis_synthesis_llm, validate_draft_integrity
 from apps.masterplan.services.masterplan_factory import create_masterplan_from_genesis
+from apps.masterplan.services.plan_revise import ReviseRefused
 from AINDY.runtime.flow_engine import run_flow
 from AINDY.platform_layer.rate_limiter import limiter
 from apps.masterplan.events import MasterplanEventTypes as SystemEventTypes
@@ -374,6 +375,50 @@ def get_genesis_session(
 
 
 @router.get(
+    "/revise/{session_id}",
+    summary="Revise Preview",
+    description=(
+        "For a Genesis session that revises a plan: what locking its draft would carry forward from that plan "
+        "(objectives kept by name, the new version's objectives, the live strategies to place). 404 when the "
+        "session revises no plan; no draft yet returns the plan's side with an empty list of new objectives."
+    ),
+)
+@limiter.limit("60/minute")
+def get_revise_preview(
+    request: Request,
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.masterplan.models import MasterPlan
+        from apps.masterplan.services import plan_revise
+
+        session = _get_user_session(db, session_id, user_id)
+        if not session or not getattr(session, "revises_plan_id", None):
+            raise HTTPException(
+                status_code=404,
+                detail={"error": "not_a_revise", "message": "This Genesis session does not revise a plan."},
+            )
+        old_plan = (
+            db.query(MasterPlan)
+            .filter(MasterPlan.id == session.revises_plan_id, MasterPlan.user_id == session.user_id)
+            .first()
+        )
+        if old_plan is None:
+            raise HTTPException(
+                status_code=404,
+                detail={"error": "plan_not_found", "message": "The plan this session revises is gone."},
+            )
+        return plan_revise.preview(db, old_plan=old_plan, draft=session.draft_json)
+
+    return _execute_genesis(request, "genesis.revise.preview", handler, db=db, user_id=user_id,
+                            input_payload={"session_id": session_id})
+
+
+@router.get(
     "/draft/{session_id}",
     summary="Get Genesis Draft",
     description="Fetches the persisted draft for the session ID path parameter. Returns the current Genesis draft payload for that session.",
@@ -577,9 +622,16 @@ def lock_masterplan(
                 draft=effective_draft,
                 db=db,
                 user_id=user_id,
+                revise=payload.get("revise"),
             )
         except HTTPException:
             raise
+        except ReviseRefused as exc:
+            # A revise asks before it locks (MASTERPLAN_REFINE_VS_REVISE_SPEC decision 4): what is still to answer.
+            raise HTTPException(
+                status_code=409,
+                detail={"error": exc.error, "message": str(exc), **exc.detail},
+            ) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
@@ -619,6 +671,8 @@ def lock_masterplan(
             "status": getattr(plan, "status", "locked"),
             "posture": getattr(plan, "posture", None),
             "posture_description": posture_description(getattr(plan, "posture", None)),
+            "version": getattr(plan, "version_label", None),
+            "revise": getattr(plan, "revise_result", None),
             "execution_envelope": to_envelope(
                 eu_id=None, trace_id=None, status="SUCCESS",
                 output=None, error=None, duration_ms=None, attempt_count=1,

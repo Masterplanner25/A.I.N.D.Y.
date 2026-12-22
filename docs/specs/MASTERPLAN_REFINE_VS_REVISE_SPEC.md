@@ -1,6 +1,6 @@
 ---
 title: "MasterPlan — Refine vs Revise, and the missing Strategy layer"
-last_verified: "2026-12-20"
+last_verified: "2026-12-21"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -11,7 +11,7 @@ owner: "app-team"
 **Origin:** an owner conversation, recorded here because it names a distinction the domain has no
 vocabulary for. The design below is a proposal; §1 is audited fact.
 
-**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Not built.
+**Status:** scoped for building 2026-12-20 (§7); all nine decisions in §7.5 taken the same day, as recommended. Steps (a) the record (§7.7), the plan map (§7.8) and (b) the review (§7.9) built the same day; (c) revise with carry-forward built 2026-12-21 (§7.10); agent proposals (d) scoped the same day (§7.11), its seven decisions taken as recommended, and built (§7.12). The build order is complete.
 
 The owner's account of how the original MasterPlan formula came to exist:
 
@@ -353,3 +353,182 @@ why      what           how          the actions
 strategies, task counts per strategy, the rollup) and the goals route (each goal's
 `objective_ids`, its measurement and check-in). The task names come from the task list when a
 strategy is expanded.
+
+### 7.7 Step (a) as built, 2026-12-20
+
+- `plan_refinements` (`apps/masterplan/plan_refinements.py`, migration `pr1refine0001`) and
+  `services/plan_refinements.py` (`record`, `list_refinements`, `change`).
+- The twelve routes that change a plan in place record after the move succeeds: strategy create, promote, start,
+  conclude, abandon, displace, objective, move, tasks; phase-advance confirm (`trigger = phase_advance`, the review as
+  evidence); phase reopen; pace confirm (`trigger = pace`). Each takes an optional `reason`; a verdict's note is its
+  reason when none is given. A move that changes nothing (same objective, same phase, same status) records nothing;
+  a refused move records nothing; dismissals, lock and activate are not refinements.
+- The move's service commits first, so a record that fails to write is logged
+  (`plan_refinement_record_failed`) and the move still returns: the change happened.
+- Read: `GET /apps/masterplans/{plan_id}/refinements`, newest first.
+- `test_plan_refinements.py` fails when a new plan POST route is neither recording nor listed as not a change.
+- The series starts empty. The books (tasks 97–99) were added the same day by hand, before the record existed.
+
+### 7.8 The plan map as built, 2026-12-20
+
+`client/src/components/app/PlanMap.jsx`, at the top of the active plan on the MasterPlan page, titled "How your plan
+fits together". It reads the plan's strategy layer, the goals overview and the task list; no new route.
+
+- **Grouped by objective, not drawn as four columns.** The objective is where goals and strategies meet, so the goals
+  sit in a row above, each naming the objectives that serve it, and each objective is a card naming the goals it
+  serves and holding its strategies. A goal served by two objectives is shown once and names both, which is §7.6's
+  "drawn once, with a line to each" in text.
+- Each strategy shows its status, its phase and "n open · m done", which expands to the task names. Finished
+  strategies are hidden behind "Show n finished strategies", since the map is about what is being pursued.
+- The gaps, in amber where they are: a goal no objective serves, a goal whose objectives have no open task, an
+  objective with no active strategy, an active strategy with no open tasks, strategies that serve no objective, and
+  this plan's open tasks that belong to no strategy.
+- If the goals or the tasks cannot be read, the map still shows the plan's objectives and strategies.
+
+### 7.9 The review as built, 2026-12-20
+
+- **Server:** `POST /apps/masterplans/{plan_id}/refine` (`services/plan_refine.py`). One reason, required; up to 50
+  changes. The changes it takes:
+  - a strategy: add, start, conclude, abandon, set aside (displace), rehome to an objective, move to a phase, rename
+    or redescribe;
+  - a task: add one to a strategy (with an estimate), remove an open one, attach existing ones to a strategy.
+
+  Every change is checked against the plan before any applies, so a strategy, objective, phase or task that is not on
+  this plan refuses the whole review with nothing moved. A completed task cannot be removed: it is the record of work
+  done. A finished strategy takes no new tasks. The changes then apply in order and are recorded as one refinement.
+  A change that fails while applying stops the review there; what applied stays and is recorded with `stopped_at` in
+  its evidence. `trigger` may be `phase_advance`, `pace` or `divergence` with their evidence; never `agent`, which is
+  step (d) and proposes only.
+- **Page:** "Refine the plan" on the plan map turns on editing. Each strategy gets its actions, an objective and a
+  phase picker, Rename and "+ task"; each open task a remove; each objective "new strategy"; each loose task "join a
+  strategy". Changes are staged in a bar at the bottom: each can be unstaged, a later objective, phase or name choice
+  replaces the earlier one, and Confirm stays off until there is a reason. Below the map, **What changed, and why**
+  lists the refinements newest first.
+- **Not built:**
+  - renaming a task: no task syscall renames one;
+  - a phase-advance or pace proposal opening the review with its evidence filled in. Decision 1 asks for that. Today
+    confirming either still applies on its own card and is recorded with its trigger (§7.7).
+
+### 7.10 Revise as built, 2026-12-21
+
+- **Opening it:** "Revise this plan" on the active plan (`POST /apps/masterplans/{plan_id}/revise`,
+  `services/plan_revise.py`) opens a Genesis session with `revises_plan_id` set. It is seeded without a model call:
+  the plan's vision, horizon, mechanism, objectives and phases become the session's state, and its opening turn says
+  what the plan is now and which strategies pursue each objective. Worth declarations come from the session the plan
+  was locked from, only those already verified, and keep their `verified` flag, so the lock records them for the new
+  version (decision 7). Genesis keeps one open conversation: one that already revises this plan is returned, an empty
+  one becomes the revise, and one with a conversation in it is refused (`genesis_session_open`) rather than turned
+  into something it was not.
+- **Before the lock:** when the draft exists, Genesis shows *What carries into the new version*
+  (`GET /apps/genesis/revise/{session_id}`): each objective with its goal and work links and a choice, *keep as* one of
+  the draft's objectives (by name by default, so a renamed one can be kept) or *drop*; the draft's new objectives; and
+  each live strategy, which follows its kept objective, or is moved under another, or set aside. A strategy whose
+  objective is dropped must be answered (decision 4): Lock stays off until it is, and the server refuses such a lock
+  with `revise_needs_decisions` before anything is locked. Two objectives cannot be kept as one: `carried_from_id`
+  names one ancestor.
+- **The lock** (`create_masterplan_from_genesis`, so every lock path does it) seeds the new version as before, then
+  carries:
+  - a kept objective is the seeded one with `carried_from_id` set; goal → objective and work → objective links move
+    to it; a dropped objective keeps its links on the old version;
+  - proposed and active strategies move to the new version under their objective, with their phase where the new
+    version has a phase of the same name, otherwise unscheduled; a set-aside one is displaced on the old version, and
+    its open tasks are released, as a displace always does;
+  - open tasks under a moved strategy, and open tasks under no strategy, move (`sys.v1.task.move_to_plan`, new); a
+    completed task, and an open task under a finished strategy, stay;
+  - the new version becomes the active plan in the same commit. Activating it separately would leave the old version
+    active with its live work already moved.
+
+  The lock itself has happened before the carry; a carry that fails is rolled back, logged
+  (`masterplan_revise_carry_failed`) and said in the lock's response, and the old version is unchanged except for any
+  set-aside.
+- **The record:** one refinement of kind `revise` on each version, with the reason the owner gave (or "Revised in
+  Genesis into V2."), the changes (`objective_kept`, `objective_added`, `objective_retired`, `strategy_carried`,
+  `strategy_displaced`) and what moved as evidence; the old version's names the new one.
+- **Not built:** a revise started from anything but the active plan's button (any owned plan can be revised by the
+  route, but the page offers only the active one); carrying the phase-advance history, which stays on the old version
+  by design.
+
+### 7.11 Step (d), agent proposals: scoped 2026-12-21, decisions taken the same day (owner: "go with your recs")
+
+This is `AGENT_DOMAIN_ACCESS_SPEC` phase C for the MasterPlan: the `masterplan.propose` tool (its §3.3), with the kinds
+its decision 2 chose (**a new strategy**, and **a strategy concluded**), answered on the MasterPlan page with a count
+on the Collaborator (its decision 6). §7.4 says how it arrives: **as a staged review**, never applied by the agent.
+
+**What exists to build on:**
+- the review (§7.9) already takes both kinds as changes (`add_strategy`, `conclude`), checks them against the plan,
+  and records one refinement with a reason. `refine()` refuses `trigger = "agent"` today, held for this step;
+- the agent sees the whole plan in its prompt, with finished strategies and their outcomes, so it can propose from it
+  (`AGENT_DOMAIN_ACCESS_SPEC` phase A);
+- `market.propose` is the pattern for an agent tool that stores a proposal for the owner to answer
+  (`market_proposals`, `status = open`);
+- a rule already proposes concluding a strategy whose tasks are all done (`services/strategy_conclude.py`), answered on
+  its own card. The agent's conclude covers what the rule cannot judge: work that is not working.
+
+**The design:**
+- **A proposal** is a row in a new table `plan_proposals`: `masterplan_id`, `user_id`, `kind`, `change` (one change in
+  the review's own format, so the review checks and applies it unchanged), `why` (the agent's reason, one or two
+  sentences), `evidence` (what it read: the strategy's task counts, its age, the goal it serves), `status`
+  (`open` · `accepted` · `dismissed` · `stale`), `created_at`, `decided_at`, `refinement_id` once accepted.
+- **The tool** `masterplan.propose` (args `kind`, plus `name`, `objective`, `phase`, `description`, `tasks` for a new
+  strategy; `strategy_id`, `outcome`, `note` for a conclude; `why` for both), declared with `args_schema` and a closed
+  `result_schema` (`{proposed, proposal_id, reason}`). It checks the change against the plan before storing it, as the
+  review would, and refuses what the review would refuse.
+- **Answering it** on the plan map: each open proposal shows beside what it changes (a new strategy under its
+  objective, a conclude on its strategy), with the agent's why.
+  - **Accept** opens the review with the change staged and the why as the reason, which the owner can edit, and
+    other changes can be staged with it. Confirming records one refinement with `trigger = "agent"`, the proposal
+    ids in its evidence, and marks them accepted.
+  - **Dismiss** closes it, with an optional note the agent sees.
+- **The agent sees what it proposed:** the plan block in its prompt lists open proposals and recently dismissed ones
+  (with the note), so it does not repeat itself.
+
+**Decisions, all seven taken 2026-12-21 as recommended:**
+1. **How a proposal is confirmed.** Recommended: **Accept opens the review with it staged** (above), so a change the
+   agent proposed is confirmed the way the owner's own are, with the whole plan in view and a reason in the owner's
+   words. Alternative: Accept applies it at once, with the agent's why as the reason.
+2. **A dismissed proposal.** Recommended: **not proposed again** for the same strategy (conclude) or the same name
+   under the same objective (new strategy), unless the strategy's tasks have changed since, as the rule's conclude
+   already does. Alternative: it may come back after 30 days.
+3. **Expiry.** Recommended: **no clock; an open proposal goes `stale` when what it is about changes** (the strategy
+   finishes, a strategy of that name is added, the plan is revised). Alternative: expire after 14 days.
+4. **How many at once.** Recommended: **at most 3 open proposals per plan**; the tool refuses a fourth and says so, so
+   a run cannot fill the page. Alternative: no cap.
+5. **The rule's conclude and the agent's on the same strategy.** Recommended: **one card**, the rule's, with the
+   agent's why added to it. Alternative: both shown.
+6. **The review's other unbuilt opener (§7.9):** a phase-advance or pace proposal opening the review with its
+   evidence filled in. Recommended: **in the same PR**, since it is the same "a proposal opens the review" path.
+   Alternative: leave the two cards applying on their own as today.
+7. **Kinds after these two** (`AGENT_DOMAIN_ACCESS_SPEC` §3.3: an objective's intent, a phase change). Recommended:
+   **not now.** An objective change is a revise (§7.3), so the agent's form of it would be *"consider revising"*, which
+   is a different card; decide it once the two kinds have been used.
+
+**Schema:** one table, `plan_proposals`. **Not in this step:** the agent proposing a revise; proposals for
+the other domains (`seo.propose`, RippleTrace), which are their own PRs under `AGENT_DOMAIN_ACCESS_SPEC` phase C.
+
+### 7.12 Agent proposals as built, 2026-12-21
+
+- **The tool:** `masterplan.propose` (`apps/masterplan/agents/tools.py`, syscall `sys.v1.masterplan.propose`, service
+  `services/plan_proposals.py`), with `args_schema` and a closed `result_schema` `{proposed, proposal_id, reason}`.
+  It proposes on the active plan only. A new strategy names its objective and phase by id or by name and may carry up
+  to 10 first tasks; a conclude names an active strategy and an outcome. Every proposal needs `why`. It is checked as
+  the review would check it, and a refusal is a reason the run reads, never an error: a live strategy of that name, an
+  ended one (with its outcome), an unknown objective or phase, a dismissed proposal (decision 2), three already
+  waiting (decision 4). The same open proposal asked again returns the one waiting.
+- **The table:** `plan_proposals` (migration `pr3proposals0001`): the change in the review's own format, the why, the
+  evidence (a conclude's task counts, which decide whether its dismissal stands), `open` · `accepted` · `dismissed` ·
+  `stale`, the owner's note, and the refinement that accepted it. Staleness is checked whenever proposals are read or
+  made (decision 3).
+- **The plan map:** each open proposal shows beside what it changes, a new strategy under its objective and a conclude
+  on its strategy, with its tasks and why. **Accept into the review** stages it and offers the why as the reason
+  (decision 1); **Dismiss** takes an optional note. Confirming sends `proposal_ids` with the review, so the refinement's
+  trigger is `agent` and its evidence names the proposals. A conclude the rule also asks for is shown on the rule's
+  card in the phase panel ("The agent agrees"), and "not done" there dismisses both (decision 5).
+- **The phase and pace cards** (decision 6): with the plan map on the page, confirming a phase close or a retarget
+  stages it in the review (new changes `close_phase` and `retarget`) with the proposal's evidence and a suggested
+  reason, so it is confirmed with whatever else changes with it. Elsewhere (a plan's detail view) they apply on their
+  own as before.
+- **The agent sees its proposals:** the plan block in its prompt lists the open ones (always) and those dismissed in
+  the last 90 days with the note (within the cap).
+- **The Collaborator** says how many proposals wait, with a link to the MasterPlan page
+  (`GET /apps/masterplans/proposals/waiting`).
+- **Not built:** the other kinds (decision 7); the agent proposing a revise; proposals for the other domains.

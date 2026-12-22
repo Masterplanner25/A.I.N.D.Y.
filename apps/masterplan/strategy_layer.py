@@ -108,6 +108,9 @@ class PlanObjective(Base):
     name = Column(String(300), nullable=False)
     intent = Column(Text, nullable=True)
     ordinal = Column(Integer, nullable=False, default=0, server_default="0")
+    # A revise keeps this objective from the previous version (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3): the row it was
+    # carried from, which stays on the old version as the record. NULL for an objective new in its version.
+    carried_from_id = Column(String, ForeignKey("plan_objectives.id"), nullable=True, index=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

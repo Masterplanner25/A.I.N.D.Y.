@@ -27,7 +27,9 @@ function describe(proposal) {
     `${ev.posture || "Stable"} posture tolerates ${ev.tolerance_days} days.`;
 }
 
-export default function PacePanel({ planId }) {
+// `onReview`, when the plan map is on the page, opens its review with the retarget staged
+// (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11 decision 6). Without it, retargeting applies here, as before.
+export default function PacePanel({ planId, onReview = null }) {
   const [proposal, setProposal] = useState(null);
   const [busy, setBusy] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -68,6 +70,18 @@ export default function PacePanel({ planId }) {
   };
 
   const handleRetarget = async () => {
+    if (onReview) {
+      const to = fmtDate((proposal?.options || []).find((o) => o.decision === "retarget")?.consequence?.target_date_to);
+      onReview({
+        id: `pace-${Date.now()}`,
+        changes: [{ op: "retarget", label: `Move the target date to ${to}` }],
+        trigger: "pace",
+        evidence: { decision: "retarget", ...(proposal?.evidence || {}) },
+        reason: describe(proposal),
+      });
+      setNotice("The retarget is staged in the review above: say why, and confirm.");
+      return;
+    }
     const result = await act("confirm", () => confirmPace(planId, "retarget"));
     if (result) setNotice(`Target moved to ${fmtDate(result.target_date_to)}.`);
   };

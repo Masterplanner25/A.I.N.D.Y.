@@ -44,6 +44,10 @@ vi.mock("../api/masterplan.js", () => ({
   setMasterplanAnchor: mockSetMasterplanAnchor,
   getMasterplanProjection: mockGetMasterplanProjection,
   getStrategyLayer: mockGetStrategyLayer,
+  // The plan map's history and review (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.9).
+  getRefinements: vi.fn().mockResolvedValue({ refinements: [] }),
+  refinePlan: vi.fn(),
+  revisePlan: vi.fn(),
   getPhaseAdvanceProposal: mockGetPhaseAdvanceProposal,
   // PacePanel mounts beside PhasePanel; a quiet proposal keeps these tests about what they test.
   getPaceProposal: vi.fn().mockResolvedValue({ proposed: false, reason: "no_projection", evidence: {}, options: [] }),
@@ -156,6 +160,22 @@ describe("MasterPlanDashboard", () => {
     expect(within(active).queryByText("Plan Beta")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Other versions" })).toBeInTheDocument();
     expect(screen.getByText("Plan Beta")).toBeInTheDocument();
+  });
+
+  it("opens a revise in Genesis, seeded from the active plan (spec §7.3)", async () => {
+    const api = await import("../api/masterplan.js");
+    api.revisePlan.mockResolvedValue({ session_id: 42, revises_plan_id: 7 });
+    mockListMasterPlans.mockResolvedValue({
+      plans: [{ id: 7, version_label: "Plan Alpha", status: "active", is_active: true }],
+    });
+    render(
+      <AppProviders>
+        <MasterPlanDashboard />
+      </AppProviders>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "REVISE THIS PLAN" }));
+    await vi.waitFor(() => expect(window.localStorage.getItem("aindy.genesis.session_id")).toBe("42"));
+    expect(api.revisePlan).toHaveBeenCalledWith(7);
   });
 
   it("shows no 'Other versions' heading when the active plan is the only one", async () => {

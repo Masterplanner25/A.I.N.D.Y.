@@ -111,7 +111,18 @@ def build_planning_context(*, user_id: Any, db: Session) -> dict[str, Any] | Non
                     "duration_months": p.get("duration_months"), "description": p.get("description") or "",
                     "current": bool(current and p["id"] == current.id)} for p in phases],
         "finished_strategies": finished,
+        # MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11: what the agent already proposed, so it does not repeat itself.
+        "proposals": _proposals(db, plan),
     }
+
+
+def _proposals(db: Session, plan) -> dict[str, list[dict]]:
+    try:
+        from apps.masterplan.services.plan_proposals import for_planner
+
+        return for_planner(db, plan)
+    except Exception:  # the plan block still renders without them
+        return {"open": [], "dismissed": []}
 
 
 def _plan_summary(plan) -> dict[str, Any]:

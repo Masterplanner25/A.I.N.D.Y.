@@ -37,11 +37,22 @@ export function getGenesisDraft(sessionId) {
   return authRequest(ROUTES.MASTERPLAN.GENESIS_DRAFT(sessionId), { method: "GET" });
 }
 
-export function lockMasterPlan(sessionId, draft) {
+// `revise` only for a session that revises a plan: {objectives, strategies, reason} (spec §7.3).
+export function lockMasterPlan(sessionId, draft, revise) {
   return authRequest(ROUTES.MASTERPLAN.GENESIS_LOCK, {
     method: "POST",
-    body: JSON.stringify({ session_id: sessionId, draft }),
+    body: JSON.stringify(revise ? { session_id: sessionId, draft, revise } : { session_id: sessionId, draft }),
   });
+}
+
+// "Revise this plan": opens the Genesis session seeded from it (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.3).
+export function revisePlan(planId) {
+  return authRequest(`/apps/masterplans/${planId}/revise`, { method: "POST" });
+}
+
+// What locking a revise session's draft would carry forward from the plan it revises.
+export function getRevisePreview(sessionId) {
+  return authRequest(`/apps/genesis/revise/${sessionId}`, { method: "GET" });
 }
 
 export function auditGenesisDraft(sessionId) {
@@ -176,3 +187,38 @@ export function setStrategyObjective(planId, strategyId, objectiveId) {
   });
 }
 
+
+// ── Refining the plan (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.2) ───────────────────────────────────────────────────
+// What changed in the plan, why and what prompted it, newest first.
+export function getRefinements(planId) {
+  return authRequest(`/apps/masterplans/${planId}/refinements`, { method: "GET" });
+}
+
+// The review: several changes confirmed with one reason (required). Every change is checked against the plan first;
+// a change naming something not on it refuses the whole review (409) before anything moves.
+export function refinePlan(planId, { reason, changes, trigger = "owner", evidence = null, proposalIds = null }) {
+  const body = { reason, changes, trigger, evidence };
+  if (proposalIds && proposalIds.length) body.proposal_ids = proposalIds;
+  return authRequest(`/apps/masterplans/${planId}/refine`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+// ── The agent's proposals (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11) ─────────────────────────────────────────────────
+// A proposal changes nothing on its own: accepting one is the review with it staged (refinePlan with proposalIds).
+export function getPlanProposals(planId) {
+  return authRequest(`/apps/masterplans/${planId}/proposals`, { method: "GET" });
+}
+
+export function dismissPlanProposal(planId, proposalId, note = null) {
+  return authRequest(`/apps/masterplans/${planId}/proposals/${proposalId}/dismiss`, {
+    method: "POST",
+    body: JSON.stringify({ note }),
+  });
+}
+
+// How many wait on the active plan: the Collaborator's count.
+export function getWaitingPlanProposals() {
+  return authRequest(`/apps/masterplans/proposals/waiting`, { method: "GET" });
+}

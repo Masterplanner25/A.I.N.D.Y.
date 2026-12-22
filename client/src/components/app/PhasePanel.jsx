@@ -70,7 +70,10 @@ function describeEvidence(proposal) {
   return "";
 }
 
-export default function PhasePanel({ planId }) {
+// `onReview`, when the plan map is on the page, opens its review with the phase close staged
+// (MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11 decision 6): the close is confirmed with a reason and whatever else changes
+// with it. Without it, confirming closes the phase here, as before.
+export default function PhasePanel({ planId, onReview = null }) {
   const [layer, setLayer] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [review, setReview] = useState(null);
@@ -83,6 +86,8 @@ export default function PhasePanel({ planId }) {
   // Strategies whose every attached task is done — the system asks for a verdict
   // (STRATEGY_LAYER_SPEC §8 step 3b(v)). Keyed by strategy id; the value is the evidence.
   const [conclusions, setConclusions] = useState({});
+  // The agent's conclude on a strategy the rule also asks about: shown on the rule's card (§7.11 decision 5).
+  const [agentWhy, setAgentWhy] = useState({});
 
   const load = async () => {
     try {
@@ -94,8 +99,13 @@ export default function PhasePanel({ planId }) {
       setLayer(layerData);
       setProposal(proposalData);
       const asked = {};
-      for (const entry of conclusionData?.proposed || []) asked[entry.strategy.id] = entry.evidence;
+      const agent = {};
+      for (const entry of conclusionData?.proposed || []) {
+        asked[entry.strategy.id] = entry.evidence;
+        if (entry.agent) agent[entry.strategy.id] = entry.agent;
+      }
       setConclusions(asked);
+      setAgentWhy(agent);
     } catch {
       // A plan that predates the layer has nothing here, and that is not an error worth
       // a red box on a card that is mostly about other things.
@@ -128,6 +138,17 @@ export default function PhasePanel({ planId }) {
 
   const handleConfirm = async () => {
     if (!proposal?.phase?.id) return;
+    if (onReview) {
+      onReview({
+        id: `phase-${proposal.phase.id}-${Date.now()}`,
+        changes: [{ op: "close_phase", phase_id: proposal.phase.id, label: `Close the phase "${proposal.phase.name}"` }],
+        trigger: "phase_advance",
+        evidence: proposal.evidence || null,
+        reason: `${proposal.phase.name}: ${describeEvidence(proposal)}`,
+      });
+      setNotice(`Closing ${proposal.phase.name} is staged in the review above: change anything else that follows from it, say why, and confirm.`);
+      return;
+    }
     const result = await act("confirm", () => confirmPhaseAdvance(planId, proposal.phase.id));
     if (result) setReview(result);
   };
@@ -314,6 +335,11 @@ export default function PhasePanel({ planId }) {
                       </span>
                       <button onClick={() => setVerdictFor(st.id)} disabled={busy !== null} style={miniBtn("#00ffaa")} title="Give the verdict">VERDICT…</button>
                       <button onClick={() => handleNotDone(st)} disabled={busy !== null} style={miniBtn("#facc15")} title="Not done — it was under-tasked. Asks again when its tasks change.">NOT DONE</button>
+                      {agentWhy[st.id] &&
+                        <span data-testid="strategy-conclusion-agent" style={{ color: "#7dd3fc" }}>
+                          The agent agrees ({String(agentWhy[st.id].outcome || "").replace(/_/g, " ")}): {agentWhy[st.id].why}
+                        </span>
+                      }
                     </span>
                   }
                   {!FINISHED.has(st.status) && verdictFor !== st.id && !conclusions[st.id] &&
