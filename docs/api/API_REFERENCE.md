@@ -2934,12 +2934,13 @@ Dismiss a proposal — `{key}`; it is not asked again
 ### analytics
 
 #### GET /apps/analytics/kpi-weights
-Get Kpi Weights
+Get Kpi Weights. `weights` is what the master is composed with; `held: true` while the weights are held at the
+defaults (`INFINITY_SCORE_MODEL.md` §9.7), and then `is_personalized` is false whatever `adapted_count` says.
 
 **Response 200:** unspecified
 
 #### POST /apps/analytics/kpi-weights/adapt
-Adapt Kpi Weights Endpoint
+Adapt Kpi Weights Endpoint. While the weights are held: `{"status": "held", "reason", "weights"}`, nothing written.
 
 **Response 200:** unspecified
 

@@ -18,6 +18,13 @@ MAX_SINGLE_STEP = 0.05
 # combined accuracy + feedback nudge.
 FEEDBACK_LEARNING_RATE_FACTOR = 0.5
 
+#: Owner's decision 2026-12-22, `INFINITY_SCORE_MODEL.md` §9.7: the master is composed with the default
+#: `KPI_WEIGHTS` for every user, and `adapt_kpi_weights` adjusts nothing. The learning below rewarded whichever
+#: decision the loop kept repeating when its prediction came true, which says nothing about which KPI matters; it
+#: once held `ai_productivity_boost` at the 0.05 floor for weeks. The learned rows stay in `user_kpi_weights`, unread.
+#: Learning comes back only on a real signal, as a new decision in §9.7, not by flipping this.
+WEIGHTS_HELD = True
+
 _DECISION_TO_KPI: dict[str, list[str]] = {
     "reprioritize_tasks": ["execution_speed", "decision_efficiency"],
     "review_plan": ["focus_quality", "ai_productivity_boost"],
@@ -72,9 +79,12 @@ def get_or_create_user_weights(db: Session, user_id):
 def get_effective_weights(db: Session, user_id) -> dict[str, float]:
     """
     Return per-user learned KPI weights when available, else global defaults.
+    While `WEIGHTS_HELD`, always the defaults.
     """
     from apps.analytics.user_score import KPI_WEIGHTS
 
+    if WEIGHTS_HELD:
+        return dict(KPI_WEIGHTS)
     try:
         row = get_or_create_user_weights(db, user_id)
         if row.adapted_count == 0:
@@ -124,8 +134,14 @@ def sample_gated_weights(
 
 def adapt_kpi_weights(db: Session, user_id) -> dict:
     """
-    Run one bounded adaptation pass for the user's KPI weights.
+    Run one bounded adaptation pass for the user's KPI weights. While `WEIGHTS_HELD`, nothing is read
+    or written: the answer says the weights are held.
     """
+    if WEIGHTS_HELD:
+        from apps.analytics.user_score import KPI_WEIGHTS
+
+        return {"status": "held", "reason": "KPI weights are held at the defaults (INFINITY_SCORE_MODEL.md §9.7)",
+                "weights": dict(KPI_WEIGHTS)}
     from AINDY.platform_layer.user_ids import parse_user_id
     from apps.analytics.user_score import (
         KPI_WEIGHT_LEARNING_RATE,
