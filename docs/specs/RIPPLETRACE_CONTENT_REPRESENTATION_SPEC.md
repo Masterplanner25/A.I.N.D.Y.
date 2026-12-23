@@ -1,6 +1,6 @@
 ---
 title: "RippleTrace Content Representation"
-last_verified: "2026-09-07"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -10,7 +10,10 @@ owner: "app-team"
 
 > **2026-09-27:** the §5 options and §6 questions are taken up in [`WORK_MODEL_SPEC.md`](./WORK_MODEL_SPEC.md) §5: all three options, in order, bounded, as phase B beneath the Work model.
 
-**Status:** DRAFT. Nothing built. Written 2026-09-07, the day RippleTrace produced its first
+**Status:** SUPERSEDED by `WORK_MODEL_SPEC.md` §5. Its question (a reference or a representation?) was answered
+there: the owner's published writing is stored and recallable, **built 2026-09-30** (Work model phase B, #435). What
+is left of it, the engines reading content, is Work model phase C, not started. *(This line read "Nothing built" until
+2026-12-23.)* Written 2026-09-07, the day RippleTrace produced its first
 three strategies and they all said the same thing.
 
 **Owner's framing, which is the whole spec:**

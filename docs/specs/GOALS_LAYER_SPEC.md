@@ -1,6 +1,6 @@
 ---
 title: "Goals layer"
-last_verified: "2026-11-09"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -8,8 +8,10 @@ owner: "app-team"
 
 # Goals layer: what the person is working toward, above any one plan
 
-**Status:** scoped 2026-11-09; §8 decided the same day (all six as recommended). Not built.
-§11 (alignment from links, owner check-ins) scoped and decided 2026-12-20.
+**Status:** scoped 2026-11-09; §8 decided the same day (all six as recommended). **Phases A–C built 2026-11-09**
+(§9). **Phase D read 2026-12-06: decision 6 stays none** (§10). §11 (alignment from links, owner check-ins) scoped
+and decided 2026-12-20, and **built the same day**: 11.1 alignment from links (#687), 11.2 check-ins (#688). The
+first Financial Freedom check-in was recorded 2026-12-22. *(This line read "Not built" until 2026-12-23.)*
 
 **Origin.** The 2026-11-01 audit found Goals to be a dead twin (finding 6), and the owner decided on 2026-11-08 (D2) to
 **wire it up as a separate user-level layer**, the model `STRATEGY_LAYER_SPEC` §6 Q1 and Q6 preserved. The owner asked

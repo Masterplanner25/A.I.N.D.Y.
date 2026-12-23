@@ -1,6 +1,6 @@
 ---
 title: "What an article answers: AI-search readiness for the owner's writing"
-last_verified: "2026-11-08"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -8,7 +8,9 @@ owner: "app-team"
 
 # What an article answers: AI-search readiness for the owner's writing
 
-**Status:** DRAFT, 2026-10-25. **§8 decided by the owner on 2026-11-08**, all four as recommended. **Phase A built the same day** (§7). The fixes that came first (the meta description,
+**Status:** DRAFT, 2026-10-25. **§8 decided by the owner on 2026-11-08**, all four as recommended. **Every phase built the same day** (§7): A, B (B1 link targets, B2 stored answers per
+piece, B3 links to and from a piece), C (the tie to resolution), D1 (claims) and D2 (structure). Older pieces get answers
+only when the owner asks (decision 3). *(This line said only "Phase A built" until 2026-12-23.)* The fixes that came first (the meta description,
 titles and suggestions now read the whole article) are #495.
 
 **Origin:** the owner used the AI SEO tool on the *2026 Agents Case Study Series* and asked how it
