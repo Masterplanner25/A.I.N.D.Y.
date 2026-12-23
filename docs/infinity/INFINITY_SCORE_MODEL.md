@@ -1,6 +1,6 @@
 ---
 title: "Infinity Score — the three-axis model (Volume / Worth / Trajectory)"
-last_verified: "2026-09-23"
+last_verified: "2026-12-22"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -207,7 +207,8 @@ the unchanged `master_score`:
   components, and worth is one of three axes.
 - **Keeps** per-user adaptive weights (`kpi_weight_service`) — the axes are weighted, and the
   weights still adapt; 3b-full sets the *initial* worth weight and whether learned estimation
-  may move it.
+  may move it. (Since 2026-12-22 the weights are held at the defaults, §9.7: what they learned
+  from was the wrong signal.)
 - **Resolves** the "TWR names a financial metric but measures behavior" inconsistency —
   either the score genuinely reflects worth (this model), or "TWR" is retired as a metaphor.
 
@@ -375,6 +376,35 @@ History is not rewritten; the next recalc reads the new rule. `test_scoring_not_
 **How to re-derive:** `select calculated_at, trigger_event, execution_speed_score, master_score,
 score_delta from score_history where user_id = … order by calculated_at` against the tasks'
 `end_time` values; the window is `SCORING_WINDOW_DAYS = 14`.
+
+### 9.7 The learned KPI weights learn the wrong thing — decided 2026-12-22 (owner): hold them at the defaults
+
+**The reading.** On 2026-12-12 `ai_productivity_boost` rose 28.8 → 60.3 (directing time, `DIRECTING_TIME_SPEC.md`
+row D) and the master rose only 26.7 → 28.3, not the ~6 points the default weight of 0.20 predicts. Fitting the five
+weights to the stored `score_history` rows reproduces every master to 0.01 with **execution speed 0.425, decision
+efficiency 0.424, and the other three at the 0.05 floor**: the boost's +31.3 counted for about 1.6.
+
+**Why the weights were there.** `adapt_kpi_weights` nudges up the KPIs a loop decision maps to (`_DECISION_TO_KPI`)
+whenever that decision's prediction came true (accuracy ≥ 70), over the last 50 evaluated decisions, at most 0.05 a
+pass, hourly. Through 12-12 every evaluated decision was `reprioritize_tasks` (~50 of them, accuracy 77–79), which
+maps only to execution speed and decision efficiency, so those two climbed and normalisation pressed the rest to the
+floor. From 12-13 the loop mostly decided `continue_highest_priority_task`, which maps to all five, plus a few
+`review_plan`; every pass raised all five and the weights drifted back to ~0.20 each by 12-22.
+
+**What the reading says.** A prediction coming true says the loop predicted the owner well. It says nothing about
+which KPI matters, so the weights followed whichever decision the loop happened to repeat. The cost was visible: on
+12-22 the KPIs (99.8 / 56.6 / 36.6 / 45.3 / 76.6) give **74.3** under the 12-13 weights and **63.06** under that
+day's, so about 11 of the 12 points the master fell after 12-13 were weights moving, not work.
+
+**Options.** (a) hold the weights at the defaults until there is a real signal; (b) keep learning, with a smaller
+step and a longer window (slower, still the wrong signal); (c) leave it.
+
+**Decided (owner, 2026-12-22): (a).** The master is composed with `KPI_WEIGHTS` (0.25 / 0.25 / 0.20 / 0.15 / 0.15)
+for every user; the §9.5 sample gate still applies on top. `adapt_kpi_weights` stops adjusting, the accuracy nudges
+and the feedback nudges alike, and says so (`status: "held"`). The learned rows in `user_kpi_weights` stay as they
+are, unread, so the history is kept. Learning resumes only on a signal about what matters (the owner's own say, or
+outcomes), as a new decision here. **Expect one step on the first recalc after deploy:** 63.06 → about 64.7 with
+the 12-22 KPI values, caused by the weights, not by work.
 
 ## 10. References
 
