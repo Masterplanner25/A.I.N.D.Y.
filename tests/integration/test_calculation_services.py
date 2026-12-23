@@ -697,19 +697,20 @@ class TestKpiWeightsAdapt:
         r = client.post("/apps/analytics/kpi-weights/adapt", json={}, headers=_auth(token))
         assert r.status_code == 200, r.text[:300]
 
-    def test_insufficient_data_for_fresh_user(self, client):
-        """Fresh user has no score history — adapt must report insufficient_data."""
+    def test_reports_held(self, client):
+        """INFINITY_SCORE_MODEL §9.7: the weights are held at the defaults, so adapt says so and changes nothing."""
         token = _register_and_login(client)
         r = client.post("/apps/analytics/kpi-weights/adapt", json={}, headers=_auth(token))
         d = _data(r)
-        assert d.get("status") == "insufficient_data", (
-            f"expected insufficient_data for fresh user, got: {d.get('status')}"
-        )
+        assert d.get("status") == "held", f"expected held, got: {d.get('status')}"
+        assert d.get("weights", {}).get("ai_productivity_boost") == 0.20
 
-    def test_fresh_user_has_zero_samples(self, client):
+    def test_get_reports_held(self, client):
         token = _register_and_login(client)
-        r = client.post("/apps/analytics/kpi-weights/adapt", json={}, headers=_auth(token))
-        assert _data(r).get("samples_found") == 0
+        client.post("/apps/analytics/kpi-weights/adapt", json={}, headers=_auth(token))
+        d = _data(client.get("/apps/analytics/kpi-weights", headers=_auth(token)))
+        assert d.get("held") is True
+        assert d.get("adapted_count") == 0
 
     def test_unauthenticated_returns_401(self, client):
         r = client.post("/apps/analytics/kpi-weights/adapt", json={})

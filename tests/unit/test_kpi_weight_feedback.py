@@ -23,6 +23,13 @@ from apps.analytics.user_score import KPI_WEIGHTS, KPI_WEIGHT_MIN_SAMPLES
 pytestmark = pytest.mark.app_profile
 
 
+@pytest.fixture(autouse=True)
+def _learning_on(monkeypatch):
+    # The weights are held at the defaults (INFINITY_SCORE_MODEL §9.7); these tests cover the learning
+    # that stays in the code for when a real signal brings it back.
+    monkeypatch.setattr(kws, "WEIGHTS_HELD", False)
+
+
 def _adjustments(decision_type="reprioritize_tasks", accuracy=55, adjustment_id="adj-1"):
     # neutral accuracy (55) -> no accuracy nudge, isolating the feedback signal.
     row = {"id": adjustment_id, "decision_type": decision_type, "prediction_accuracy": accuracy}

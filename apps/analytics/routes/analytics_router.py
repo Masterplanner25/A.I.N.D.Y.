@@ -159,17 +159,17 @@ async def get_kpi_weights(
     user_id = str(current_user["sub"])
 
     def handler(ctx):
-        from apps.analytics.services.scoring.kpi_weight_service import (
-            get_effective_weights,
-            get_or_create_user_weights,
-        )
+        from apps.analytics.services.scoring import kpi_weight_service as kws
 
-        row = get_or_create_user_weights(db, user_id)
+        row = kws.get_or_create_user_weights(db, user_id)
+        held = kws.WEIGHTS_HELD
         return {
-            "weights": get_effective_weights(db, user_id),
+            "weights": kws.get_effective_weights(db, user_id),
             "adapted_count": int(row.adapted_count or 0),
             "last_adapted_at": row.last_adapted_at.isoformat() if row.last_adapted_at else None,
-            "is_personalized": bool((row.adapted_count or 0) > 0),
+            # §9.7: while held, the learned row is history, not what the score uses.
+            "is_personalized": not held and bool((row.adapted_count or 0) > 0),
+            "held": held,
         }
 
     result = await execute_with_pipeline(

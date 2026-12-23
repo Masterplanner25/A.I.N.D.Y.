@@ -406,6 +406,11 @@ are, unread, so the history is kept. Learning resumes only on a signal about wha
 outcomes), as a new decision here. **Expect one step on the first recalc after deploy:** 63.06 → about 64.7 with
 the 12-22 KPI values, caused by the weights, not by work.
 
+**Built:** `kpi_weight_service.WEIGHTS_HELD = True`. `get_effective_weights` returns `KPI_WEIGHTS`; `adapt_kpi_weights`
+returns `{"status": "held", ...}` before reading anything; `GET /apps/analytics/kpi-weights` carries `held: true` and
+`is_personalized: false`. The learning code stays, tested with the hold lifted (`test_kpi_weight_feedback.py`).
+`test_kpi_weights_held.py`.
+
 ## 10. References
 
 - Current scoring: `apps/analytics/services/scoring/infinity_service.py`,
