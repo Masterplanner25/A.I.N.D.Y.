@@ -1,14 +1,22 @@
 ---
 title: "Capacity and runway — money as feasibility, not as score"
-last_verified: "2026-08-16"
+last_verified: "2026-12-23"
 api_version: "1.0"
-status: current
+status: draft
 owner: "app-team"
 ---
 
 # Capacity and runway — money as feasibility, not as score
 
-**Status:** spec, not started. Written 2026-08-16.
+**Status:** written 2026-08-16; **re-scoped 2026-12-23** against what has been built since (§3). Nothing of it is
+built. Six decisions are open (§9), each with a recommendation. *(Until 2026-12-23 the line read "spec, not
+started", and §3, §4 and §6 described the August codebase.)*
+
+**What the re-scope changed, in one paragraph.** Two things the August spec planned to build now exist in another
+form. Posture is no longer inert: pace reads drift against it and proposes (§4). A monthly money reading with an
+email reminder exists too: the Financial Freedom check-in (`GOALS_LAYER_SPEC` §11.2). So runway is no longer "the
+missing input to an idle posture". It is the one question nothing answers yet, *can I afford this pace and this
+phase*. It is refreshed at the check-in the owner already does, and needs no new scheduler or channel.
 
 ---
 
@@ -22,7 +30,7 @@ Two different questions were sharing one word. Separated, both become tractable:
 
 | | Question it answers | Nature | Belongs to |
 |---|---|---|---|
-| **Attribution** | Did the plan *produce* value? | Flow — a discrete event | **Worth axis** (scoring) |
+| **Attribution / progress** | Did the plan *produce* value? How far toward the money goal? | Flow — a discrete event | **Worth axis**; since 12-20 also the **Financial Freedom check-in** |
 | **Capacity** | Can I *afford* to run the plan? | Stock — a balance over time | **Feasibility** — never the score |
 
 **A paycheck does not make the plan more valuable. It makes it more affordable.** That is why
@@ -51,40 +59,47 @@ maintain.
 
 ---
 
-## 3. What exists today — audited 2026-08-16
+## 3. What exists today — audited 2026-12-23
 
-**Nothing usable.** `capital` and `expenses` appear only as inputs to the manual what-if
-calculators (`analytics/metrics_models.py`, `analytics_inputs.py`, feeding `income_efficiency` and
-`business_growth`). `KPI_DASHBOARD_WIRING.md` classifies those 13 input tables as **dead schema**
-— *"imported only for `Base` registration, never written"* — and the owner's 2026-07-30 decision
-parked them behind a labeled drawer. Confirmed live: `efficiencies` 0 rows, `business_growths`
-0 rows, `revenue_metrics` 0 rows.
+The August audit (*"nothing usable"*) still holds for runway itself: **no balance, no burn, no runway anywhere in
+`apps/`** (grep for `runway`, `liquid_balance`, `monthly_burn`, `capacity_decl`: only docs). What changed around it:
 
-There is **no balance, no burn rate, no runway, and no concept of money persisting** anywhere in
-`apps/`.
+| Then (08-16) | Now (12-23) | Effect on this spec |
+|---|---|---|
+| Posture "sensed, not actuated" | **Pace actuates it** (`apps/masterplan/services/pace.py`, STRATEGY_LAYER 3b, 09-16): posture sets a drift tolerance; past it the plan proposes a retarget, and names the posture the pace implies | §4 rewritten: runway joins the pace proposal, not a bare posture label |
+| No phase dates | Phases carry `duration_months`; phase advance is a proposal the person confirms (`phase_advance.py`, `phase_window`) | The "a phase starts" prompt (§6) is derivable |
+| No money reading of any kind | **`goal_check_ins`** (12-20, #688): the owner records the amount earned or lost each month against Financial Freedom; the goal's value is their sum. First check-in 12-22 | A monthly money moment exists; §6 rides on it |
+| No reminder had ever been sent | The check-in reminder: a daily `schedule_job(..., outward=True)` that emails once per due period (`goal_check_ins.remind_due`) | August's phase 4 (scheduled reminders) collapses into one more line in an email that already goes |
+| `register_scheduled_job` called directly, 9 jobs | Jobs go through `apps._shared.environment.schedule_job` with `@outward_job`, so the laptop's dev stack never mails | Any job here follows that rule |
+| — | The planner sees the plan block (`planning_context._plan_summary`: posture, ETA, drift) and open proposals | Whether runway joins it is decision 5 |
+| — | MCP `work_context` lets claude.ai and ChatGPT read the owner's state | Whether runway is exposed there is decision 6 |
 
-Separately, `realized_revenue` is sourced only from the freelance syscall
-(`three_axis_service.py:189`), so non-freelance income has no representation at all — the gap
-recorded in `SOAK_AUDIT_2026-08-15.md` §8. **This spec does not close that gap**; it makes it less
-urgent by routing economic reality somewhere more useful than Worth.
+**The owner's live state (read-only, 12-23):** one active plan, posture **Stable**, 5-year horizon from 2026-09-05;
+five phases of 12 months each, **none started**; four active goals, of which *Financial Freedom* (USD anchor, monthly
+check-ins, one check-in so far) and *Sustainable funding models in place* (declared, priority 0.7) are about money.
+
+Still true from August: the 13 manual-calculator input tables (`capital`, `expenses` among them) are dead schema
+behind the parked drawer, and `realized_revenue` (`three_axis_service._realized_revenue`) reads only Freelance, so
+non-freelance income has no representation in Worth (`SOAK_AUDIT_2026-08-15` §8). This spec still does not close that
+gap.
 
 ---
 
-## 4. Where this actually pays off — an inert system, activated
+## 4. Where it pays off — pace and phases, which act today
 
-The architecture map's standing finding (folded into `BUILD_PLAN.md`): **risk posture is "sensed,
-not actuated."** `determine_posture()` computes a four-branch posture from `ambition_score`, it is
-persisted and displayed, and *nothing consumes it to steer anything*.
+August's framing was *"runway is the missing input to an inert posture."* Posture is no longer inert, so the claim
+moves to the two places that propose today:
 
-Runway is plausibly the missing half:
+1. **Pace.** A Stable plan tolerates drift of 20 % of the remaining horizon (floor 30 days) before proposing a
+   retarget. The proposal does not know what the drift costs. *"18 months behind, retarget?"* means one thing with
+   24 months of runway and another with 4. **Runway appears in the pace evidence**: the runway in months next to the
+   new target date. A retarget past the point where the money runs out is named, as the pace already names an implied
+   posture. It is shown, never offered as a button.
+2. **Phase advance.** Each phase says how long it takes (12 months each, today). When the plan proposes the next phase,
+   the proposal says *"this phase assumes 12 months; your last runway was 7 months (as of 34 days ago)"*. That is the
+   moment the person is choosing to commit time, the moment affordability matters.
 
-> An aggressive posture with **two weeks** of runway and an aggressive posture with **twelve
-> months** are entirely different propositions. The system currently cannot tell them apart —
-> which may be exactly why the posture output has never been worth acting on.
-
-So this is not a new pillar. It is the missing input to one that is already built and idle. That
-framing should survive into implementation: **if runway does not change what posture means, this
-feature has not landed.**
+**The test, carried over:** if runway does not change what a pace or phase proposal says, this feature has not landed.
 
 ---
 
@@ -104,178 +119,143 @@ the gap between declared and observed is itself a signal — the same Breakout/A
 structure as `SELF_TRUST_CALIBRATION_SPEC.md` §2. Designing it as a declaration now keeps that
 door open; designing it as an integration now closes it.
 
-### 5.2 The model
+### 5.2 Not the check-in
 
-New app-owned table, `capacity_declarations`, owned by `masterplan` (it serves plan feasibility,
-not analytics scoring — and putting it in `analytics` would invite someone to score it):
+The obvious shortcut is to derive runway from the Financial Freedom check-ins. **It does not work, and the two stay
+separate tables** (decision 1):
+
+- A check-in is a **flow**: earned or lost since the last one. Its sum is progress toward a target. It never says what
+  is available today, and says nothing about burn.
+- The goal can be any money target. If Financial Freedom is ever measured as revenue, its sum and a balance diverge on
+  the first month with spending.
+- The anchor already has a meaning, the Infinity side (goal attainment shadow, ranking). Overloading it with
+  affordability would leak capacity into a scored path, the one thing §5.5 forbids.
+
+What they share is the **moment** (§6): the check-in form and its email are where the runway reading is asked for.
+
+### 5.3 The model
+
+New app-owned table, `capacity_declarations`, owned by `masterplan` (it serves plan feasibility, not analytics
+scoring, and putting it in `analytics` would invite someone to score it). Migration with `IF NOT EXISTS`.
 
 | Column | Notes |
 |---|---|
 | `id` | uuid pk |
 | `user_id` | uuid, indexed |
-| `liquid_balance` | float — what is actually available, not net worth |
-| `monthly_burn` | float — committed outgoings per month |
-| `currency` | `String(3)`, default from user locale; **do not assume USD** |
+| `liquid_balance` | float — what is actually available to spend, not net worth |
+| `monthly_burn` | float — what goes out per month, **outgoings only**, never net of income (§10) |
+| `currency` | `String(3)`; the Goals UI's currency (USD for the owner); single currency per user, said in the UI |
+| `scope` | `personal` \| `business` \| `combined` (decision 2; one default until asked) |
 | `as_of` | date the user is asserting this was true |
-| `source` | `declared` \| `observed` — `declared` for now; the growth path in §5.1 |
+| `source` | `declared` \| `observed` — `declared` only, for now |
 | `note` | free text ("post-payday", "after the laptop") |
-| `created_at` / `updated_at` | append-only history — never update in place, see below |
+| `created_at` | append-only: no `updated_at`, rows are never edited in place |
 
-**Append-only, deliberately.** Each entry is a dated observation, not a mutable current value.
-That gives runway a *trend* for free, which is what makes it interesting: runway falling for three
-months is a far stronger signal than a single number, and it is the only way `source` divergence
-can ever be computed.
+**Append-only, deliberately.** Each entry is a dated reading, not a mutable current value. That gives runway a
+*trend* for free: runway falling for three months is a far stronger signal than one number. A mistaken entry is
+corrected by a newer one, or deleted by the person.
 
-### 5.3 Derived
+### 5.4 Derived on read, never stored
 
 ```
-runway_months = liquid_balance / monthly_burn          # None when burn <= 0
+runway_months  = liquid_balance / monthly_burn          # None when burn <= 0
 staleness_days = today - as_of
+trend          = runway_months of the last 3 readings   # shown, not scored
 ```
 
-Both computed on read. **Runway is never persisted** — a stored runway silently ages into a lie,
-and the whole point of `as_of` is that the system knows how old the claim is.
+**Runway is never persisted:** a stored runway silently ages into a lie, and `as_of` exists so the system knows how
+old the claim is. A stale reading is **flagged, never decayed** (§10).
 
-### 5.4 What consumes it
+### 5.5 What consumes it
 
-- **Posture (advisory first).** Runway band annotates the existing posture rather than replacing
-  it: *"aggressive posture, 1.4 months runway"*. Advisory only until it has been watched for a
-  while — the same rollout discipline as three-axis and learned recursion, and with §7 of the soak
-  audit in mind.
-- **The plan surface.** Runway and its trend shown where the plan is, not on a finance page.
-- **Explicitly NOT the Infinity score.** Not Worth, not master_score, not any axis. Capacity is
-  not achievement. This is the load-bearing constraint of the whole spec.
+- **The pace and phase-advance proposals** (§4): evidence only. Neither gains a new decision button.
+- **The plan surface:** runway, its age and its trend on the MasterPlan page beside the Goals panel, not on a finance
+  page.
+- **Explicitly NOT the Infinity score.** Not Worth, not `master_score`, not any KPI, not goal attainment, not the
+  goal ranking. Capacity is not achievement. This is the load-bearing constraint of the whole spec, and phase 1 adds a
+  test that no scoring module imports the capacity service.
 
 ---
 
-## 6. Reminders — the feature does not work without them
+## 6. Asking for it — at moments the person is already there
 
-Declared data decays. A runway number from six weeks ago is worse than no number, because it looks
-current. **So the prompt to refresh is part of the feature, not a nicety.**
+Declared data decays. A runway number from six weeks ago is worse than none, because it looks current. The prompt to
+refresh is part of the feature. The August spec planned four kinds of prompt and a new reminder job. The re-scope uses
+moments that exist:
 
-### 6.1 Staleness is computed, not pushed — start here
+1. **The monthly check-in** (Financial Freedom, already due monthly). The check-in form gains an optional second line,
+   *"Balance available and monthly outgoings — so the plan can tell you whether the next phase is affordable"*. The
+   reminder email gains one sentence when the runway reading is older than the check-in period. **No new job, no new
+   email.** The reading stays optional: skipping it changes nothing but the staleness shown.
+2. **On the plan surface:** *"Runway from 34 days ago. Still about right?"* with the update control inline, computed on
+   read.
+3. **On a proposal:** a pace or phase-advance proposal whose runway reading is stale says so in its evidence, instead
+   of quoting an old number as current.
 
-The cheapest correct version needs **no scheduler and no delivery channel**: `staleness_days` is
-derived on read, so any surface that shows runway can also show *"last updated 34 days ago —
-still right?"* with an inline update control.
+Every prompt names what it unlocks (*"so the plan can tell you whether the next phase is affordable"*), and none fires
+when nothing downstream would change: without a pending proposal or a due check-in there is no prompt beyond the
+on-read staleness line.
 
-This covers the common case (the user is in the app) at near-zero cost and cannot spam anyone.
-**Phase 1 is exactly this and nothing more.**
-
-### 6.2 Scheduled reminders — the hook exists and is unused
-
-`register_scheduled_job(job_id, handler, *, trigger="interval", trigger_kwargs=...)` is a real,
-exported runtime hook (`registry.py:744`, backed by APScheduler).
-
-> **Corrected 2026-08-16.** An earlier draft of this section claimed no app in this repo calls it
-> and that a reminder job would be the first scheduled job ever registered here. **That was
-> wrong** — the error was grepping for `register_scheduler_job(s)`, the stale name in `CLAUDE.md`,
-> rather than the real one. There are **21 call sites registering 9 jobs** across four domains:
->
-> | Domain | Jobs |
-> |---|---|
-> | `analytics` | `daily_infinity_score_recalculation` |
-> | `masterplan` | `daily_eta_recalculation` |
-> | `rippletrace` | `rippletrace_poll_content_sources`, `rippletrace_detect_mentions` |
-> | `tasks` | `task_reminder_check`, `task_recurrence_check`, `background_lease_heartbeat`, `wait_recovery_poll`, `resume_watchdog` |
-
-**This changes the plan for the better.** `task_reminder_check` already exists and already runs on
-a schedule, so §6.2 is not a new capability — it is **extending an existing reminder job with a
-second check**. Phase 4 shrinks accordingly.
-
-It also means scheduled work here is not free: `SYSMAX-5` (runtime, open) notes ~33 jobs sharing a
-10-worker pool once these 21 sites are counted alongside the runtime's 12. Adding a job is cheap;
-adding a *slow* one is not.
-
-Delivery: transactional email works as of runtime 2.0.1 (`AINDY_SMTP_*`, verified end-to-end
-against Mailpit). Reserve it for genuinely time-based prompts — payday, month-end — and keep
-everything else in-app.
-
-### 6.3 Guides — prompt at the moment, not in a manual
-
-The request was for guidance attached to the action:
-
-> *"add your payday so you can check on x, y, z"* · *"after a big spend, check your account and
-> add it here"*
-
-Two rules keep this from becoming clutter:
-
-1. **A prompt must name what it unlocks.** Not *"keep your data current"* but *"update this and
-   the plan can tell you whether the aggressive posture is still affordable."* A reminder that
-   cannot say what it buys should not fire.
-2. **Prompt on plan-relevant events, not on a calendar.** The user's own qualifier —
-   *"especially if it's around the business or plan or will affect your business or plan"* — is
-   the filter. A weekly nag is ignored within a fortnight; a prompt after locking a new MasterPlan
-   phase is not.
-
-Candidate triggers, all deriving from state the system already has:
-
-| Trigger | Prompt |
-|---|---|
-| `as_of` older than N days | *"Runway is from 34 days ago. Still about right?"* |
-| A MasterPlan phase locks | *"This phase assumes ~4 months. You last logged 1.4 months runway."* |
-| Posture is aggressive **and** runway is short | *"Aggressive posture, under 2 months runway — is that deliberate?"* |
-| A recurring date the user set (payday) | *"Payday — worth a 30-second update."* |
-
-> **This is `COGNITIVE_OPERATIONS_SPEC.md` §3 applied to data entry: the system names the
-> operation.** The user should never have to remember to maintain runway; the system knows when
-> the number went stale and what decision it is currently blocking. Same anti-chatbot move — it
-> can prompt specifically because it holds the state.
-
-### 6.4 Do not
-
-- No streaks, no badges, no "you haven't logged in for 3 days." This is a plan instrument, not a
-  habit tracker, and gamifying an honesty-dependent input is actively harmful.
-- No prompt that fires when nothing downstream would change.
-- No push channel before §6.1 is shipped and has proven it isn't enough.
+**Do not:** no streaks, no badges, no separate runway email, no payday calendar (§10: the check-in already gives a
+monthly rhythm; a payday date returns only if the owner asks for one).
 
 ---
 
 ## 7. Rollout
 
-1. **Phase 1 — model + entry + staleness.** Table, migration, service, `POST`/`GET` routes, a
-   small entry surface, runway and staleness rendered on the plan. In-app staleness prompt only
-   (§6.1). No scheduler, no email, no posture wiring.
-2. **Phase 2 — posture annotation, advisory.** Runway band annotates posture, read-only, behind
-   `AINDY_CAPACITY_ADVISORY` (default off).
-3. **Phase 3 — contextual prompts.** The event triggers in §6.3, in-app.
-4. **Phase 4 — scheduled reminders.** First use of `register_scheduled_job`; email only for
-   genuinely time-based prompts.
-5. **Phase 5 — non-freelance income** (`SOAK_AUDIT` §8), if still wanted. Deliberately last:
-   runway may already answer what that gap was really about.
+1. **Phase 1: model, entry, staleness.** Table and migration, service, `GET`/`POST` (and `DELETE` of one reading)
+   under `/apps/masterplan/capacity`, the runway panel on the MasterPlan page with the on-read staleness line, and the
+   not-scored test (§5.5). Nothing else reads it yet.
+2. **Phase 2: in the proposals.** Runway in the pace evidence and in the phase-advance proposal (§4), with staleness.
+   Evidence only: no flag needed, because nothing it changes acts without a confirmation.
+3. **Phase 3: at the check-in.** The optional line on the check-in form and the sentence in its reminder email (§6.1).
+4. **Then, by decision:** the planner context (decision 5) and the MCP read (decision 6).
+5. **Not planned:** non-freelance income into Worth (`SOAK_AUDIT` §8). Runway answers what that gap was mostly about;
+   it reopens only if the owner asks.
 
-Phases 1–2 are the honest minimum. Phase 4 should not start until there is real data to remind
-about — reminders about an empty table are the same category error as soaking an idle stack.
+August's posture flag `AINDY_CAPACITY_ADVISORY` is dropped: it guarded a posture annotation that might steer. Phase 2
+only adds evidence to proposals the person already confirms or dismisses.
 
 ---
 
 ## 8. What this does not do
 
-- **Does not unblock the soaks.** Worth still needs value declarations; Trajectory still needs
-  estimated tasks run start→complete. This is a better product, not a faster gate — and it must
-  not be sequenced as if it were one.
-- Does not enter Worth, `master_score`, or any Infinity axis.
+- Does not enter Worth, `master_score`, any KPI, goal attainment or goal ranking.
 - Does not model spending behaviour, categorise transactions, or forecast cash flow.
 - Does not touch bank accounts, ever, in any phase described here.
-- Does not resolve whether non-freelance income belongs in Worth. §5 of the soak audit poses that
-  fork; this spec routes economic reality to feasibility so the fork can be decided calmly rather
-  than by default.
+- Does not change the Financial Freedom check-in's meaning or sum (§5.2).
+- Does not re-posture, retarget or advance anything: it adds evidence to proposals the person decides on.
+- Does not resolve whether non-freelance income belongs in Worth.
 
 ---
 
-## 9. Open questions
+## 9. Decisions — open, each with a recommendation
 
-- **What is "burn" for someone with irregular income?** A monthly figure assumes a rhythm that
-  freelance and salary-plus-side-income do not have. A trailing average needs transaction data we
-  are deliberately not collecting.
-- **Does a stale runway degrade, or just get flagged?** A number from 90 days ago is nearly
-  worthless, but silently decaying it toward zero would be inventing data — the exact failure mode
-  §6 of the soak audit warns about.
-- **Whose money is it?** Personal runway and business runway are different instruments and the
-  distinction matters for anyone with a company. Modelled here as one number, which is probably
-  wrong and is cheap to split later via `source`.
-- **Currency.** One field is easy; multi-currency, conversion and historical rates are not. Single
-  currency per user is assumed and should be stated in the UI rather than silently.
-- **Does the reminder cadence need to be user-set?** §6.3 infers triggers from state. A payday
-  date is the one genuinely user-known fact the system cannot derive, and is the only argument
-  here for a settings surface.
+1. **Separate from the check-in, or derived from it?** *Recommended: separate table* (§5.2), asked for at the check-in.
+2. **Whose money?** Personal and business runway are different instruments. *Recommended: one reading with a `scope`
+   field, defaulting to `combined`*, so a split later is a second row, not a migration. If the owner already keeps the
+   company's money apart, choose `business` and `personal` from the start.
+3. **Where runway shows up first:** pace and phase-advance evidence (§4), as recommended, or only on the plan surface
+   until there are a few readings? *Recommended: both in order*, phase 1 then phase 2. The owner's phases have not
+   started, so the first phase-advance proposal is where it matters.
+4. **Ask at the check-in** (§6.1)? *Recommended: yes, optional*, as the only reminder.
+5. **Does the planner see runway?** The agent plans with the plan block. *Recommended: yes, as one line ("runway 7
+   months, as of 12-01")*, never the balance or burn. Planning on the user's behalf is where affordability changes a
+   plan.
+6. **Do claude.ai and ChatGPT see it through MCP `work_context`?** *Recommended: no.* Financial state leaves the stack
+   only when the owner asks for it.
+
+---
+
+## 10. The August open questions, answered or still open
+
+- **Burn for irregular income:** answered by defining burn as **outgoings only** (§5.3). Outgoings are steadier than
+  income, and runway is then "months this balance lasts with no new income", the conservative reading. Income is not
+  asked for.
+- **Does a stale runway degrade?** Answered: **flagged, never decayed** (§5.4). Decaying would invent data.
+- **Whose money?** Decision 2.
+- **Currency:** single currency per user, stated in the UI; conversion stays out.
+- **User-set reminder cadence / payday:** answered by the check-in's monthly cadence (§6). A payday date only if the
+  owner asks.
+- **Still open:** whether *Sustainable funding models in place* (a declared goal) should ever read from runway. Not in
+  this scope: a goal measured by runway would put capacity on a ranked path (§5.5).
