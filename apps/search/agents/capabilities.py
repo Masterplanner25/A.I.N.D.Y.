@@ -21,3 +21,5 @@ def register() -> None:
     # accepted, the same authority as market.propose.
     register_tool_capabilities("seo.read_draft", ["write_memory"])
     register_tool_capabilities("seo.propose", ["write_memory"])
+    # §4.2: an analysis can make a paid model call (answers, claims), so it carries the external-call authority.
+    register_tool_capabilities("seo.analyze", ["external_api_call"])

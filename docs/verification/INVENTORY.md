@@ -18,8 +18,8 @@ the audit's question. Live row counts are not here (they change): `python script
 |---|---|---|
 | Domains | 16 (3 core) | |
 | `/apps` routes | 311 (209 called by the client, 102 not) | 35 (mounted under `/apps`) |
-| Syscalls | 97 | 24 |
-| Agent tools | 24 | 0 |
+| Syscalls | 98 | 24 |
+| Agent tools | 25 | 0 |
 | Scheduled jobs | 17 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
@@ -44,7 +44,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
-| search |  | analytics, rippletrace | 39 | 16 | 11 | 6 | 0 | 3 | 8 | 0 | 8 |
+| search |  | analytics, rippletrace | 39 | 16 | 12 | 7 | 0 | 3 | 8 | 0 | 8 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | tasks | yes |  | 7 | 2 | 20 | 3 | 5 | 7 | 8 | 0 | 1 |
 | (runtime) | | | 35 | 23 | 24 | 0 | 0 | 0 | 1 | 0 | 39 |
@@ -499,9 +499,9 @@ the audit's question. Live row counts are not here (they change): `python script
 - `POST /apps/seo/suggest_improvements/`
 - `POST /apps/seo/title`
 
-**Syscalls (11):** `sys.v1.leadgen.act` (leadgen.act), `sys.v1.leadgen.search` (leadgen.search), `sys.v1.leadgen.search_ai` (leadgen.search_ai), `sys.v1.leadgen.search_segment` (leadgen.search), `sys.v1.leadgen.store` (leadgen.store), `sys.v1.research.query` (research.query), `sys.v1.search.get_performance_signals` (search.read), `sys.v1.search.query` (search.query), `sys.v1.search.record_feedback` (search.feedback), `sys.v1.seo.propose` (seo.propose), `sys.v1.seo.read_draft` (seo.read)
+**Syscalls (12):** `sys.v1.leadgen.act` (leadgen.act), `sys.v1.leadgen.search` (leadgen.search), `sys.v1.leadgen.search_ai` (leadgen.search_ai), `sys.v1.leadgen.search_segment` (leadgen.search), `sys.v1.leadgen.store` (leadgen.store), `sys.v1.research.query` (research.query), `sys.v1.search.get_performance_signals` (search.read), `sys.v1.search.query` (search.query), `sys.v1.search.record_feedback` (search.feedback), `sys.v1.seo.analyze` (seo.analyze), `sys.v1.seo.propose` (seo.propose), `sys.v1.seo.read_draft` (seo.read)
 
-**Agent tools (6):** `leadgen.act` (risk medium), `leadgen.search` (risk medium), `research.query` (risk low), `search.query` (risk medium), `seo.propose` (risk low), `seo.read_draft` (risk low)
+**Agent tools (7):** `leadgen.act` (risk medium), `leadgen.search` (risk medium), `research.query` (risk low), `search.query` (risk medium), `seo.analyze` (risk medium), `seo.propose` (risk low), `seo.read_draft` (risk low)
 
 **Registered jobs (3):** `search.retire_lead`, `search.seo_planning_context`, `search.unactioned_leads`
 

@@ -48,6 +48,7 @@ _SHAPED = {
     "masterplan.propose": ("apps.masterplan.agents.tools", "masterplan_propose"),
     "seo.read_draft": ("apps.search.agents.tools", "seo_read_draft"),
     "seo.propose": ("apps.search.agents.tools", "seo_propose"),
+    "seo.analyze": ("apps.search.agents.tools", "seo_analyze"),
     "rippletrace.read_piece": ("apps.rippletrace.agents.tools", "rippletrace_read_piece"),
     "rippletrace.find_pieces": ("apps.rippletrace.agents.tools", "rippletrace_find_pieces"),
     "rippletrace.propose": ("apps.rippletrace.agents.tools", "rippletrace_propose"),

@@ -1,6 +1,6 @@
 ---
 title: "Agent domain access: the agent sees, references and helps work on the MasterPlan, SEO and RippleTrace"
-last_verified: "2026-12-22"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -10,7 +10,8 @@ owner: "app-team"
 
 **Status:** scoped 2026-12-12. **§8 decided the same day: all six as recommended** (owner). **Phase A built 2026-12-12**
 (§10). Phase C for the MasterPlan built 2026-12-21; **for SEO and RippleTrace scoped 2026-12-22 (§11), its seven decisions taken as recommended the same day; SEO built
-(§11.4) and RippleTrace built (§11.5), the same day.** Phase C is complete for all three domains.
+(§11.4) and RippleTrace built (§11.5), the same day.** Phase C is complete for all three domains. **Phase B complete
+2026-12-23** with `seo.analyze` (§10). Left: phase D, the §9 revisit once runs exist.
 
 **Origin.** On 2026-12-12 the owner asked why the agent cannot see, use as reference or help work on the MasterPlan,
 then said the same is true of AI SEO and RippleTrace: *"those are the domains I most use."* The question came up
@@ -265,7 +266,7 @@ this reason). This spec assumes the Collaborator gets the same access (decision 
   - `search.query` refuses `seo_analysis` for the agent and no longer lists it; the page's route keeps it;
   - the Collaborator starts agent runs, so it gets all of this with no change of its own (decision 4);
   - `tests/unit/test_agent_domain_access.py` | none |
-| **B** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema` | none |
+| **B** ✅ **complete 2026-12-23** | **Work with.** `seo.read_draft`, `seo.analyze`, `rippletrace.read_piece`, `rippletrace.find_pieces`, each with `args_schema` and a closed `result_schema`. The three read tools came with phase C (§11). **`seo.analyze` built 2026-12-23** (`apps/search/services/seo_analyze.py`, syscall `sys.v1.seo.analyze`): a saved draft by name or id, or any text the run has; `parts` **structure** (free) and **own_links** (one embedding) by default; **answers** or **claims** (a gpt-5.5 call of 25 to 50 s each) only when asked and **at most one per call**, since a tool step has about 120 s; a paid part asks `can_pay` first and a user without a key gets a sentence in `refused`, not a failed step; **nothing is stored**, so the draft's analysis history stays the owner's. Risk medium, `external_api_call`, like `arm.analyze`. `test_seo_analyze.py` | none |
 | **C** | **Change.** `masterplan.propose` with decision 2's kinds; `seo.propose`; RippleTrace proposals; where they are answered (decision 6). **MasterPlan built 2026-12-21** (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7.11–§7.12: a table per domain, `plan_proposals`, answered on the plan map with a count on the Collaborator); **SEO built 2026-12-22** (§11.4, with `seo.read_draft` from phase B); **RippleTrace built the same day** (§11.5, with `rippletrace.read_piece` and `find_pieces` from phase B) | a proposals table per domain |
 | **D** | Revisit §9 (memory injection) once runs exist | none |
 
