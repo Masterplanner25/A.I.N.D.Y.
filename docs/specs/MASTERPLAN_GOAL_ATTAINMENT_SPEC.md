@@ -1,6 +1,6 @@
 ---
 title: "MasterPlan Goal Attainment Spec"
-last_verified: "2026-09-07"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -8,8 +8,10 @@ owner: "app-team"
 
 # MasterPlan Goal Attainment — Implementation Spec
 
-**Status:** Phases 0 and 1 **shipped** (#173, #174, #178). Phases 2–3 not started.
-Written 2026-08-01, status refreshed 2026-08-05 against the code.
+**Status:** Phases 0 and 1 **shipped** (#173, #174, #178). **Phase 2 (shadow) shipped 2026-09-11** (#345,
+attribution-based through the strategy layer; see the phase list). Phase 3, the flip, **not taken**: the owner's call on
+2026-09-16 was to wait until at least two objectives are measured and the shadow differs from the live score.
+Written 2026-08-01; this line refreshed 2026-12-23 (it read "Phases 2–3 not started").
 **Problem:** nothing moves the MasterPlan except activity and elapsed time.
 **Approach:** resolve declared goals against real domain signals, on read, via syscalls.
 **Scope:** deliberately the *star* model — feed the plan better. Not the hub rewrite.

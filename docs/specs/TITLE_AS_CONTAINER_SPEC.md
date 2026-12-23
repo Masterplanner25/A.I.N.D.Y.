@@ -1,6 +1,6 @@
 ---
 title: "The Title Is a Container"
-last_verified: "2026-09-07"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -8,9 +8,12 @@ owner: "app-team"
 
 # The title is a container, and the system reads it as a bag of words
 
-> **2026-09-27:** open question 3 (*who owns a container*) and §4b's *"decide ownership later"* are answered in [`WORK_MODEL_SPEC.md`](./WORK_MODEL_SPEC.md) §3.3: RippleTrace keeps the container, masterplan owns the Work. The status line below predates §4b, which was built.
+> **2026-09-27:** open question 3 (*who owns a container*) and §4b's *"decide ownership later"* are answered in [`WORK_MODEL_SPEC.md`](./WORK_MODEL_SPEC.md) §3.3: RippleTrace keeps the container, masterplan owns the Work.
 
-**Status:** DRAFT. Nothing built. Written 2026-09-07, the day the corpus-aware theme fix
+**Status:** BUILT 2026-09-07 where it was decided: containers are confirmed, never inferred (§4b; the RippleTrace
+series), the SEO tool takes a title (§6) and proposes titles without applying them (§6b). Open question 3 (who owns a
+container) was answered by the Work model (above). Still open: question 2, declared vs derived themes (§8). *(This
+line read "Nothing built" until 2026-12-23.)* Written 2026-09-07, the day the corpus-aware theme fix
 (#306) was deployed and the strategies still said `chatgpt`.
 
 **Owner's reframe, which is the whole spec:**

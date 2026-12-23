@@ -1,6 +1,6 @@
 ---
 title: "The SEO Tool as an Editing Aid"
-last_verified: "2026-09-07"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -8,8 +8,9 @@ owner: "app-team"
 
 # The SEO tool is an editing aid — three things it needs to be one
 
-**Status:** DRAFT. Nothing built. The two defects that prompted it are fixed separately; this
-covers what the tool should *become*.
+**Status:** COMPLETE as specified, 2026-09-07 (§0): target keywords and repetition (#312), saving the analysis, the
+draft as a unit (§4a). The tool's later growth is in `ARTICLE_ANSWERS_SPEC.md`. *(This line read "Nothing built"
+until 2026-12-23; §0 below always had it right.)*
 
 **Origin:** the owner used the tool on a real ~4,000-word draft on 2026-09-06 and reported three
 gaps. The framing correction underneath them is the important part:

@@ -1,6 +1,6 @@
 ---
 title: "Strategy Layer Spec"
-last_verified: "2026-09-07"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -8,8 +8,12 @@ owner: "app-team"
 
 # The Strategy layer — a failable unit between a goal and a task
 
-**Status:** DRAFT. Nothing built. Written 2026-09-05 from the owner's design question during the
-first real use of a locked MasterPlan.
+**Status:** BUILT through §8 step 3b(v), 2026-09-07 → 2026-09-16 (steps 1, 2, 3a, 3b(i)–(ii), strategies made real,
+§5b, and the strategy-conclude proposal, #382; see §8). The one piece not taken is the attainment flip, which is
+`MASTERPLAN_GOAL_ATTAINMENT_SPEC` phase 3: the owner's call on 2026-09-16 was not to flip yet. Since 2026-12-20 the
+layer is edited through refine and revise (`MASTERPLAN_REFINE_VS_REVISE_SPEC` §7). Written 2026-09-05 from the
+owner's design question during the first real use of a locked MasterPlan. *(This line read "Nothing built" until
+2026-12-23.)*
 
 **Problem:** the plan has no layer that can fail. Goals succeed or don't, tasks succeed or don't,
 and neither is a useful unit to learn from.
