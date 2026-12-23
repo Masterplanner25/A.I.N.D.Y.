@@ -8,8 +8,9 @@ owner: "app-team"
 
 # Capacity and runway — money as feasibility, not as score
 
-**Status:** written 2026-08-16; **re-scoped 2026-12-23** against what has been built since (§3). Nothing of it is
-built. Six decisions are open (§9), each with a recommendation. *(Until 2026-12-23 the line read "spec, not
+**Status:** written 2026-08-16; **re-scoped 2026-12-23** against what has been built since (§3). **All six decisions
+taken by the owner 2026-12-23, as recommended** (§9). **Phase 1 built the same day** (§7): the table, `/apps/capacity`
+and the Runway panel on the MasterPlan page. Phases 2 and 3 are not built. *(Until 2026-12-23 the line read "spec, not
 started", and §3, §4 and §6 described the August codebase.)*
 
 **What the re-scope changed, in one paragraph.** Two things the August spec planned to build now exist in another
@@ -204,8 +205,11 @@ monthly rhythm; a payday date returns only if the owner asks for one).
 ## 7. Rollout
 
 1. **Phase 1: model, entry, staleness.** Table and migration, service, `GET`/`POST` (and `DELETE` of one reading)
-   under `/apps/masterplan/capacity`, the runway panel on the MasterPlan page with the on-read staleness line, and the
-   not-scored test (§5.5). Nothing else reads it yet.
+   under `/apps/capacity` (its own prefix, clear of `/apps/masterplans/{id}`), the runway panel on the MasterPlan page with the on-read staleness line, and the
+   not-scored test (§5.5). Nothing else reads it yet. **Built 2026-12-23**: `apps/masterplan/capacity.py`,
+   `services/capacity.py`, `routes/capacity_router.py`, migration `cr1capacity0001`, `RunwayPanel.jsx`; the
+   not-scored test is `tests/unit/test_capacity_runway.py::test_nothing_that_scores_reads_capacity` (an allow-list of
+   the modules that may read capacity). A reading is stale after 31 days.
 2. **Phase 2: in the proposals.** Runway in the pace evidence and in the phase-advance proposal (§4), with staleness.
    Evidence only: no flag needed, because nothing it changes acts without a confirmation.
 3. **Phase 3: at the check-in.** The optional line on the check-in form and the sentence in its reminder email (§6.1).
@@ -229,7 +233,7 @@ only adds evidence to proposals the person already confirms or dismisses.
 
 ---
 
-## 9. Decisions — open, each with a recommendation
+## 9. Decisions — **all six taken by the owner, 2026-12-23, as recommended**
 
 1. **Separate from the check-in, or derived from it?** *Recommended: separate table* (§5.2), asked for at the check-in.
 2. **Whose money?** Personal and business runway are different instruments. *Recommended: one reading with a `scope`

@@ -17,6 +17,7 @@ import { safeMap } from "../../utils/safe";
 import { useToast } from "../../utils/useToast";
 import { useMasterplanProjection } from "../../context/MasterplanProjectionContext.jsx";
 import GoalsPanel from "./GoalsPanel.jsx";
+import RunwayPanel from "./RunwayPanel.jsx";
 import PlanMap from "./PlanMap.jsx";
 import PhasePanel from "./PhasePanel.jsx";
 import PacePanel from "./PacePanel.jsx";
@@ -399,6 +400,8 @@ function ActivePlan({ plan, onSetAnchor }) {
       <Row min="340px" testId="plan-readouts">
         <ETAProjectionPanel planId={plan.id} />
         <PacePanel key={`pace-${panelsKey}`} planId={plan.id} onReview={setReviewSeed} />
+        {/* Runway: whether you can afford the plan, never a score (CAPACITY_AND_RUNWAY_SPEC) */}
+        <RunwayPanel />
       </Row>
 
       <Row min="440px" testId="plan-workspace">

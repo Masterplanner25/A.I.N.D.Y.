@@ -250,6 +250,40 @@ Get Recent Autonomy Decisions
 **Response 200:** unspecified
 
 
+### Capacity
+
+#### GET /apps/capacity
+Capacity Overview Route
+
+CAPACITY_AND_RUNWAY_SPEC phase 1. The caller's latest reading per scope (`combined`, `personal`, `business`) with
+`runway_months` (balance over monthly outgoings; null when outgoings are 0), `staleness_days`, `stale` (older than
+`stale_after_days`, 31) and `trend` (the last three runways, oldest first); `recent` (six readings, newest first) and
+`count`. No reading gives an empty `current`, never a runway of 0. Runway is derived on read, never stored, and never
+part of a score.
+
+**Response 200:** `{current, recent, count, stale_after_days}`
+
+#### POST /apps/capacity
+Capacity Record Route
+
+**Body:** liquid_balance: number (available to spend, 0 or more), monthly_burn: number (outgoings per month, 0 or more,
+never net of income), currency: string | null (three letters; USD when null), scope: string | null (combined |
+personal | business; combined when null), as_of: date | null (today when null; never in the future), note: string |
+null (500 at most)
+
+Appends a reading; an earlier one is never edited. 422 for a refused value.
+
+**Response 200:** the overview, as `GET /apps/capacity`
+
+#### DELETE /apps/capacity/{reading_id}
+Capacity Delete Route
+
+**Parameters:** reading_id (path): string
+
+Deletes one of the caller's readings. 404 for a reading that is not the caller's.
+
+**Response 200:** the overview, as `GET /apps/capacity`
+
 ### Compute
 
 #### POST /apps/compute/ai_productivity_boost

@@ -94,6 +94,7 @@ Mutable domain features. All paths below are prefixed with `/apps`.
 - `apps/arm/routes/arm_router.py` (router prefix `/arm`) **[JWT auth required]** ? `/apps/arm/analyze`, `/apps/arm/generate`, etc.
 - `apps/autonomy/routes/autonomy_router.py` (router prefix `/autonomy`) **[JWT auth required]** ? `/apps/autonomy/decisions`
 - `apps/tasks/routes/task_router.py` (router prefix `/tasks`) **[JWT auth required]** ? `/apps/tasks/create`, `/apps/tasks/start`, etc.
+- `apps/masterplan/routes/capacity_router.py` (router prefix `/capacity`) **[JWT auth required]** → `/apps/capacity`, `/apps/capacity/{reading_id}`. Runway readings (`CAPACITY_AND_RUNWAY_SPEC.md`); registered by `apps.masterplan.bootstrap`.
 - `apps/masterplan/routes/goals_router.py` (router prefix `/goals`) **[JWT auth required]** ? `/apps/goals/`
 - `apps/masterplan/routes/masterplan_router.py` (router prefix `/masterplans`) **[JWT auth required]** ? `/apps/masterplans/`
 - `apps/masterplan/routes/works_router.py` (router prefix `/works`) **[JWT auth required]** → `/apps/works`, `/apps/works/proposals`, etc. The Work model (`WORK_MODEL_SPEC.md`); registered by `apps.masterplan.bootstrap`.
