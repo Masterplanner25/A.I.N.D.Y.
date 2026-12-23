@@ -55,6 +55,8 @@ TOOL_RESULTS: dict[str, dict] = {
     "masterplan.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),
     "seo.read_draft": _obj(found=_B, draft=_ANY),
     "seo.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),
+    "seo.analyze": _obj(found=_B, draft=_ANY, structure=_ANY, own_links=_ANY, answers=_ANY, claims=_ANY,
+                        refused=_LIST),
     "rippletrace.read_piece": _obj(found=_B, piece=_ANY),
     "rippletrace.find_pieces": _obj(total=_ANY, pieces=_ANY),
     "rippletrace.propose": _obj(proposed=_B, proposal_id=_ANY, reason=_ANY),

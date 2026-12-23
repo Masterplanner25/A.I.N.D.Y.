@@ -330,7 +330,27 @@ def _handle_seo_propose(payload: dict, ctx: SyscallContext) -> dict:
             db.close()
 
 
+def _handle_seo_analyze(payload: dict, ctx: SyscallContext) -> dict:
+    """sys.v1.seo.analyze — the owner's own analysis of a draft or a text (AGENT_DOMAIN_ACCESS_SPEC §4.2): structure and
+    own links by default, answers or claims (one paid model call) when asked. Stores nothing. Caller's drafts only."""
+    from apps.search.services.seo_analyze import analyze
+
+    db, owns_session = _session_from_context(ctx)
+    try:
+        return analyze(db, ctx.user_id, dict(payload or {}))
+    finally:
+        if owns_session:
+            db.close()
+
+
 def register_search_syscall_handlers() -> None:
+    register_syscall(
+        name="sys.v1.seo.analyze",
+        handler=_handle_seo_analyze,
+        capability="seo.analyze",
+        description="Analyse one of the caller's drafts or a text: structure, own links, and answers or claims on ask.",
+        stable=False,
+    )
     register_syscall(
         name="sys.v1.seo.read_draft",
         handler=_handle_seo_read_draft,

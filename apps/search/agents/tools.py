@@ -130,6 +130,13 @@ def seo_read_draft(args: dict, user_id: str, db) -> dict:
     return {"found": data.get("found", False), "draft": data.get("draft")}
 
 
+def seo_analyze(args: dict, user_id: str, db) -> dict:
+    data = _dispatch_tool_syscall("sys.v1.seo.analyze", args, user_id, capability="seo.analyze")
+    return {"found": bool(data.get("found")), "draft": data.get("draft"), "structure": data.get("structure"),
+            "own_links": data.get("own_links"), "answers": data.get("answers"), "claims": data.get("claims"),
+            "refused": data.get("refused") or []}
+
+
 def seo_propose(args: dict, user_id: str, db) -> dict:
     data = _dispatch_tool_syscall("sys.v1.seo.propose", args, user_id, capability="seo.propose")
     return {"proposed": data.get("proposed", False), "proposal_id": data.get("proposal_id"),
@@ -202,6 +209,36 @@ def _register_seo_tools() -> None:
         category="writing",
         egress_scope="internal",
     )(seo_read_draft)
+    # AGENT_DOMAIN_ACCESS_SPEC §4.2 (phase B): the page's own analysis services, on a draft or any text the run has.
+    register_tool(
+        "seo.analyze",
+        result_schema=TOOL_RESULTS["seo.analyze"],
+        risk="medium",
+        description=(
+            "ANALYSE a text the way the user's AI SEO page does: one of their saved drafts (draft: name or id) or any "
+            "text (text, with title). parts, comma-separated: structure (its skeleton, repeated openings, its series' "
+            "shape; free) and own_links (which of the user's OWN published pieces it links to, and relevant ones it "
+            "does not; one embedding) run by default. answers (the questions it answers and raises) or claims (what "
+            "it claims and what each leans on) are a paid model call of up to 50 s: ask for at most ONE per call, "
+            "only when the step needs it. Stores nothing. Returns {found, draft, structure, own_links, answers, "
+            "claims, refused[]}: a part not run says why in refused."
+        ),
+        args_schema={
+            "required": [],
+            "properties": {
+                "draft": {"type": "string", "description": "a saved draft's name or id"},
+                "text": {"type": "string", "description": "instead of draft: the text to analyse"},
+                "title": {"type": "string", "description": "with text: its title"},
+                "parts": {"type": "string",
+                          "description": "comma-separated: structure, own_links (default both); answers | claims"},
+                "series": {"type": "string", "description": "structure: the series to compare with (default: guessed)"},
+            },
+        },
+        capability="tool:seo.analyze",
+        required_capability="external_api_call",
+        category="writing",
+        egress_scope="external_llm",
+    )(seo_analyze)
     register_tool(
         "seo.propose",
         result_schema=TOOL_RESULTS["seo.propose"],
