@@ -6,6 +6,7 @@ from apps.masterplan.goals import Goal, GoalCheckIn, GoalObjective
 from apps.masterplan.masterplan import GenesisSessionDB, MasterPlan
 from apps.masterplan.plan_refinements import PlanProposal, PlanRefinement
 from apps.masterplan.strategy_layer import PlanObjective, PlanPhase, PlanStrategy
+from apps.masterplan.worldview import Position, PositionEvidence
 from apps.masterplan.work_model import (
     ResolutionAnswer,
     ResolutionClaim,
@@ -45,6 +46,8 @@ __all__ = [
     "PlanProposal",
     "PlanRefinement",
     "PlanStrategy",
+    "Position",
+    "PositionEvidence",
     "ResolutionAnswer",
     "ResolutionClaim",
     "ResolutionRun",
