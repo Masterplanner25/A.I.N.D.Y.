@@ -31,7 +31,7 @@ owner. This spec answers those questions rather than restating their designs:
 | `TITLE_AS_CONTAINER_SPEC` §4b, §7 | *"Aggregate now, decide ownership later."* A `Work` record *"would not buy measurement — it would buy intent: a target, a lifecycle, a purpose"*. *"There is no row anywhere in this system that says 'the 2025 ChatGPT Case Study Series exists, it has 46 pieces, and I made it.'"* Open question 3: who owns a container | §3: the Work record, owned by the MasterPlan |
 | `WORLDVIEW_AND_KNOWLEDGE_SPEC` §4 decision 4 | *"Where does knowledge/work live? … a new store or a projection over existing domains is unresolved."* | §3: a small declared store (intent) plus projections over existing domains (measurement) |
 | `RIPPLETRACE_CONTENT_REPRESENTATION_SPEC` §5, §6 | Three options (feed summary, article text, embedding), *"these compose rather than compete"*; full text vs summary undecided | §5: all three, in order, bounded |
-| `STARTING_POSITION_SPEC` §3 | `platform_live` is `False` *"because nothing ever set it, not because the platform does not exist"* | §7: a Work is the basis a declared baseline cites |
+| `STARTING_POSITION_SPEC` §3 | `platform_live` is `False` *"because nothing ever set it, not because the platform does not exist"* | §7: a Work is the basis a declared baseline cites. *(The baseline itself was not pursued: owner, 2026-12-23.)* |
 
 What none of the four has: **how the works relate to each other and to the plan**, and **the agent
 seeing any of it**. That is new here (§3.2, §6).

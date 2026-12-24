@@ -1,6 +1,6 @@
 ---
 title: "Starting position — accounting for what happened before the system"
-last_verified: "2026-08-16"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -10,7 +10,20 @@ owner: "app-team"
 
 > **2026-09-27:** a Work ([`WORK_MODEL_SPEC.md`](./WORK_MODEL_SPEC.md)) is the natural `basis` a declared baseline cites (§7 there). The gate below was *"a plan to attach it to"*: the owner's real MasterPlan has existed since the 2026-09-05 lock, and `GENESIS-TURN-LATENCY-1` closed 2026-09-16. FR-15 (distributed mode) is still open on the runtime side and does not affect a single-instance stack.
 
-**Status:** spec, not started. Written 2026-08-16.
+**Status: not pursued — the owner's decision, 2026-12-23.** Written 2026-08-16; never built.
+
+> *"It is a good idea — but we're trying to account for the past, and we're not trying to measure the past
+> directly."* (owner, 2026-12-23)
+
+The past is already accounted for where it matters: the owner's **Works** record what was built before the system
+(`WORK_MODEL_SPEC`), the Goals layer holds the targets, and since 2026-12-23 runway records present means
+(`CAPACITY_AND_RUNWAY_SPEC`). A declared baseline that seeds counters would measure the past, which is not the aim.
+**Do not re-propose it** unless the owner asks for the past to be measured.
+
+What this leaves behind, checked 2026-12-23: the six legacy counters in §3 (`platform_live` and the rest) feed only
+`projection_service.evaluate_phase`, which `wcu_service` uses as a fallback when a plan has no strategy-layer phases.
+The owner's plan has five, so `platform_live = False` gates nothing live. The rest of this document is kept as
+written, as a record of the idea.
 
 > **Implementation is deliberately gated on
 > [`DEFECT_GENESIS_MESSAGE_LATENCY.md`](../verification/DEFECT_GENESIS_MESSAGE_LATENCY.md) / FR-15.** The owner's
