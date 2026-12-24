@@ -1,6 +1,6 @@
 ---
 title: "MasterPlan Domain Engine — Implementation Spec"
-last_verified: "2026-08-06"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -8,8 +8,19 @@ owner: "app-team"
 
 # MasterPlan Domain Engine — Implementation Spec
 
-**Status:** scope, not started. Written 2026-08-05. Owner chose the **structural path**
-(redesign brief Option 3) over the short path (Option 2).
+**Status: overtaken, not built as written (checked against the code 2026-12-23).** Written 2026-08-05, when the
+owner chose the **structural path** (redesign brief Option 3) over the short path (Option 2). What replaced each part:
+
+| This spec | What was built instead |
+|---|---|
+| `Goal` becomes the Domain, parented to the plan (`masterplan_id`) | **Goals stay the person's, above any plan** (audit decision D2, 2026-11-08; `GOALS_LAYER_SPEC`): `masterplan_id` is provenance only; `target_value`, `unit`, `measure` exist on the goal (built 11-09) |
+| Phase gate reads domain thresholds (§2.4) | **Phases advance by a proposal the person confirms**, on work complete or window elapsed (`STRATEGY_LAYER_SPEC` §8, `phase_advance.py`); the six-column `evaluate_phase` is a fallback only for a plan without strategy-layer phases |
+| Resolvers feed `current_value` (§3) | The goal-attainment resolvers measure goals (`MASTERPLAN_GOAL_ATTAINMENT_SPEC`); money the system cannot see is checked in by the person (`GOALS_LAYER_SPEC` §11.2) |
+| Composite index, shadow, flip (§2.3, §5) | The goal-attainment shadow (phase 2, 09-11); the flip is the owner's open call |
+
+**Not carried anywhere:** §5a, *emergent domain detection* (the system noticing effort on a domain the plan never
+named, such as Nodus). It was declared, never designed, and no later spec picked it up. The rest of this document is
+kept as written, as a record.
 
 This implements a decision taken in the build docs and never finished, not a new idea.
 

@@ -1,6 +1,6 @@
 ---
 title: "Terminal Agent — working with the Collaborator from a shell"
-last_verified: "2026-08-06"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -8,7 +8,18 @@ owner: "app-team"
 
 # Terminal Agent — working with the Collaborator from a shell
 
-**Status:** scope, not started. Written 2026-08-06.
+**Status: done in substance; the rest decided against or not taken up (checked against the code 2026-12-23).**
+Written 2026-08-06.
+
+| Phase (§10) | State |
+|---|---|
+| 1–2. Dependency and a read-only allowlist | **Built** (#468, 10-14): `scripts/mcp_server.py`, an assigned read-only allowlist (work context, work facts, memory reads), `[mcp]` extra. **Public since 11-11** (#599): claude.ai and ChatGPT over OAuth |
+| 3. Authoring and acting tiers | **Not taken:** read-only by decision (the launcher refuses `AINDY_MCP_SERVER_ALLOW_WRITES`); the first write tool would come one at a time, and the owner ruled out an MCP approve tool (release handoff, 10-24) |
+| 4. Report back (watcher signals from the terminal client) | Not built. The desktop watcher runs (`aindy-watcher`, 11-11) but no terminal session emits its own signals |
+| 5. "Nodus mode" preset | Not built here; the Nodus MCP server is its own project |
+| §4a. The terminal as a registered agent (`development.main-runtime`) | Not built. The runtime gaps it waited on (FR-12, FR-13) closed in 2.1.0; nothing on our side registers it |
+
+The rest of this document is kept as written.
 
 Raised as *"we'll need CLI/filesystem access for the agent — the person's actual files"*, then
 sharpened to the thing that actually matters: **being able to work with the agent from the
