@@ -1,210 +1,210 @@
 ---
 title: "Cognitive Operations — what kind of thinking are we doing"
-last_verified: "2026-08-06"
+last_verified: "2026-12-23"
 api_version: "1.0"
-status: current
+status: draft
 owner: "app-team"
 ---
 
 # Cognitive Operations — what kind of thinking are we doing
 
-**Status:** spec, not started. Written 2026-08-06.
+**Status:** written 2026-08-06; **re-scoped 2026-12-23** against what has been built since (§2). Nothing of the
+re-scoped work is built. Five decisions are open (§6), each with a recommendation. *(Until 2026-12-23 the line read
+"spec, not started", and the rollout planned to surface the loop's decision types and grow them into a vocabulary.)*
+
+**What the re-scope found, in one paragraph.** The August thesis holds: an operation should produce something the
+system can hold, measure and be wrong about. Since then the vocabulary did grow, but as **proposals** (phase advance,
+pace, strategy conclude, goals, market, RippleTrace, SEO), not as loop decision types. The operation the thesis
+named first, *sequencing* (a graph with a critical path feeding the ETA), is built and wired, and **produces a wrong
+answer on the owner's plan**: the ETA counts the five 12-month phases as five task-sized steps, so it projects
+2027-01-17 against a 2031-09-04 target, "1,444 days ahead" at high confidence, and the pace proposal offers to move the
+target there. Making the plan's time physics right comes before any new operation.
 
 ---
 
-## 1. The question
+## 1. The question (August, still true)
 
 > *All AIs can plan. What makes Genesis — and the agent — different?*
 
-Any model will produce a plan. Ask one to sequence five tasks and you get a numbered list that
-is forgotten when the context closes. The plan is **prose**: articulate, unowned, and incapable
-of being wrong later because nothing recorded what it promised.
+Any model will produce a plan. Ask one to sequence five tasks and you get a numbered list that is forgotten when the
+context closes. The plan is prose: articulate, unowned, and incapable of being wrong later because nothing recorded
+what it promised.
 
-The difference here is not the operation. It is what the operation **produces**.
+> "Sequence these" should not return a list. It should return a **typed graph with a computed critical path**,
+> persisted, attached to a plan, feeding ETA, and measurable afterwards against what actually happened.
 
-> "Sequence these" should not return a list. It should return a **typed graph with a computed
-> critical path**, persisted, attached to a plan, feeding ETA and WCU, and measurable afterwards
-> against what actually happened.
+A plan that can be wrong later is a plan that means something when it is right.
 
-A plan that can be wrong later is a plan that means something when it is right. That is the same
-claim `SELF_TRUST_CALIBRATION_SPEC.md` makes from the other direction, and the same one
-`The Masterplan_V4` makes as a thesis: *"proving that individuals and small teams can rival
-institutions through clarity, velocity, and intentional design."* The value is in the plan
-becoming physics.
+Two August rules carry over unchanged:
 
----
-
-## 2. The vocabulary already exists — 210 decisions and counting
-
-This is not a new mechanism. The system already names operations, infers which one applies from
-live state, records the choice, and trains a model per operation.
-
-Measured 2026-08-06, `loop_adjustments.decision_type`:
-
-| Operation | Recorded |
-|---|---|
-| `review_plan` | 153 |
-| `create_new_task` | 25 |
-| `continue_highest_priority_task` | 22 |
-| `reprioritize_tasks` | 10 |
-
-Four verbs, **210 decisions**. `recommend_next_action` picks one from the user's state; the
-choice is written to `loop_adjustments`; `infinity_expectation_predictions` carries
-`decision_type` and scores predicted against actual **per operation**.
-
-**So the operating model is already: the system names the operation, not the user.** What is
-missing is vocabulary, not machinery.
+- **Inferred, not selected.** No mode picker. The system names the operation from state and offers the machinery;
+  selection stays available as an override (§3 of the August text, below in §7).
+- **Typed output.** Every operation produces an artifact the system can hold, measure and be wrong about; one that
+  returns prose is a conversation, not an operation.
 
 ---
 
-## 3. Inferred, not selected — the load-bearing design decision
+## 2. What exists today — audited 2026-12-23
 
-The obvious reading of "modes" is a menu: the user picks *decomposition*, or *prioritisation*,
-or *critique*. **Do not build that.**
+### 2.1 The loop's four decision types: recorded, mostly unseen
 
-A twenty-four-item mode picker is a beautiful surface everyone bypasses to type at the box, and
-it puts the burden of naming the operation on the person least able to name it — someone who
-has forty unordered tasks precisely because they do not yet know that what they need is
-dependency analysis.
+`loop_adjustments` on the server (all users), 2026-12-23:
 
-The system is better placed to know. It can see the plan, the task graph, the unresolved
-dependencies, the score history and the throughput. So:
-
-> **The system names the operation you are already in, and offers the machinery for it.**
-
-This is the anti-chatbot move one layer up. A chat surface must ask "what would you like to talk
-about?" because it has no state. This one can say *"you have 40 tasks and 11 unresolved
-dependencies — want me to sequence them?"* — and it can say it because the graph is already
-computed.
-
-Two mechanisms for this exist and are unwired to the product face:
-
-- **`suggest_tools_for_kpi`** — derives suggestions from the live KPI snapshot. Consumed only by
-  the operator console (`SURFACE_IDENTITY_BRIEF.md` §1).
-- **`reasoning.evaluate`** — returns the autonomous next-action recommendation, already
-  producing the four decision types above.
-
-**Selection stays available as an override, not as the primary interaction.** Someone arriving
-with "critique this strategy" should be served; they should just never have to hunt for the verb.
-
----
-
-## 4. The operation inventory — most of it is already built
-
-Audited 2026-08-06. The operations named in the product discussion, against what exists:
-
-| Operation | Machinery | State |
+| Decision type | Recorded | Last |
 |---|---|---|
-| Decomposition | Genesis phases → tasks with dependency chaining | ✅ built |
-| Dependency analysis | `_normalize_dependencies`, `_validate_dependencies`, `_dependencies_complete` | ✅ built |
-| Sequencing | `build_task_graph` → `topological_order` | ✅ built |
-| Critical path | `critical_weight`, `critical_duration`, `critical_path`, `ready`, `blocked` | ✅ built |
-| Prioritisation | `_reprioritize_tasks` (Infinity loop), `reprioritize_tasks` decision | ✅ built + named |
-| Synthesis | `synthesize_genesis` — the 11-field draft | ✅ built |
-| Critique / validation | `genesis.audit` — a third LLM pass over the draft | ✅ built |
-| Strategy | `determine_posture` from `ambition_score`; rippletrace strategy engine | ✅ built |
-| Iteration | ARM autotune, search feedback, freelance pricing — the learning loops | ✅ built |
-| Scenario analysis | `sys.v1.agent.simulate` registered | ⚠️ registered, unverified |
-| Review | `review_plan` — 153 decisions | ✅ built + named |
-| Retrospective | — | ❌ nothing found |
-| Gap analysis | Domain Engine attainment (declared vs actual) | ⚠️ scoped, not built |
-| Formalization | Nodus — fuzzy intent to executable | ✅ built, different surface |
-| Exploration / brainstorming | Genesis conversation | ✅ built |
-| Tradeoff, constraint, risk, resource allocation | — | ❌ nothing found |
+| `review_plan` | 287 | 2026-12-23 |
+| `continue_highest_priority_task` | 215 | 2026-12-24 |
+| `reprioritize_tasks` | 135 | 2026-12-13 |
+| `create_new_task` | 30 | 2026-09-16 |
 
-**So roughly two-thirds exist as engines.** They are scattered across domains and none of them
-is reachable by name. The gap is a vocabulary and a surface, not a build.
+667 decisions (210 in August). They reach the person only through the admin Observability dashboard's loop activity,
+and the planner through the reasoning block. The August rollout's phase 1 (*surface what is already chosen*) was
+partly met another way: the Collaborator's **"What to ask" starting points** (#607, 2026-11-11) name jobs the agent's
+tools do well, and the planner carries the recommendation.
 
----
+### 2.2 The vocabulary grew as proposals
 
-## 5. What defines an operation
+The house pattern since September is *the system proposes, the person confirms or declines*, and each proposal is a
+typed, recorded artifact. Against the August inventory:
 
-For the vocabulary to expand without becoming a menu, each operation needs five things. The four
-existing decision types already have all five, which is why they work.
-
-| | |
-|---|---|
-| **Name** | a `decision_type` string — the system's word for it |
-| **Trigger** | the state condition that makes it the right operation now |
-| **Inputs** | what it reads (task graph, plan, scores, memory) |
-| **Typed output** | a durable artifact, not prose — see §6 |
-| **Expectation** | a per-`decision_type` model, so calibration is per operation |
-
-That last one matters more than it looks. Because `infinity_expectation_predictions` keys on
-`decision_type`, **calibration is already per-operation**. The system can learn that you are
-well-calibrated at decomposition and badly calibrated at estimation — which is a far more useful
-statement than one global self-trust number, and it falls out of the existing schema.
-
----
-
-## 6. Typed output is the whole differentiator
-
-The rule that separates this from a chat surface:
-
-> **Every operation produces an artifact the system can hold, measure and be wrong about.**
-
-| Operation | Prose answer | Typed output |
+| August operation | Built since, as | Typed output |
 |---|---|---|
-| Sequence | a numbered list | task graph edges + `topological_order`, persisted |
-| Prioritise | "do A first" | ordered task set with a recorded rationale |
-| Decompose | bullet points | tasks with dependencies, attached to a plan |
-| Critique | paragraphs | audit findings against the draft, versioned |
-| Gap analysis | "you're behind on revenue" | per-domain attainment against `target_value` |
-| Retrospective | a summary | recorded outcomes, feeding calibration |
+| Review | pace proposal (09-16), phase-advance proposal (09-07) | evidence + options, a dismissal recorded against the drift or the work count |
+| Retrospective (*"nothing found"*) | phase-advance confirm returns a **review** (early by N days, open work carried); strategy conclude with an outcome (concluded / abandoned / displaced) | the review; `outcome` + note on the strategy |
+| Gap analysis (*"scoped, not built"*) | goal alignment (GOALS_LAYER §11.1, 12-20): a top goal no open task serves is flagged | the flag on the loop decision |
+| Decomposition | Genesis seeds objectives, phases, strategies (09-07); `masterplan.propose` for new strategies | strategy-layer rows |
+| Critique | `genesis.audit`; refine vs revise (`MASTERPLAN_REFINE_VS_REVISE_SPEC`) | refinements, versioned |
+| Feasibility (not in the August list) | runway in the pace and phase proposals (12-23) | `runway` evidence |
 
-If an operation cannot produce something durable, it is a conversation, and that is fine — but
-it should not be called an operation.
+So the August plan to grow `decision_type` into a vocabulary of operations is **superseded**: proposals are the
+operations the person sees. The loop's four types stay what they are, the loop's internal choice.
 
----
+### 2.3 Sequencing: built, wired to the ETA, and inert or wrong
 
-## 7. What is genuinely missing
+| Piece | State |
+|---|---|
+| Task graph: `build_task_graph`, topological order, `critical_weight`, `critical_duration`, `ready`, `blocked` (`apps/tasks/services/task_service.py`) | ✅ built |
+| ETA reads it: remaining effort over velocity, floored by the critical path (`eta_service.calculate_eta`) | ✅ wired |
+| Phase chain floor: `_apply_phase_chain_depth` raises `critical_depth` to the length of the chain of incomplete phases | ✅ wired, **in task units** |
+| A way to record a dependency | ❌ none used. `POST /apps/tasks/create` accepts `dependencies`, the client never sends them, and the agent's `task.create` has no such argument. Only the legacy `sync_masterplan_tasks` writes one |
 
-1. **Nothing is reachable by name.** No surface says "sequence these" or exposes the operation
-   the system has already chosen.
-2. **Suggestions go to the wrong screen.** `suggest_tools_for_kpi` is consumed only by the
-   operator console.
-3. **The vocabulary is four verbs.** Expanding it is the actual work: each new operation needs
-   the five properties in §5.
-4. **Some operations have no engine** — retrospective, tradeoff, constraint and risk analysis
-   found nothing. These are builds, not wiring.
-5. **Typed output is inconsistent.** Genesis synthesis and the task graph produce structure;
-   other paths produce text.
+**The owner's plan, read 2026-12-23** (read-only): 41 tasks, **0 with a dependency**; 22 on the plan, 16 open, 65
+estimated hours open; velocity 0.71 tasks a day; five phases of 12 months, none started; target 2031-09-04.
+`projected_completion_date` **2027-01-17**, `days_ahead_behind` **+1,444**, `eta_confidence` **high**.
 
----
-
-## 8. Rollout
-
-1. **Surface what is already chosen.** Put `reasoning.evaluate`'s recommendation and
-   `suggest_tools_for_kpi`'s output on the Collaborator face. Zero new operations; the system
-   starts naming the operation you are in. This is a wiring change.
-2. **Name the built-but-unreachable ones.** Sequencing, dependency analysis and critical path
-   already compute — give them decision types, triggers and a way to be offered.
-3. **Add expectation models per new operation**, so calibration stays per-operation as the
-   vocabulary grows.
-4. **Build the missing engines** — retrospective first, because it feeds calibration and the
-   learning loops already have the outcome data.
-
-Phase 1 is the highest-value step in this document and needs no new operations at all.
+**The defect.** The ETA projects the plan's 16 open tasks at the owner's pace, about three weeks of work, and the phase
+floor adds five *task-sized* steps. The phases' declared months never enter it. A five-year plan with 22 tasks
+"finishes" in January. Pace then reads that as a plan far ahead of its Stable posture and proposes a retarget to
+2027-01-17 — the proposal open on the owner's MasterPlan page today. **Nothing in the proposal is wrong arithmetic;
+the plan's time physics is missing its biggest term.**
 
 ---
 
-## 9. What this does not do
+## 3. The re-scoped claim
 
-- Does not build a mode picker. §3 is the reason.
-- Does not replace the conversation. Conversation stays the interaction mechanism; it stops
-  being the product definition.
-- Does not add operations without typed output. An operation that returns prose is a chat turn.
-- Does not decide how many operations is too many. See §10.
+The first operation that has to be right is **"how long does the rest take"**, because the plan, the pace, the runway
+evidence and the phase proposals all read it. The plan sequences at two grains, and the ETA must read both:
+
+- **Phases**: declared, ordered (`depends_on_phase_id`), each with `duration_months`. The coarse sequence, and today the
+  only one with data.
+- **Tasks**: estimated (`duration`, hours) and, if the person records them, dependent on each other. The fine
+  sequence inside a phase.
 
 ---
 
-## 10. Open questions
+## 4. Design
 
-- **How many verbs before the vocabulary is noise?** Four works. Twenty-four is a taxonomy, and
-  taxonomies are easier to write than to infer between. The constraint is the trigger: if two
-  operations cannot be distinguished from state, they are one operation.
-- **What happens when the system is wrong about the operation?** Offering "sequence these" to
-  someone who wanted to explore is worse than asking. Needs a cheap decline that teaches.
-- **Does the user ever pick?** Selection as override (§3) is assumed here, not designed.
-- **Does an operation need to be reversible?** `reprioritize_tasks` changes state. If the system
-  proposes and executes, the undo path matters — `sys.v1.agent.undo` exists and is unexamined.
+### 4.1 The ETA reads the phases (phase 1)
+
+```
+eta = finish of the current phase's remaining work
+      + the declared months of each later phase in the chain
+
+current phase's remaining work:
+    the later of
+      - its window end (phase start + duration_months), when the window is the binding constraint, and
+      - today + its open tasks at the person's velocity (the task-graph projection as today, scoped to the phase)
+    but never before today; a phase whose work is done and whose window remains ends at "work complete",
+    the same evidence the phase-advance proposal uses (it proposes closing early).
+```
+
+Plan tasks with no phase count in the current phase (as `resolve_phase` already places them). A plan without
+`plan_phases` keeps today's projection unchanged.
+
+**Why the later of the two:** a phase is declared as N months; finishing its tasks early does not make the phase
+over until the person confirms it (the phase-advance proposal is how the plan moves early). So drift reads as *the
+work is outrunning or lagging the declared window*, which is what pace should talk about.
+
+**What it changes for the owner** (estimate, to be confirmed by the PR's own read): the current phase's window runs to
+about 2027-09; four more phases add 48 months; ETA about 2031-09, drift about 0, the pace proposal withdrawn. The ETA
+then moves when the person closes a phase early or late, or edits a phase's months, which is the plan behaving like
+physics.
+
+**Confidence:** the task-graph term keeps its confidence rules; the phase term is declared, so the projection records
+`projection_basis = "phases"` and says the remaining phases are taken at their declared length.
+
+### 4.2 Dependencies get a way in (phase 2, if decided)
+
+- **Agent tool `task.sequence`**: `{task_ids: [ordered]}` or `{task_id, after: [ids]}` on the caller's existing
+  tasks, validated by the existing `_validate_dependencies` (a cycle is refused). Existing tasks only, because a step
+  cannot read an earlier step's result (FR-46), so a run cannot create and link in one go.
+- **On the task row** (MasterPlan page): an optional "after" picker from the plan's open tasks.
+- Nothing infers dependencies. They are declared, like everything else that drives the plan.
+
+### 4.3 Show the sequence (phase 3)
+
+The task graph already computes `ready`, `blocked` and the critical path. Show them where the plan is: which open
+tasks can start now, which wait, and which chain sets the phase's end. Only worth building once phase 2 has put
+dependencies in.
+
+### 4.4 Measured afterwards
+
+The ETA is recalculated daily and stored (`eta_last_calculated`). Recording the projection per phase at the moment a
+phase opens, and comparing it with when the phase actually closes, is the per-operation calibration the August spec
+wanted (§5 there) and feeds `SELF_TRUST_CALIBRATION_SPEC`. Declared here, built after phase 1 has run a phase.
+
+---
+
+## 5. What this does not do
+
+- No mode picker, and no expansion of the loop's `decision_type` vocabulary (§2.2).
+- No inferred dependencies; no auto-sequencing of the person's tasks.
+- Does not change pace's tolerance or the phase-advance rules; it changes the ETA they read.
+- Does not touch the Infinity score.
+
+---
+
+## 6. Decisions — open, each with a recommendation
+
+1. **Fix the ETA's phase term (§4.1)?** *Recommended: yes, first, as its own PR.* It corrects a projection the plan,
+   pace, runway evidence and planner all read. Alternatives: a schedule-only floor (ETA = end of the phase chain,
+   ignoring task progress), or leave it and lower the confidence when the plan's tasks cover a small share of its
+   horizon. The first loses "ahead or behind"; the second keeps a wrong number with a softer label.
+2. **The open pace proposal on the owner's plan:** *Recommended: leave it unconfirmed;* it withdraws itself when the
+   ETA is fixed (drift falls inside tolerance). Dismissing it now records today's drift and is harmless either way.
+3. **Build the dependency input (§4.2)?** *Recommended: yes, small, after decision 1*: the agent tool first, then the
+   "after" picker. With none recorded, the critical-path machinery stays inert. If the owner's work inside a phase is
+   rarely ordered, skip it; strategies and phases already carry the order that matters.
+4. **Surface the loop's decision types on the Collaborator?** *Recommended: no.* `review_plan` and
+   `continue_highest_priority_task` are most of them and say little to a person; the proposals and the "What to ask"
+   starting points are the surfaced operations.
+5. **Retire the August vocabulary plan (§2.2)?** *Recommended: yes:* operations are proposals with typed output; the
+   loop's four types stay internal.
+
+---
+
+## 7. The August text, kept for the record
+
+**§3 (inferred, not selected), as written:** a twenty-four-item mode picker is a surface everyone bypasses, and it
+puts the burden of naming the operation on the person least able to name it. The system can see the plan, the task
+graph, the unresolved dependencies, the score history and the throughput, so *the system names the operation you are
+already in, and offers the machinery for it*. Selection stays available as an override.
+
+**§5 (what defines an operation):** a name, a trigger (the state that makes it right now), inputs, a typed output and
+an expectation model. Because `infinity_expectation_predictions` keys on `decision_type`, calibration was already
+per-operation.
+
+**§10 (open questions), with where they stand:** *how many verbs before the vocabulary is noise* — answered by
+decision 5; *what happens when the system is wrong about the operation* — the proposal pattern's dismissal is the
+cheap decline; *does the user ever pick* — the agent's objective box is the override; *reversibility* — every
+proposal acts only on confirmation, and phase advance can be reopened (`reopen_phase`).
