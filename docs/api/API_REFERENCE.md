@@ -882,7 +882,10 @@ or null)
 Check In Goal Route
 
 **Body:** amount: number (earned since the last check-in; negative for a loss), recorded_on: date | null (today when
-null; never in the future), note: string | null (500 at most)
+null; never in the future), note: string | null (500 at most), liquid_balance: number | null, monthly_burn: number |
+null (CAPACITY_AND_RUNWAY_SPEC §6.1: an optional runway reading recorded with the check-in, as of `recorded_on`, in the
+goal's currency when its unit is one; both or neither, checked before anything is written; the response then carries
+`runway_recorded: true`)
 
 GOALS_LAYER_SPEC §11.2. Records an amount against an active anchor goal; the goal's value is the sum of its check-ins and
 its progress that sum over its target (0 for a net loss). 422 for a goal not measured by a number, or not active; 404 for

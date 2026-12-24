@@ -11,7 +11,8 @@ owner: "app-team"
 **Status:** written 2026-08-16; **re-scoped 2026-12-23** against what has been built since (§3). **All six decisions
 taken by the owner 2026-12-23, as recommended** (§9). **Phase 1 built the same day** (§7): the table, `/apps/capacity`
 and the Runway panel on the MasterPlan page. **Phase 2 built 2026-12-23** (runway in the pace and phase-advance
-proposals). Phase 3 is not built. *(Until 2026-12-23 the line read "spec, not
+proposals). **Phase 3 built 2026-12-23** (runway asked for at the money check-in). Left: the planner line
+(decision 5). *(Until 2026-12-23 the line read "spec, not
 started", and §3, §4 and §6 described the August codebase.)*
 
 **What the re-scope changed, in one paragraph.** Two things the August spec planned to build now exist in another
@@ -221,6 +222,11 @@ monthly rhythm; a payday date returns only if the owner asks for one).
    so nothing else that reads a proposal sees it. `RunwayNote.jsx` shows it inside each proposal box, and asks for a
    reading when there is none.
 3. **Phase 3: at the check-in.** The optional line on the check-in form and the sentence in its reminder email (§6.1).
+   **Built 2026-12-23**: a goal whose unit is a three-letter currency code (Financial Freedom: USD) shows an optional
+   "runway" line on its check-in form; `POST /apps/goals/{id}/check-ins` takes `liquid_balance` and `monthly_burn`
+   (both or neither, checked before the check-in is written) and records the reading as of the check-in's date. The
+   reminder email adds one sentence when there is no reading or the latest is older than the check-in period (7 days
+   weekly, 31 monthly), worded as optional; a failure computing it never stops the reminder.
 4. **Then, by decision:** the planner context (decision 5) and the MCP read (decision 6).
 5. **Not planned:** non-freelance income into Worth (`SOAK_AUDIT` §8). Runway answers what that gap was mostly about;
    it reopens only if the owner asks.

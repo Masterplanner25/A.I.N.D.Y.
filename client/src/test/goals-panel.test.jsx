@@ -115,6 +115,36 @@ describe("GoalsPanel", () => {
     await waitFor(() => expect(updateGoal).toHaveBeenCalledWith("a", { check_in_cadence: "weekly" }));
   });
 
+  it("asks a money goal's check-in for runway, optionally, both numbers or neither", async () => {
+    // CAPACITY_AND_RUNWAY_SPEC §6.1
+    const getGoalsOverview = vi.fn().mockResolvedValue({
+      proposed: [],
+      goals: [
+        { id: "a", name: "Financial Freedom", source: "anchor", measure: "anchor", progress: 0.0012, status: "active",
+          target_value: 1000000, unit: "USD", objectives: [],
+          check_in: { cadence: "monthly", total: 1200, count: 2, last_on: "2026-11-30", due: true, recent: [] } },
+        { id: "p", name: "Posts", source: "stated", measure: "anchor", progress: 0.1, status: "active",
+          target_value: 100, unit: "posts", objectives: [],
+          check_in: { cadence: "monthly", total: 10, count: 1, last_on: "2026-11-30", due: false, recent: [] } },
+      ],
+      objectives: OBJECTIVES,
+    });
+    const checkInGoal = vi.fn().mockResolvedValue({});
+    await renderPanel({ getGoalsOverview, checkInGoal });
+
+    const goals = await screen.findAllByTestId("goal");
+    expect(goals[1].querySelector("[data-testid=check-in-runway]")).toBeNull(); // not a currency
+    fireEvent.change(screen.getByLabelText("Amount for Financial Freedom"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText("Available to spend, with Financial Freedom"), { target: { value: "21000" } });
+    expect(screen.getByTestId("check-in-runway")).toHaveTextContent("Both numbers, or neither.");
+    const button = goals[0].querySelector("button[type=submit]");
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Out each month, with Financial Freedom"), { target: { value: "3000" } });
+    fireEvent.click(button);
+    await waitFor(() => expect(checkInGoal).toHaveBeenCalledWith(
+      "a", { amount: 500, note: "", liquidBalance: 21000, monthlyBurn: 3000 }));
+  });
+
   it("reads a checked-in goal with nothing recorded as no check-in yet", async () => {
     const getGoalsOverview = vi.fn().mockResolvedValue({
       proposed: [],

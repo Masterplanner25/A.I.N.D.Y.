@@ -266,6 +266,9 @@ class GoalCheckInBody(BaseModel):
     amount: float  # earned since the last check-in; negative for a loss
     recorded_on: date | None = None
     note: str | None = Field(default=None, max_length=500)
+    # CAPACITY_AND_RUNWAY_SPEC §6.1, optional: a runway reading recorded with the check-in (both or neither)
+    liquid_balance: float | None = None
+    monthly_burn: float | None = None
 
 
 @router.post("/{goal_id}/check-ins")
@@ -282,9 +285,19 @@ def check_in_goal_route(
     user_id = str(current_user["sub"])
 
     def handler(_ctx):
+        from apps.masterplan.services import capacity
         from apps.masterplan.services.goal_seeding import check_in_goal
 
-        return _goal_call(lambda: check_in_goal(db, user_id, goal_id, amount=body.amount,
+        with_runway = _goal_call(lambda: capacity.check_reading(body.liquid_balance, body.monthly_burn))
+        view = _goal_call(lambda: check_in_goal(db, user_id, goal_id, amount=body.amount,
                                                 recorded_on=body.recorded_on, note=body.note))
+        if with_runway:
+            unit = view.get("unit") if isinstance(view, dict) else None
+            _goal_call(lambda: capacity.record(
+                db, user_id, liquid_balance=body.liquid_balance, monthly_burn=body.monthly_burn,
+                currency=unit if capacity.is_currency(unit) else None, as_of=body.recorded_on,
+                note="with the check-in"))
+            view = {**view, "runway_recorded": True}
+        return view
 
     return _execute_goals(request, "goals.check_in", handler, db=db, user_id=user_id)

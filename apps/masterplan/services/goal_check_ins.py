@@ -127,7 +127,8 @@ def _recipient(db, user_id) -> str | None:
     return getattr(user, "email", None)
 
 
-def reminder_message(goal: Goal, amount: float, count: int, last_on: str | None) -> tuple[str, str]:
+def reminder_message(goal: Goal, amount: float, count: int, last_on: str | None,
+                     runway: str | None = None) -> tuple[str, str]:
     unit = (goal.unit or "").strip()
     cadence = goal.check_in_cadence
     subject = f"{goal.name}: your {cadence} check-in"
@@ -138,8 +139,23 @@ def reminder_message(goal: Goal, amount: float, count: int, last_on: str | None)
             f"(a loss is a negative amount).\n\n"
             + (f"Recorded so far: {so_far}{target}, across {count} check-in{'s' if count != 1 else ''}.\n"
                if count else "Nothing recorded yet: until the first check-in the goal reads \"no check-in yet\".\n")
+            + (f"\n{runway}\n" if runway else "")
             + f"\nThis reminder comes once a {'week' if cadence == 'weekly' else 'month'} while a check-in is due.")
     return subject, body
+
+
+def _runway_line(db, goal: Goal, today: date) -> str | None:
+    """CAPACITY_AND_RUNWAY_SPEC §6.1: a money goal's reminder asks for runway when the reading is missing or older than
+    the check-in period. A failure here never stops the reminder."""
+    try:
+        from apps.masterplan.services.capacity import check_in_prompt, is_currency
+
+        if not is_currency(goal.unit):
+            return None
+        return check_in_prompt(db, goal.user_id, goal.check_in_cadence, today)
+    except Exception as exc:  # the reminder still goes without the line
+        logger.warning("[goals] runway line for goal %s skipped: %s", goal.id, exc)
+        return None
 
 
 def remind_due(db, send=None, today: date | None = None) -> list[dict[str, Any]]:
@@ -156,7 +172,8 @@ def remind_due(db, send=None, today: date | None = None) -> list[dict[str, Any]]
             from AINDY.platform_layer.email_channel import send_email as send
         amount, count = total(db, goal)
         last = (db.query(func.max(GoalCheckIn.recorded_on)).filter(GoalCheckIn.goal_id == goal.id).scalar())
-        subject, body = reminder_message(goal, amount, count, last.isoformat() if last else None)
+        subject, body = reminder_message(goal, amount, count, last.isoformat() if last else None,
+                                         runway=_runway_line(db, goal, today))
         to = _recipient(db, goal.user_id)
         result = (send(to=to, subject=subject, body=body, db=db, user_id=str(goal.user_id)) if to
                   else {"success": False, "error": "no recipient: the user has no email"})

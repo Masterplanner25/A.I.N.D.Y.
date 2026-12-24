@@ -91,6 +91,9 @@ ALLOWED = {
     "apps/masterplan/routes/capacity_router.py",
     # phase 2: runway as evidence on the pace and phase-advance proposals, attached at their routes
     "apps/masterplan/routes/masterplan_router.py",
+    # phase 3: asked for at the money check-in, its form and its reminder email (§6.1); neither measures the goal
+    "apps/masterplan/routes/goals_router.py",
+    "apps/masterplan/services/goal_check_ins.py",
 }
 _IMPORT = re.compile(r"apps\.masterplan(\.services)?\.capacity\b|\bCapacityDeclaration\b")
 
@@ -187,3 +190,70 @@ def test_the_phase_route_helper_measures_the_phase_it_would_open(db_session, own
     assert out["runway"]["until"] == "2027-03-01" and out["runway"]["needs_months"] is None
     assert _with_runway_for_phase(db_session, owner, {"proposed": False, "reason": "no_phases"}) == {
         "proposed": False, "reason": "no_phases"}
+
+
+# ── phase 3: asked for at the money check-in (§6.1) ─────────────────────────────────────────────────────────────────
+
+def test_a_check_in_carries_both_numbers_or_neither():
+    assert cap.check_reading(None, None) is False
+    assert cap.check_reading(12000, 3000) is True
+    for args in ((12000, None), (None, 3000), (-1, 3000)):
+        with pytest.raises(ValueError):
+            cap.check_reading(*args)
+
+
+def test_only_a_currency_unit_is_a_money_goal():
+    assert cap.is_currency("USD") and not cap.is_currency("posts") and not cap.is_currency(None)
+
+
+def test_the_prompt_asks_when_there_is_no_reading_or_it_is_older_than_the_period(db_session, owner):
+    assert "no runway reading yet" in cap.check_in_prompt(db_session, owner, "monthly", TODAY)
+    cap.record(db_session, owner, liquid_balance=1, monthly_burn=1, as_of="2026-12-10", today=TODAY)
+    assert cap.check_in_prompt(db_session, owner, "monthly", TODAY) is None
+    assert "13 days ago" in cap.check_in_prompt(db_session, owner, "weekly", TODAY)
+
+
+def _money_goal(db, owner, unit="USD"):
+    from apps.masterplan.services import goal_seeding as seeding
+    from apps.masterplan.services import goal_service as gs
+
+    goal = gs.create_goal(db, user_id=owner, name="Financial Freedom", source="anchor", measure="anchor",
+                          target_value=1_000_000, unit=unit, priority=0.9)
+    seeding.update_goal(db, owner, goal["id"], {"check_in_cadence": "monthly"})
+    return goal["id"]
+
+
+def test_the_money_reminder_asks_for_runway_and_another_does_not(db_session, owner, monkeypatch):
+    from apps.masterplan.services import goal_check_ins as ci
+
+    _money_goal(db_session, owner)
+    other = str(uuid.uuid4())
+    _money_goal(db_session, other, unit="posts")
+    monkeypatch.setattr(ci, "_recipient", lambda db, user_id: "someone@example.test")
+    sent = []
+    ci.remind_due(db_session, send=lambda **kw: sent.append(kw) or {"success": True})
+    mine = [m for m in sent if m["user_id"] == owner]
+    theirs = [m for m in sent if m["user_id"] == other]
+    assert len(mine) == 1 and "no runway reading yet" in mine[0]["body"] and "optional" in mine[0]["body"]
+    assert len(theirs) == 1 and "runway" not in theirs[0]["body"]
+
+
+def test_the_check_in_route_records_the_runway_with_it(app, client, mock_db, owner):
+    gid = _money_goal(mock_db, owner)
+    _as(app, owner)
+    response = client.post(f"/apps/goals/{gid}/check-ins",
+                           json={"amount": 500, "liquid_balance": 21000, "monthly_burn": 3000})
+    assert response.status_code == 200, response.text[:300]
+    body = _body(response)
+    assert body["runway_recorded"] is True and body["check_in"]["count"] == 1
+
+
+def test_half_a_runway_reading_refuses_the_check_in_before_anything_is_written(app, client, mock_db, owner):
+    gid = _money_goal(mock_db, owner)
+    _as(app, owner)
+    response = client.post(f"/apps/goals/{gid}/check-ins", json={"amount": 500, "liquid_balance": 21000})
+    assert response.status_code == 422
+    from apps.masterplan.services import goal_check_ins as ci
+    from apps.masterplan.services import goal_seeding as seeding
+
+    assert ci.total(mock_db, seeding._owned(mock_db, owner, gid)) == (0.0, 0)
