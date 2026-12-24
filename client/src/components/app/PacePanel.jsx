@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { confirmPace, dismissPace, getPaceProposal } from "../../api/masterplan.js";
 import { safeMap } from "../../utils/safe";
+import RunwayNote from "./RunwayNote.jsx";
 
 // The plan's pace: ETA drift read against its posture's tolerance, as a proposal. The house
 // pattern — system proposes, human confirms, or declines. `retarget` moves the target date to
@@ -121,6 +122,7 @@ export default function PacePanel({ planId, onReview = null }) {
             {proposal.direction === "behind" ? "The plan is behind its pace." : "The plan is ahead of its pace."}
           </p>
           <p style={{ margin: "0 0 8px", fontSize: "12px", color: "#a1a1aa" }}>{describe(proposal)}</p>
+          <RunwayNote runway={proposal.runway} kind="pace" />
           {named.length > 0 && (
             <ul style={{ margin: "0 0 8px 16px", padding: 0, fontSize: "11px", color: "#71717a" }}>
               {safeMap(named, (o, i) => (

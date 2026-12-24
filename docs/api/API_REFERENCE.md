@@ -1122,7 +1122,9 @@ Get Phase Advance Proposal — what the system proposes about the plan's current
 
 **Parameters:** plan_id (path): integer
 
-**Response 200:** proposed: boolean, reason: string | null, phase, next_phase, evidence
+**Response 200:** proposed: boolean, reason: string | null, phase, next_phase, evidence, runway
+
+`runway` (CAPACITY_AND_RUNWAY_SPEC §4, evidence only): {readings: [{scope, runway_months, as_of, staleness_days, stale, runs_out_on, short}], until (the end of the phase confirming would open, or of the current phase), needs_months (that phase's months), short, stale}; months and dates, never amounts; `readings` is empty when the caller has declared none.
 
 #### POST /apps/masterplans/{plan_id}/phase-advance/confirm
 Confirm Phase Advance — the human's half: closes the proposed phase, opens the next, carries open work forward and returns the review
@@ -1150,7 +1152,9 @@ that drifts past the tolerance. Reads only.
 
 **Parameters:** plan_id (path): integer
 
-**Response 200:** proposed: boolean, reason, direction: behind | ahead | null, evidence: {posture, tolerance_days, days_ahead_behind, eta_confidence, target_date, projected_completion_date, implied_posture, …}, options: [{decision, kind, label, consequence}], dismissed
+**Response 200:** proposed: boolean, reason, direction: behind | ahead | null, evidence: {posture, tolerance_days, days_ahead_behind, eta_confidence, target_date, projected_completion_date, implied_posture, …}, options: [{decision, kind, label, consequence}], dismissed, runway
+
+`runway` (CAPACITY_AND_RUNWAY_SPEC §4, evidence only): {readings: [{scope, runway_months, as_of, staleness_days, stale, runs_out_on, short}], until (the projected completion a retarget would move to), needs_months (null), short, stale}; months and dates, never amounts; `readings` is empty when the caller has declared none.
 
 #### POST /apps/masterplans/{plan_id}/pace/confirm
 Confirm Pace — `retarget` moves target_date to the projected completion (a refine), clears any

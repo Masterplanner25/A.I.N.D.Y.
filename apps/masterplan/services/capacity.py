@@ -145,3 +145,43 @@ def delete(db, user_id, reading_id: str, today: date | None = None) -> dict[str,
     db.delete(row)
     db.commit()
     return overview(db, user_id, today)
+
+
+# ── phase 2: runway as evidence on the pace and phase-advance proposals (§4) ───────────────────────────────────────
+
+DAYS_PER_MONTH = 30.44
+
+
+def _runs_out_on(view: dict[str, Any]) -> date | None:
+    """The day a reading's balance runs out with no new income, counted from the day it was true."""
+    months = view.get("runway_months")
+    if months is None:
+        return None
+    return date.fromisoformat(view["as_of"]) + timedelta(days=round(months * DAYS_PER_MONTH))
+
+
+def for_proposal(db, user_id, *, until: date | None, needs_months: int | None = None,
+                 today: date | None = None) -> dict[str, Any]:
+    """Runway beside a proposal: months, age, the day it runs out, and whether that is before `until` (the date the
+    proposal would commit to). Months and dates only, never the balance or the outgoings. Evidence: it changes what a
+    proposal says, never what confirming it does. `readings` is empty when nothing was declared."""
+    today = today or _today()
+    readings = []
+    for view in overview(db, user_id, today)["current"]:
+        out = _runs_out_on(view)
+        readings.append({
+            "scope": view["scope"],
+            "runway_months": view["runway_months"],
+            "as_of": view["as_of"],
+            "staleness_days": view["staleness_days"],
+            "stale": view["stale"],
+            "runs_out_on": out.isoformat() if out else None,
+            "short": bool(until and out and out < until),
+        })
+    return {
+        "readings": readings,
+        "until": until.isoformat() if until else None,
+        "needs_months": needs_months,
+        "short": any(r["short"] for r in readings),
+        "stale": any(r["stale"] for r in readings),
+    }

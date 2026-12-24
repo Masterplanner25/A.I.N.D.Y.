@@ -89,6 +89,8 @@ ALLOWED = {
     "apps/masterplan/models.py",
     "apps/masterplan/services/capacity.py",
     "apps/masterplan/routes/capacity_router.py",
+    # phase 2: runway as evidence on the pace and phase-advance proposals, attached at their routes
+    "apps/masterplan/routes/masterplan_router.py",
 }
 _IMPORT = re.compile(r"apps\.masterplan(\.services)?\.capacity\b|\bCapacityDeclaration\b")
 
@@ -141,3 +143,47 @@ def test_the_delete_route_is_the_owners_only(app, client, mock_db, owner):
     response = client.delete(f"/apps/capacity/{rid}")
     assert response.status_code == 200, response.text[:300]
     assert all(r["id"] != rid for r in _body(response)["recent"])
+
+
+# ── phase 2: runway beside the pace and phase-advance proposals (§4) ────────────────────────────────────────────────
+
+def test_a_proposal_gets_months_and_dates_never_amounts(db_session, owner):
+    cap.record(db_session, owner, liquid_balance=21000, monthly_burn=3000, as_of="2026-12-01", today=TODAY)
+    ev = cap.for_proposal(db_session, owner, until=date(2028, 1, 1), today=TODAY)
+    [r] = ev["readings"]
+    assert r["runway_months"] == 7.0 and r["runs_out_on"] == "2027-07-02"
+    assert r["short"] is True and ev["short"] is True and ev["stale"] is False
+    assert "liquid_balance" not in r and "monthly_burn" not in r
+    assert cap.for_proposal(db_session, owner, until=date(2027, 3, 1), today=TODAY)["short"] is False
+
+
+def test_no_reading_gives_no_readings_and_no_shortfall(db_session, owner):
+    ev = cap.for_proposal(db_session, owner, until=date(2028, 1, 1), today=TODAY)
+    assert ev["readings"] == [] and ev["short"] is False
+
+
+def test_the_pace_route_helper_measures_the_retarget_date(db_session, owner):
+    from apps.masterplan.routes.masterplan_router import _with_runway_for_pace
+
+    cap.record(db_session, owner, liquid_balance=9000, monthly_burn=3000)
+    result = {"proposed": True, "evidence": {"projected_completion_date": "2099-01-01T00:00:00+00:00",
+                                             "target_date": "2030-12-31T00:00:00+00:00"}}
+    out = _with_runway_for_pace(db_session, owner, result)
+    assert out["runway"]["until"] == "2099-01-01" and out["runway"]["short"] is True
+    assert out["proposed"] is True  # evidence only: the proposal itself is unchanged
+
+
+def test_the_phase_route_helper_measures_the_phase_it_would_open(db_session, owner):
+    from apps.masterplan.routes.masterplan_router import _with_runway_for_phase
+
+    cap.record(db_session, owner, liquid_balance=21000, monthly_burn=3000)
+    proposed = {"proposed": True, "phase": {"name": "Foundation"}, "evidence": {"window_end": None},
+                "next_phase": {"name": "Platform", "duration_months": 12}}
+    out = _with_runway_for_phase(db_session, owner, proposed)
+    assert out["runway"]["needs_months"] == 12 and out["runway"]["short"] is True
+    quiet = {"proposed": False, "phase": {"name": "Foundation"}, "evidence": {"window_end": "2027-03-01T00:00:00"},
+             "next_phase": {"name": "Platform", "duration_months": 12}}
+    out = _with_runway_for_phase(db_session, owner, quiet)
+    assert out["runway"]["until"] == "2027-03-01" and out["runway"]["needs_months"] is None
+    assert _with_runway_for_phase(db_session, owner, {"proposed": False, "reason": "no_phases"}) == {
+        "proposed": False, "reason": "no_phases"}

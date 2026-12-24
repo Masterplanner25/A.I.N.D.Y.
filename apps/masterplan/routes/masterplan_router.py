@@ -526,6 +526,49 @@ async def get_strategy_layer(
     return _with_execution_envelope(result)
 
 
+def _iso_day(value):
+    from datetime import date as _date
+
+    if not value:
+        return None
+    try:
+        return _date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return None
+
+
+def _with_runway_for_phase(db, user_id, result):
+    """CAPACITY_AND_RUNWAY_SPEC §4: the phase the proposal would open, against the person's runway. Evidence only."""
+    if not isinstance(result, dict) or result.get("phase") is None:
+        return result
+    from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+
+    from apps.masterplan.services.capacity import DAYS_PER_MONTH, for_proposal
+
+    nxt = result.get("next_phase") or {}
+    months = nxt.get("duration_months") if result.get("proposed") else None
+    if months:
+        until = _dt.now(_tz.utc).date() + _td(days=round(months * DAYS_PER_MONTH))
+    else:
+        until = _iso_day((result.get("evidence") or {}).get("window_end"))
+        months = None
+    result["runway"] = for_proposal(db, user_id, until=until, needs_months=months)
+    return result
+
+
+def _with_runway_for_pace(db, user_id, result):
+    """CAPACITY_AND_RUNWAY_SPEC §4: the date a retarget would commit to, against the person's runway. Evidence only:
+    a retarget past it is named, never refused."""
+    if not isinstance(result, dict) or "evidence" not in result:
+        return result
+    from apps.masterplan.services.capacity import for_proposal
+
+    ev = result.get("evidence") or {}
+    until = _iso_day(ev.get("projected_completion_date")) or _iso_day(ev.get("target_date"))
+    result["runway"] = for_proposal(db, user_id, until=until)
+    return result
+
+
 @router.get("/{plan_id}/phase-advance")
 @limiter.limit("60/minute")
 async def get_phase_advance_proposal(
@@ -542,7 +585,8 @@ async def get_phase_advance_proposal(
         from apps.masterplan.services.phase_advance import propose_phase_advance
 
         plan = assert_masterplan_owned(db, plan_id, user_id)
-        return propose_phase_advance(db, masterplan_id=plan.id, user_id=user_id)
+        result = propose_phase_advance(db, masterplan_id=plan.id, user_id=user_id)
+        return _with_runway_for_phase(db, user_id, result)
 
     result = await execute_with_pipeline(
         request=request,
@@ -665,7 +709,8 @@ async def get_pace_proposal(
         from apps.masterplan.services.pace import propose_pace_review
 
         plan = assert_masterplan_owned(db, plan_id, user_id)
-        return propose_pace_review(db, masterplan_id=plan.id, user_id=user_id)
+        result = propose_pace_review(db, masterplan_id=plan.id, user_id=user_id)
+        return _with_runway_for_pace(db, user_id, result)
 
     result = await execute_with_pipeline(
         request=request,

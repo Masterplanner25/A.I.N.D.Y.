@@ -10,7 +10,8 @@ owner: "app-team"
 
 **Status:** written 2026-08-16; **re-scoped 2026-12-23** against what has been built since (§3). **All six decisions
 taken by the owner 2026-12-23, as recommended** (§9). **Phase 1 built the same day** (§7): the table, `/apps/capacity`
-and the Runway panel on the MasterPlan page. Phases 2 and 3 are not built. *(Until 2026-12-23 the line read "spec, not
+and the Runway panel on the MasterPlan page. **Phase 2 built 2026-12-23** (runway in the pace and phase-advance
+proposals). Phase 3 is not built. *(Until 2026-12-23 the line read "spec, not
 started", and §3, §4 and §6 described the August codebase.)*
 
 **What the re-scope changed, in one paragraph.** Two things the August spec planned to build now exist in another
@@ -212,6 +213,13 @@ monthly rhythm; a payday date returns only if the owner asks for one).
    the modules that may read capacity). A reading is stale after 31 days.
 2. **Phase 2: in the proposals.** Runway in the pace evidence and in the phase-advance proposal (§4), with staleness.
    Evidence only: no flag needed, because nothing it changes acts without a confirmation.
+   **Built 2026-12-23**: the two proposal routes (`GET /apps/masterplans/{id}/pace` and `/phase-advance`) attach
+   `runway` from `capacity.for_proposal`: per scope, the months, the reading's age, the day it runs out (counted from
+   `as_of`), and `short` when that day is before the date the proposal commits to (the retarget's projected
+   completion; the phase confirming would open, from today for its `duration_months`; otherwise the current phase's
+   end). Months and dates only, never amounts. `pace.py` and `phase_advance.py` are unchanged: the routes attach it,
+   so nothing else that reads a proposal sees it. `RunwayNote.jsx` shows it inside each proposal box, and asks for a
+   reading when there is none.
 3. **Phase 3: at the check-in.** The optional line on the check-in form and the sentence in its reminder email (§6.1).
 4. **Then, by decision:** the planner context (decision 5) and the MCP read (decision 6).
 5. **Not planned:** non-freelance income into Worth (`SOAK_AUDIT` §8). Runway answers what that gap was mostly about;
