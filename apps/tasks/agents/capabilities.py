@@ -16,3 +16,4 @@ def register() -> None:
     register_tool_capabilities("task.create", ["manage_tasks"])
     register_tool_capabilities("task.complete", ["manage_tasks"])
     register_tool_capabilities("task.delete", ["manage_tasks"])
+    register_tool_capabilities("task.sequence", ["manage_tasks"])

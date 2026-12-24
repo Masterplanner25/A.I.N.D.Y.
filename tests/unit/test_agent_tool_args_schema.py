@@ -56,8 +56,8 @@ def test_every_app_tool_declares_an_args_schema():
     # describe. 15 until 2026-09-28 (`market.propose`), 16 until 2026-09-30 (`content.draft`), 17 until 2026-12-20
     # (`task.delete`), 18 until 2026-12-21 (`masterplan.propose`), 19 until 2026-12-22 (`seo.read_draft`,
     # `seo.propose`), 21 until the same day (`rippletrace.read_piece`, `find_pieces`, `propose`), 24 until 2026-12-23
-    # (`seo.analyze`).
-    assert len(tools) == 25, sorted(tools)
+    # (`seo.analyze`), 25 until the same day (`task.sequence`).
+    assert len(tools) == 26, sorted(tools)
 
     missing = sorted(name for name, entry in tools.items() if not isinstance(entry.get("args_schema"), dict))
     assert not missing, (

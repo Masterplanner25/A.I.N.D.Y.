@@ -36,6 +36,7 @@ _NOT_REFERENCEABLE = {"task.complete", "genesis.message"}
 _SHAPED = {
     "task.create": ("apps.tasks.agents.tools", "task_create"),
     "task.delete": ("apps.tasks.agents.tools", "task_delete"),
+    "task.sequence": ("apps.tasks.agents.tools", "task_sequence"),
     "arm.analyze": ("apps.arm.agents.tools", "arm_analyze"),
     "arm.generate": ("apps.arm.agents.tools", "arm_generate"),
     "arm.autotune": ("apps.arm.agents.tools", "arm_autotune"),

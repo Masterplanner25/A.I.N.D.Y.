@@ -2691,6 +2691,19 @@ Delete Task
 
 **Response 404:** the named task does not exist for the caller
 
+#### POST /apps/tasks/dependencies
+Set Task Dependencies Route — what a task waits on (COGNITIVE_OPERATIONS_SPEC §4.2)
+
+**Body:** name: string (required), after: [string] (the caller's task names this one waits on; empty clears it)
+
+A hard dependency: the task is `blocked` until those are completed. Replaces the list.
+
+**Response 200:** {task_name, status, after: [names]}
+
+**Response 404:** a named task does not exist for the caller
+
+**Response 422:** the order would make a cycle, or a task would wait on itself
+
 #### GET /apps/tasks/list
 List Tasks
 

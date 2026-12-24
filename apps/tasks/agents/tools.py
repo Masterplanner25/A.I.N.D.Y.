@@ -83,6 +83,31 @@ def register() -> None:
         egress_scope="internal",
     )(task_delete)
 
+    register_tool(
+        "task.sequence",
+        result_schema=TOOL_RESULTS["task.sequence"],
+        risk="low",
+        description=(
+            "Put the user's existing tasks in order, by their exact names: each task waits on the one before "
+            "it and is blocked until that one is completed. Use it when the user says what has to come "
+            "first, or asks to sequence work; never guess an order they did not give. Adds to what a task "
+            "already waits on. Returns {sequenced}: each task, its status, and what it now waits on."
+        ),
+        args_schema={
+            "required": ["task_names"],
+            "properties": {"task_names": {"type": "array", "description": "exact task names, first to last"}},
+        },
+        capability="tool:task.sequence",
+        required_capability="manage_tasks",
+        category="task",
+        egress_scope="internal",
+    )(task_sequence)
+
+
+def task_sequence(args: dict, user_id: str, db) -> dict:
+    data = _dispatch_tool_syscall("sys.v1.task.sequence", args, user_id, capability="task.update")
+    return {"sequenced": data.get("sequenced") or []}
+
 
 def task_create(args: dict, user_id: str, db) -> dict:
     data = _dispatch_tool_syscall("sys.v1.task.create", args, user_id, capability="task.create")

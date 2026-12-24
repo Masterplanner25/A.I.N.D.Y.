@@ -10,7 +10,9 @@ owner: "app-team"
 
 **Status:** written 2026-08-06; **re-scoped 2026-12-23** against what has been built since (§2). **All five decisions
 taken by the owner 2026-12-23, as recommended** (§6). **Phase 1 (the ETA's phase term, §4.1) built the same day**;
-phases 2 and 3 are not built. *(Until 2026-12-23 the line read
+**phase 2 (recording dependencies, §4.2) built the same
+day**; phase 3 is not built. **The anchor stays 2030-12-31** (owner, 2026-12-23): the phases as declared run about 8
+months past it, and that gap is a real signal, not a date to move. *(Until 2026-12-23 the line read
 "spec, not started", and the rollout planned to surface the loop's decision types and grow them into a vocabulary.)*
 
 **What the re-scope found, in one paragraph.** The August thesis holds: an operation should produce something the
@@ -160,6 +162,13 @@ tolerance.
   cannot read an earlier step's result (FR-46), so a run cannot create and link in one go.
 - **On the task row** (MasterPlan page): an optional "after" picker from the plan's open tasks.
 - Nothing infers dependencies. They are declared, like everything else that drives the plan.
+
+**Built 2026-12-23**: `task_service.set_task_dependencies` (replace) and `sequence_tasks` (chain, adding), both by
+name and both checking the proposed edges for a cycle before writing; `sys.v1.task.sequence` and the agent tool
+`task.sequence` (`task_names`, first to last, risk low); `POST /apps/tasks/dependencies`; on the Tasks page each open
+task has **⇢ After…** (the other open tasks, ticked) and shows "After: …". The picker is on the Tasks page, where task
+rows live, not the MasterPlan page. A dependency is hard, so a waiting task reads `blocked` until its predecessors are
+completed (`start_task` and `complete_task` already refused it).
 
 ### 4.3 Show the sequence (phase 3)
 

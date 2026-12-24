@@ -2,6 +2,7 @@
 import logging
 
 from fastapi import APIRouter, Depends, BackgroundTasks, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from AINDY.core.execution_gate import to_envelope
 from AINDY.core.execution_helper import execute_with_pipeline_sync
@@ -317,6 +318,45 @@ def delete_task(
     # 500 internal_error — the pre-pipeline-raise shape now guarded against in CI.
     if _not_found:
         raise HTTPException(status_code=404, detail=f"Task '{task.name}' not found")
+    return response
+
+
+class TaskAfter(BaseModel):
+    name: str
+    after: list[str] = []  # the tasks this one waits on, by name; empty clears it
+
+
+@router.post("/dependencies")
+@limiter.limit("30/minute")
+def set_task_dependencies_route(
+    request: Request,
+    body: TaskAfter,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Set what a task waits on (COGNITIVE_OPERATIONS_SPEC §4.2): a hard dependency, so the task is
+    blocked until those are completed. Replaces the list; an empty list clears it. 404 for an unknown
+    name, 422 for a cycle or a task waiting on itself, raised after the pipeline returns."""
+    user_id = str(current_user["sub"])
+    _refused: list[tuple[int, str]] = []
+
+    def handler(_ctx):
+        from apps.tasks.services.task_service import set_task_dependencies
+
+        try:
+            return set_task_dependencies(db, user_id=user_id, name=body.name, after=body.after)
+        except LookupError as exc:
+            _refused.append((404, str(exc)))
+        except ValueError as exc:
+            _refused.append((422, str(exc)))
+        return {"task_name": body.name, "after": []}
+
+    response = _execute_tasks(
+        request, "tasks.dependencies", handler, db=db, user_id=user_id,
+        input_payload={"task_name": body.name},
+    )
+    if _refused:
+        raise HTTPException(status_code=_refused[0][0], detail=_refused[0][1])
     return response
 
 
