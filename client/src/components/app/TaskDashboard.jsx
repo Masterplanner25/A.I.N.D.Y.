@@ -255,10 +255,8 @@ export default function TaskDashboard() {
 
   // What a task waits on, by name: its `depends_on` ids resolved against the list.
   const afterNames = (task) => {
-    const byId = new Map(tasks.map((t) => [t.task_id, t.task_name]));
-    return (task.depends_on || [])
-      .map((d) => byId.get(typeof d === "object" ? d.task_id : d))
-      .filter(Boolean);
+    const byId = new Map(safeMap(tasks, (t) => [t.task_id, t.task_name]));
+    return safeMap(task.depends_on || [], (d) => byId.get(typeof d === "object" ? d.task_id : d)).filter(Boolean);
   };
 
   const openOrdering = (task) => {
