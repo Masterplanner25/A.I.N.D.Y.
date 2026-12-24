@@ -1,5 +1,6 @@
 """Masterplan app ORM models."""
 
+from apps.masterplan.capacity import CapacityDeclaration
 from apps.masterplan.goal_state import GoalState
 from apps.masterplan.goals import Goal, GoalCheckIn, GoalObjective
 from apps.masterplan.masterplan import GenesisSessionDB, MasterPlan
@@ -27,6 +28,7 @@ from apps.masterplan.market_model import (
 )
 
 __all__ = [
+    "CapacityDeclaration",
     "GenesisSessionDB",
     "Goal",
     "GoalCheckIn",

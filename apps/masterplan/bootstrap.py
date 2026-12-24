@@ -55,6 +55,7 @@ def _register_models() -> None:
 def _register_routers() -> None:
     from AINDY.platform_layer.registry import register_router
     from apps.masterplan.routes.genesis_router import router as genesis_router
+    from apps.masterplan.routes.capacity_router import router as capacity_router
     from apps.masterplan.routes.goals_router import router as goals_router
     from apps.masterplan.routes.works_router import router as works_router
     from apps.masterplan.routes.market_router import router as market_router
@@ -64,6 +65,7 @@ def _register_routers() -> None:
 
     register_router(genesis_router)
     register_router(goals_router)
+    register_router(capacity_router)
     register_router(works_router)
     register_router(market_router)
     register_router(resolution_router)

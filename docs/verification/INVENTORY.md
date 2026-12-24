@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-22"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -17,13 +17,13 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 311 (209 called by the client, 102 not) | 35 (mounted under `/apps`) |
+| `/apps` routes | 314 (212 called by the client, 102 not) | 35 (mounted under `/apps`) |
 | Syscalls | 98 | 24 |
 | Agent tools | 25 | 0 |
 | Scheduled jobs | 17 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
-| Tables | 95 | 39 |
+| Tables | 96 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
 | `AINDY_*` flags read by our code | 55 | |
 
@@ -40,7 +40,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
 | identity | yes |  | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
-| masterplan |  | identity | 88 | 12 | 19 | 4 | 4 | 14 | 16 | 1 | 27 |
+| masterplan |  | identity | 91 | 12 | 19 | 4 | 4 | 14 | 16 | 1 | 28 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
@@ -258,8 +258,11 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## masterplan
 
-**Routes (88).** — = no client code calls it.
+**Routes (91).** — = no client code calls it.
 
+- `GET /apps/capacity`
+- `POST /apps/capacity`
+- `DELETE /apps/capacity/{reading_id}`
 - `POST /apps/genesis/audit`
 - `GET /apps/genesis/draft/{session_id}`
 - `POST /apps/genesis/import`
@@ -361,7 +364,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Nodus workflows (1):** `apps/masterplan/nodus/resolution_check_v1.nd`
 
-**Tables (27):** `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_proposals`, `plan_refinements`, `plan_strategies`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
+**Tables (28):** `capacity_declarations`, `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_proposals`, `plan_refinements`, `plan_strategies`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
 
 ## memory
 
