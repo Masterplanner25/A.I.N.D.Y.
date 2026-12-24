@@ -1,6 +1,6 @@
 ---
 title: "Worldview and Knowledge — what the partner knows, and how it knows it"
-last_verified: "2026-08-23"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -8,17 +8,22 @@ owner: "app-team"
 
 # Worldview and Knowledge
 
-> **2026-09-27:** open decision 4 (*where knowledge/work lives*) is answered for layer 4 in [`WORK_MODEL_SPEC.md`](./WORK_MODEL_SPEC.md) §3: a small declared store for intent, projections over existing domains for measurement. Layers 2–3 (positions) stay here.
+**Status:** written 2026-08-23; **re-scoped 2026-12-23** against what has been built since (§2). Of the five layers,
+three now exist in other specs; **positions** (layers 2–3) are the one still with nothing. Seven decisions are open
+(§6), each with a recommendation. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
+decision 4.)*
 
-**Origin:** an owner conversation. §2 is audited fact; the rest is proposal.
+**What the re-scope found, in one paragraph.** August assumed positions would come from conversation through a model
+deciding what the person believes, and asked whether to generalise the identity evidence model. Since then two things
+changed the answer. The owner's **published writing is in memory** (1,207 passages from about 200 pieces, #435): that
+is where the owner states positions, in their own words, with dates. And the **propose-then-confirm** pattern the
+August text asked for already runs at scale on the owner's facts: 319 claims about their Works decided (140 confirmed,
+43 denied, 136 skipped), and a denied one is never said again (the drafter's NEVER SAY list). So positions are proposed
+from the owner's writing, each citing the passages, and the owner confirms, denies or skips them — the claims model,
+not the identity vote model. Conversations stay out: the directing-time decision keeps prompt text off the server.
 
-**Framing constraint, stated first because it changes the design.** A.I.N.D.Y. is a *persistent
-execution partner*, not an assistant. The prevailing "what your assistant knows" architecture
-collapses everything into chat history, profile facts, preferences and connected documents. That is
-one slice, and it is the wrong shape for a partner that acts. **Nothing in this spec should import
-assistant vocabulary.**
-
-The distinction that opens it:
+**Framing constraint (August, unchanged).** A.I.N.D.Y. is a persistent execution partner, not an assistant. Nothing
+here imports assistant vocabulary.
 
 - **Memory** answers *"what do I know about you?"*
 - **Worldview** answers *"how have you come to understand the world?"*
@@ -26,149 +31,169 @@ The distinction that opens it:
 
 ---
 
-## 1. Five layers, deliberately not merged
+## 1. Five layers, deliberately not merged — and where each lives now
 
-| Layer | Holds | Example |
+| Layer | Holds | Where it lives (12-23) |
 |---|---|---|
-| **Personal context** | facts and preferences | "works this way", "uses these tools" |
-| **Worldview** | durable positions, principles, heuristics, distinctions | *capability ≠ product*; *commitment creates responsibility* |
-| **Key positions** | recent conclusions, some of which become worldview | *approval alone is not governance* |
-| **Knowledge / work** | what has been researched, built, written, reasoned through | the MasterPlan, the specs, the CLI review corpus |
-| **Active state** | current priorities, unresolved decisions, open questions | what `SESSION_HANDOFF.md` carries today |
+| **Personal context** | facts and preferences | the identity profile (`apps/identity`); thinly fed (4 signals, 1 dimension) |
+| **Worldview** | durable positions, principles, heuristics, distinctions | **nothing** — this spec |
+| **Key positions** | recent conclusions, some of which become worldview | **nothing** — this spec (a position's state, §4.2) |
+| **Knowledge / work** | what has been researched, built, written | the **Work model** (10 Works, presence, confirmed claims; `WORK_MODEL_SPEC`) and the published writing in memory (`content_archive`, #435) |
+| **Active state** | priorities, unresolved decisions, open questions | the plan, its proposals, the Goals layer, runway |
 
-Collapsing these is what produces "Shawn likes X, Shawn is working on Z" — true, and almost
-useless to a partner that has to act.
+Collapsing these is what produces "Shawn likes X, Shawn is working on Z" — true, and almost useless to a partner
+that has to act.
 
 ---
 
-## 2. What exists today — audited 2026-08-23
+## 2. What exists today — audited 2026-12-23
 
-### 2.1 The evidence machinery is already built, and has never been used
+### 2.1 The owner's positions are already written down, in memory
 
-`apps/identity` implements exactly the mechanism this needs, applied to *traits*:
+`content_archive` (WORK_MODEL_SPEC §5, phase B, 09-30) stores the owner's articles as memory nodes, source
+`published_work`, tagged with the piece, its series and its Works: **1,207 passages** on 2026-12-23, from DEV,
+Substack and Medium, cross-posts collapsed. Recall returns them (`memory.recall` with `tags=["published_work"]`).
 
-| `IdentitySignal` column | role |
+That is the source August lacked. A published piece argues positions, in the owner's words, with a date: *capability
+≠ product* is a sentence the owner wrote, not something a model has to guess from a chat.
+
+### 2.2 Propose-then-confirm runs at scale on facts
+
+`resolution_claims` holds the owner's decisions on claims about their Works: **140 confirmed, 43 denied, 136
+skipped**. The drafter writes only confirmed claims and lists denied ones under **NEVER SAY** (`draft_service`). That
+is August's three requirements met for facts:
+
+1. **provenance** — each claim comes from an engine answer or a source, kept;
+2. **confidence** — the person's decision replaces the model's guess;
+3. **correction outweighs inference** — a denied claim is never asserted again.
+
+### 2.3 The identity evidence model is fed, barely
+
+`identity_signals`: 4 rows, 1 dimension (0 in August). The recency-decayed vote (`identity_inference_service`) is the
+right model for traits observed from behaviour. It is the wrong one for positions, which the person states and can
+confirm; §4.1.
+
+### 2.4 "Insight" is still telemetry, and now also the owner's writing
+
+`memory_nodes` holds 4,159 rows: 4,054 typed `insight`, of which 1,207 are the published passages and 2,847 runtime
+telemetry (`execution.started …`). The August naming rule stands: positions get their own table and the word
+**position**, never `insight`.
+
+### 2.5 Documents and knowledge
+
+August's worked example (MasterPlan V4 imported as one 23,124-character turn, nothing extracted) is overtaken: the
+strategy layer seeds objectives, phases and strategies from the Genesis draft, and refine/revise keep the plan's
+history. What is still missing is the same thing for the person: the positions behind the plan.
+
+### 2.6 What is deliberately not a source
+
+**Conversations.** `DIRECTING_TIME_SPEC` decision 3: a prompt's text is never stored or sent; only times and ids
+leave the laptop. Extracting positions from Claude Code transcripts would reverse that, and is out of scope unless
+the owner decides otherwise.
+
+---
+
+## 3. The re-scoped claim
+
+A position is something the owner holds, **stated in their writing and confirmed by them**, with the passages that
+state it. The system proposes; the owner decides; a denied position is never proposed or used again. Positions feed
+the **loop** — what the agent plans with and what the drafter writes from — and **never the score**.
+
+---
+
+## 4. Design
+
+### 4.1 The model
+
+New app-owned table, `positions`, owned by `memory` or `masterplan` (decision 3):
+
+| Column | Notes |
 |---|---|
-| `dimension` / `value` | the claim |
-| `weight` | evidence strength of one observation |
-| `event_type` | **provenance** (`arm_analysis_complete`, `masterplan_locked`, …) |
-| `created_at` | recency, for decay |
+| `id`, `user_id` | |
+| `statement` | one sentence, in the owner's terms (*"Capability is not a product"*) |
+| `position_key` | normalised statement, so a re-proposal of a denied position is recognised (the `claim_key` precedent) |
+| `status` | `proposed` → `held` (confirmed) \| `denied` \| `skipped`; a held one can later be `abandoned` (§4.2) |
+| `first_stated` | the date of the earliest passage that states it |
+| `last_developed` | the latest passage that states or develops it |
+| `source` | `writing` (proposed from published work) \| `stated` (entered by the owner) |
+| `decided_at`, `created_at` | |
 
-`identity_inference_service` re-derives each dimension as a recency-decayed weighted vote:
-`CONFIDENCE_THRESHOLD = 0.6`, `MIN_SUPPORT = 2.0`, `SWITCH_MARGIN = 0.15` (hysteresis so one
-off-pattern event cannot churn the profile), 30-day half-life.
+And `position_evidence`: (`position_id`, `memory_node_id` or piece id, `quote` ≤ 300 characters, `published_on`). The
+evidence is the provenance: *first emerged February 2026, developed in 17 pieces, last August 2026*, each openable.
 
-**That is provenance, confidence, support, decay and hysteresis — the exact properties a worldview
-layer requires — already written, tested and shipped.**
+Not a generalised `IdentitySignal`: traits are inferred from behaviour by a decaying vote; positions are stated and
+decided. Copying the claims pattern, not the vote, is the August decision 1 answered.
 
-**`identity_signals` currently holds 0 rows across 0 dimensions.** The machinery has never been
-fed. This is the repo's most common defect shape (`RECURRING_DEFECT_PATTERNS.md` §5: built to spec,
-one wire short of a surface).
+### 4.2 States
 
-**So worldview is not greenfield. It is the same evidence model over a different subject** —
-positions instead of traits — and the honest first question is whether to generalise
-`IdentitySignal` or copy its shape.
+`proposed → held → abandoned`, plus `denied` and `skipped` for a proposal.
 
-### 2.2 The word "insight" is already taken, by telemetry
+- **Held** is the owner's confirmation.
+- **Abandoned** is the owner saying *I used to hold this and stopped*. Kept, never deleted: how someone changed their
+  mind is information (August §3).
+- **Evolving / challenged** (August's lifecycle) come later, from new writing (§4.4, phase D): a new piece that
+  restates a held position extends `last_developed`; one that contradicts it is proposed as a challenge for the owner
+  to decide.
 
-`memory_nodes` holds **1,773 rows**:
+### 4.3 Where positions come from
 
-| node_type | count | what it actually is |
-|---|---|---|
-| `insight` | **1,760** | `execution.started from genesis`, `Latency spike detected at 18472.16ms` |
-| `outcome` | 12 | |
-| `decision` | 2 | `Masterplan locked: V1 (posture: Accelerated…)` |
+1. **The owner's published writing** (decision 1). A job reads the archived passages piece by piece and proposes
+   positions, each with the quotes that state it. A backfill once over the catalogue, then each newly archived piece.
+   A paid model call, on the owner's key (`llm_client`, FR-59), behind `@outward_job` so the laptop's dev stack never
+   runs it.
+2. **Stated by the owner** at any time, with no evidence required.
+3. **Never** from conversations (§2.6), and never silently: nothing is used until it is held.
 
-**99% of what this system calls an "insight" is runtime telemetry.** Reusing the word for the
-user's positions would collide head-on, and `insight` also appears 60 times in `apps/` meaning
-ARM code-analysis output and rippletrace trace insights. This spec uses **position** instead, and
-any implementation must pick a distinct node type.
+### 4.4 What consumes held positions
 
-`worldview`, `belief` and `conviction` appear **0 times** in `apps/`.
+- **The planner** (decision 4): a short block, *"The user holds: …"*, the held positions most related to the
+  objective, capped like the other context blocks.
+- **The drafter** (`content.draft`): held positions as a *the person holds* list beside the confirmed facts, and
+  denied ones beside NEVER SAY, so a draft argues the owner's positions and never one they rejected.
+- **Not the Infinity score**, no KPI, no goal (decision 5).
+- **Not MCP** until decided (decision 6).
 
-### 2.3 Documents are already not knowledge — demonstrated today
+### 4.5 Where the owner sees them
 
-MasterPlan V4 was imported on 2026-08-23 (Genesis session 7): **23,124 characters stored verbatim
-as one transcript turn.** The system now holds the document. It does not hold:
-
-> the objectives · the systems involved · which decisions are already made · which assumptions
-> underpin them · which questions are unresolved · which component superseded an earlier approach ·
-> which conversation caused that change
-
-Genesis extracted `vision_summary` and `time_horizon` at confidence 0.6, and returned
-`mechanism_summary: null`, `assets_summary: null`, `inferred_domains: []`, `inferred_phases: []`.
-
-**That gap is this spec's clearest worked example**, and it is live rather than hypothetical.
+A **Worldview** panel (decision 7): proposals to confirm, deny or skip, each with its quotes and dates; the held
+positions with *first stated / last developed / N pieces*; abandoned ones kept and collapsed.
 
 ---
 
-## 3. States, because a worldview that cannot change becomes a caricature
+## 5. Rollout
 
-A position is never simply true. It has a lifecycle:
-
-`emerging → established → evolving → challenged → abandoned`
-
-**Abandoned positions are retained, not deleted.** "You used to hold this and stopped" is
-information about how someone thinks, and deleting it is how a model of a person turns into a
-flattering fossil. Same reasoning as the refine spec's retained strategies, and as
-`score_history` being append-only.
-
-### Provenance is the feature, not the metadata
-
-The useful surface is not *"you believe capability ≠ product"*. It is:
-
-```
-Capability ≠ Product
-  first emerged   February 2026
-  reinforced      17 conversations
-  last developed  August 2026
-  related         agents · tool access · authority · execution architecture
-  trajectory      observation → architectural principle → product-design principle
-```
-
-…and then the ability to open the conversations where it developed.
-
-### Inferred is not the same as known
-
-Once a system represents positions rather than messages, **a wrong inference is far more
-consequential than a wrong fact**. Three requirements follow, and they are not optional:
-
-1. every position carries **provenance** — what evidence produced it;
-2. every position carries **confidence**, and the surface shows it;
-3. the person can **correct** it, and the correction outweighs inference.
-
-`identity_inference_service` already models 1 and 2. It does not model 3.
+1. **Phase A — model, stated positions, panel.** Tables, migration, routes, the panel; the owner can state and abandon
+   positions. Nothing reads them yet.
+2. **Phase B — proposals from writing.** The extraction job: a sample of ten pieces first, read by the owner before the
+   backfill runs on the rest, so the extraction prompt is judged on real output before it spends.
+3. **Phase C — consumers.** The planner block and the drafter's lists.
+4. **Phase D — evolution.** New writing extends `last_developed` or proposes a challenge.
 
 ---
 
-## 4. Open decisions
+## 6. Decisions — open, each with a recommendation
 
-1. **Generalise or copy?** Make `IdentitySignal` subject-agnostic, or add a parallel
-   `PositionSignal`. Generalising risks entangling two things that may need to diverge; copying
-   duplicates a tested mechanism.
-2. **What produces a position?** Identity signals come from domain events. Positions plausibly come
-   from conversation — which means an extraction step, which means a model deciding what someone
-   believes. That is precisely where wrong inference is most costly, and it argues for
-   proposed-then-confirmed rather than silent recording.
-3. **Does this feed the algorithm?** Under this repo's sorting rule — *does it feed the score, the
-   loop, or neither?* — worldview is most plausibly **loop**, not score. Nothing here should move a
-   KPI, and saying so early prevents it being wired in by accident.
-4. **Where does knowledge/work live?** MasterPlan, specs and research already exist as artifacts
-   across domains. Whether "knowledge" is a new store or a projection over existing domains is
-   unresolved, and the answer determines whether this is one surface or a view.
-5. **First-class surface or part of Memory?** The owner's instinct is first-class. Worth noting
-   `apps/memory`'s recall already returns telemetry rather than meaning, so building on it without
-   fixing that inherits the problem.
+1. **Sources:** *Recommended: the owner's published writing, plus positions the owner states.* Conversations stay out
+   (§2.6).
+2. **Proposed then confirmed, never silent; a denied position is never proposed or used again.** *Recommended: yes*,
+   the claims pattern.
+3. **Owning domain:** *Recommended: `masterplan`*, beside Works and claims, where the drafter and the planner context
+   already read; `memory` holds the passages, and positions cite them by id.
+4. **The planner sees held positions:** *Recommended: yes*, a capped block of the related ones.
+5. **Never the score:** *Recommended: yes*, stated and guarded by a test, as runway is.
+6. **MCP (claude.ai, ChatGPT):** *Recommended: not at first.* Decide after the first held set exists; they come from
+   public writing, but the selection is the owner's.
+7. **Where the panel lives:** *Recommended: the Memory page*, as a Worldview section: positions are about how the owner
+   thinks, not the plan. Alternative: beside Works on the MasterPlan page.
+
+Phase B's cost, for decision-making: about 200 pieces, about 1,207 passages; one model pass per piece at a few
+thousand tokens is roughly a dollar or two on a small model, more on `gpt-5.5`. The sample of ten in phase B gives the
+real number before the backfill.
 
 ---
 
-## 5. Relationship to the refine spec
+## 7. Relationship to the refine spec (August, unchanged)
 
-`MASTERPLAN_REFINE_VS_REVISE_SPEC` and this one are siblings, and it is the same idea applied twice:
-
-- **Refine** — the *plan's* model evolves through execution.
-- **Worldview** — the *person's* model evolves through work.
-
-Both keep history rather than overwriting state, both distinguish "this changed" from "this was
-replaced", and both are the Observe → Refine loop pointed at a different subject. The system
-already applies that loop to a score. These apply it to the plan and to the thinking behind it.
+`MASTERPLAN_REFINE_VS_REVISE_SPEC` and this one are siblings: **refine**, the plan's model evolves through execution;
+**worldview**, the person's model evolves through work. Both keep history rather than overwriting state, and both
+distinguish "this changed" from "this was replaced".
