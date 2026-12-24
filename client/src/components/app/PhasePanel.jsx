@@ -13,6 +13,7 @@ import {
   dismissStrategyConclusion,
 } from "../../api/masterplan.js";
 import { safeMap } from "../../utils/safe";
+import RunwayNote from "./RunwayNote.jsx";
 import { describeHours } from "../../utils/effort.js";
 import { refusalMessage } from "../../lib/apiError.js";
 
@@ -396,6 +397,7 @@ export default function PhasePanel({ planId, onReview = null }) {
             {describeEvidence(proposal)}
             {proposal.next_phase && ` Confirming opens ${proposal.next_phase.name}.`}
           </p>
+          <RunwayNote runway={proposal.runway} kind="phase" />
           <div style={{ display: "flex", gap: "8px" }}>
             <button
               onClick={handleConfirm}
