@@ -1,6 +1,6 @@
 ---
 title: "MasterPlan Redesign Brief"
-last_verified: "2026-08-22"
+last_verified: "2026-12-23"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -8,7 +8,22 @@ owner: "app-team"
 
 # MasterPlan — Redesign Brief
 
-**Status:** diagnosis complete, no decision taken. Written 2026-08-01.
+**Status: overtaken (checked against the code 2026-12-23).** Written 2026-08-01 as a diagnosis with options and no
+decision. Since then every option was taken or answered by later work:
+
+| Option / question | Outcome |
+|---|---|
+| 1. Surface what exists | The MasterPlan page now shows the plan map, ETA, pace, phases, goals, runway and the plan detail |
+| 2. Connect the AI's output to the physics | Replaced by the strategy layer: objectives, phases and strategies seeded from Genesis (`STRATEGY_LAYER_SPEC`, 09-07) |
+| 3. Build Layer 2 (edit what the plan measures) | Refine and revise (`MASTERPLAN_REFINE_VS_REVISE_SPEC`), the Goals panel's editable targets |
+| 4. Genesis as a partner or a funnel (Q3) | A partner (owner): transcript, self-declared readiness, a free-text import that seeds a session |
+| 5. Import / upload | `POST /apps/genesis/import` |
+| Q1. books / studio / playbooks / platform | Vestigial: they feed only the fallback `evaluate_phase`, unused by a plan with phases |
+| Q2. What phase progression means | Work complete or the window elapsed, as a proposal the person confirms |
+| Q4. Goal as plan physics or its own layer | Its own user-level layer (D2, 2026-11-08) |
+
+§8's defects: the lock route now raises inside the pipeline (#3), `evaluate_phase` exists once (#4), the unreferenced
+`MasterPlanInput` copy is gone (#5), and import exists (#6). The rest of this document is kept as written.
 **Origin:** walk-log item 18 follow-on. Owner asked for a scope look at the MasterPlan domain;
 the investigation was widened after the original build docs were consulted.
 
