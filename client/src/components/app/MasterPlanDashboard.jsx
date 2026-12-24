@@ -259,8 +259,12 @@ function ETAProjectionPanel({ planId }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
         <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
           <span style={{ fontSize: "11px", color: "#71717a", fontWeight: "700", letterSpacing: "0.05em" }}>ETA PROJECTION</span>
-          {(projection.projection_basis === "cascade" || projection.projection_basis === "duration") &&
-          <span title={projection.projection_basis === "duration" ? "Continuous-time projection (effort-weighted critical path)" : "Dependency-aware projection (critical path)"} style={{ fontSize: "9px", color: "#00ffaa", border: "1px solid #14532d", borderRadius: "4px", padding: "1px 5px" }}>{projection.projection_basis}</span>
+          {(projection.projection_basis === "cascade" || projection.projection_basis === "duration" || projection.projection_basis === "phases") &&
+          <span title={{
+            duration: "Continuous-time projection (effort-weighted critical path)",
+            cascade: "Dependency-aware projection (critical path)",
+            phases: "The current phase's end (its window, or its open work at your pace if later), then each later phase at its declared length",
+          }[projection.projection_basis]} style={{ fontSize: "9px", color: "#00ffaa", border: "1px solid #14532d", borderRadius: "4px", padding: "1px 5px" }}>{projection.projection_basis}</span>
           }
         </span>
         <span style={{ fontSize: "11px", color: confidenceColor }}>{projection.eta_confidence}</span>
@@ -282,7 +286,13 @@ function ETAProjectionPanel({ planId }) {
         <p style={{ margin: "3px 0" }}>
           {projection.completed_tasks} / {projection.total_tasks} tasks complete
         </p>
-        {typeof projection.critical_depth === "number" && projection.critical_depth > 1 &&
+        {projection.current_phase_end &&
+        <p style={{ margin: "3px 0" }} data-testid="eta-phases">
+            <strong>Phases:</strong> {`current ends ~${projection.current_phase_end}`}
+            {projection.later_phases ? `, then ${projection.later_phases} more at their declared length` : ""}
+          </p>
+        }
+        {projection.projection_basis !== "phases" && typeof projection.critical_depth === "number" && projection.critical_depth > 1 &&
         <p style={{ margin: "3px 0" }}>
             <strong>Critical chain:</strong> {`${projection.critical_depth} deep`}
           </p>

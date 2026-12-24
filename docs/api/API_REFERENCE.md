@@ -1200,11 +1200,15 @@ Reopen Phase — reverse a confirmation; only the most recently closed phase can
 **Response 200:** reopened, stepped_back, plan_phase: integer; 409 when the phase is not complete or not the most recently closed
 
 #### GET /apps/masterplans/{plan_id}/projection
-Get Masterplan Projection
+Get Masterplan Projection — recalculates and stores the plan's ETA
 
 **Parameters:** plan_id (path): integer
 
-**Response 200:** unspecified
+**Response 200:** velocity, projected_completion_date, days_ahead_behind (against `anchor_date`), eta_confidence,
+task counts, critical_depth, remaining_effort, critical_path_effort, work_velocity, `projection_basis` (phases |
+duration | cascade | velocity | insufficient_data), `current_phase_end`, `later_phases`. On `phases`
+(COGNITIVE_OPERATIONS_SPEC §4.1): the current phase ends at the later of its window and its open work at the
+person's pace, never before today, and each later phase adds its declared months.
 
 #### POST /apps/masterplans/{plan_id}/strategies
 Create Strategy — how a phase gets done; weeks or months, finishes with a verdict (`STRATEGY_LAYER_SPEC` §5)
