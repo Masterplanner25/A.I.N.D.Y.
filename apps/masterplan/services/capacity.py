@@ -185,3 +185,44 @@ def for_proposal(db, user_id, *, until: date | None, needs_months: int | None = 
         "short": any(r["short"] for r in readings),
         "stale": any(r["stale"] for r in readings),
     }
+
+
+# ── phase 3: asked for at the money check-in (§6.1) ────────────────────────────────────────────────────────────────
+
+PERIOD_DAYS = {"weekly": 7, "monthly": STALE_AFTER_DAYS}
+
+
+def is_currency(unit: Any) -> bool:
+    """A goal whose unit is a three-letter currency code (Financial Freedom: USD) is a money goal; only its check-in
+    asks for runway."""
+    text_ = str(unit or "").strip()
+    return len(text_) == 3 and text_.isalpha() and text_.isupper()
+
+
+def check_reading(liquid_balance: Any, monthly_burn: Any) -> bool:
+    """Whether a check-in carries a runway reading: both numbers or neither. Refuses one without the other, or a
+    refused value, before anything is written."""
+    given = [v is not None and v != "" for v in (liquid_balance, monthly_burn)]
+    if not any(given):
+        return False
+    if not all(given):
+        raise ValueError("a runway reading needs both what is available and what goes out each month")
+    _amount(liquid_balance, "liquid_balance")
+    _amount(monthly_burn, "monthly_burn")
+    return True
+
+
+def check_in_prompt(db, user_id, cadence: str | None, today: date | None = None) -> str | None:
+    """The sentence the check-in reminder adds when the person's latest runway reading is older than the check-in
+    period, or there is none. None when a recent reading exists. Optional by wording: skipping it changes nothing."""
+    today = today or _today()
+    rows = _readings(db, user_id)
+    period = PERIOD_DAYS.get(str(cadence or ""), STALE_AFTER_DAYS)
+    tail = ("When you check in you can also add what you have available and what goes out each month, so the plan "
+            "can tell you whether its next phase is affordable. It is optional.")
+    if not rows:
+        return f"You have no runway reading yet. {tail}"
+    age = (today - rows[0].as_of).days
+    if age <= period:
+        return None
+    return f"Your runway reading is from {age} days ago. {tail}"

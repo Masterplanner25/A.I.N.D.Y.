@@ -41,9 +41,13 @@ export function createGoal({ name, description, objectiveIds = [], priority = 0.
 
 // GOALS_LAYER_SPEC §11.2: an amount earned (or, negative, lost) since the last check-in, against a goal measured by a
 // number. The goal's value is the sum of its check-ins.
-export function checkInGoal(id, { amount, recordedOn, note }) {
+// CAPACITY_AND_RUNWAY_SPEC §6.1: a money goal's check-in may carry a runway reading (both numbers or neither).
+export function checkInGoal(id, { amount, recordedOn, note, liquidBalance, monthlyBurn }) {
+  const runway = liquidBalance !== undefined && monthlyBurn !== undefined
+    ? { liquid_balance: liquidBalance, monthly_burn: monthlyBurn }
+    : {};
   return authRequest(`/apps/goals/${encodeURIComponent(id)}/check-ins`, {
     method: "POST",
-    body: JSON.stringify({ amount, recorded_on: recordedOn || null, note: note || null }),
+    body: JSON.stringify({ amount, recorded_on: recordedOn || null, note: note || null, ...runway }),
   });
 }

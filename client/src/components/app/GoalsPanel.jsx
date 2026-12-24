@@ -116,19 +116,31 @@ function money(value, unit) {
   return `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${unit || ""}`.trim();
 }
 
+// CAPACITY_AND_RUNWAY_SPEC §6.1: a money goal (its unit a currency code) asks for runway at the check-in, optionally.
+const isCurrency = (unit) => /^[A-Z]{3}$/.test(String(unit || "").trim());
+
 function CheckIn({ goal, busy, onCadence, onCheckIn }) {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [balance, setBalance] = useState("");
+  const [burn, setBurn] = useState("");
   const info = goal.check_in;
   const cadence = info?.cadence || "none";
+  const moneyGoal = isCurrency(goal.unit);
   const number = Number(amount);
-  const valid = amount.trim() !== "" && Number.isFinite(number);
+  const runwayGiven = balance.trim() !== "" || burn.trim() !== "";
+  const runwayValid = !runwayGiven || (balance.trim() !== "" && burn.trim() !== "" && Number(balance) >= 0 && Number(burn) >= 0);
+  const valid = amount.trim() !== "" && Number.isFinite(number) && runwayValid;
   const submit = async (e) => {
     e.preventDefault();
     if (!valid) return;
-    if (await onCheckIn(goal.id, { amount: number, note: note.trim() })) {
+    const entry = { amount: number, note: note.trim() };
+    if (moneyGoal && runwayGiven) Object.assign(entry, { liquidBalance: Number(balance), monthlyBurn: Number(burn) });
+    if (await onCheckIn(goal.id, entry)) {
       setAmount("");
       setNote("");
+      setBalance("");
+      setBurn("");
     }
   };
   return (
@@ -153,6 +165,21 @@ function CheckIn({ goal, busy, onCadence, onCheckIn }) {
           <input aria-label={`Note for ${goal.name}`} placeholder="note (optional)" maxLength={500} value={note}
             onChange={(e) => setNote(e.target.value)} className={`min-w-0 flex-1 ${INPUT}`} />
           <button type="submit" className={PRIMARY} disabled={busy || !valid}>Check in</button>
+          {moneyGoal &&
+            <div className="flex w-full flex-wrap items-center gap-2" data-testid="check-in-runway">
+              <span className="text-[11px] text-zinc-500">runway (optional):</span>
+              <input aria-label={`Available to spend, with ${goal.name}`} type="number" step="any" min="0"
+                placeholder="available" value={balance} onChange={(e) => setBalance(e.target.value)}
+                className={`w-32 ${INPUT}`} />
+              <input aria-label={`Out each month, with ${goal.name}`} type="number" step="any" min="0"
+                placeholder="out each month" value={burn} onChange={(e) => setBurn(e.target.value)}
+                className={`w-32 ${INPUT}`} />
+              <span className="text-[11px] text-zinc-600">
+                {runwayGiven && !runwayValid
+                  ? "Both numbers, or neither."
+                  : "So the plan can tell you whether its next phase is affordable."}
+              </span>
+            </div>}
         </form>
       }
     </div>
