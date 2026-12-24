@@ -702,6 +702,26 @@ def _handle_task_delete(payload: dict, ctx: SyscallContext) -> dict:
             db.close()
 
 
+def _handle_task_sequence(payload: dict, ctx: SyscallContext) -> dict:
+    """sys.v1.task.sequence: order the caller's named tasks, each waiting on the one before it
+    (COGNITIVE_OPERATIONS_SPEC §4.2, the agent's `task.sequence`). Names, like `task.complete`:
+    a step cannot read an earlier step's ids (FR-46). An unknown name or a cycle is an error."""
+    from apps.tasks.services.task_service import sequence_tasks
+
+    names = payload.get("task_names")
+    if not isinstance(names, list):
+        raise ValueError("sys.v1.task.sequence requires 'task_names', a list in order")
+    db, owns_session = _session_from_context(ctx)
+    try:
+        try:
+            return sequence_tasks(db, user_id=_context_user_id(ctx), names=names)
+        except LookupError as exc:
+            raise ValueError(str(exc)) from None
+    finally:
+        if owns_session:
+            db.close()
+
+
 def register_task_syscall_handlers() -> None:
     register_syscall(
         name="sys.v1.task.delete_many",
@@ -988,6 +1008,18 @@ def register_task_syscall_handlers() -> None:
             "required": ["tasks"],
             "properties": {"tasks": {"type": "array"}, "count": {"type": "integer"}},
         },
+        stable=False,
+    )
+    register_syscall(
+        name="sys.v1.task.sequence",
+        handler=_handle_task_sequence,
+        capability="task.update",
+        description="Order the caller's named tasks: each waits on the one before it (a hard dependency).",
+        input_schema={
+            "required": ["task_names"],
+            "properties": {"task_names": {"type": "array"}},
+        },
+        output_schema={"required": ["sequenced"], "properties": {"sequenced": {"type": "array"}}},
         stable=False,
     )
     register_syscall(

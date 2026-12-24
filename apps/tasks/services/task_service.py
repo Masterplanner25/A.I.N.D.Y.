@@ -1141,3 +1141,87 @@ def list_tasks(db: Session, user_id: str | uuid.UUID | None) -> list[Task]:
     )
 
 
+
+
+# ── COGNITIVE_OPERATIONS_SPEC §4.2: the person (or the agent) records what comes after what ─────────────────────────
+#
+# Declared, never inferred. A dependency is hard: a task waits ("blocked") until the tasks before it are completed,
+# which `start_task` and `complete_task` already enforce. A cycle is refused before anything is written.
+
+def _owned_task_by_name(db: Session, owner_user_id: uuid.UUID, name: str) -> Task:
+    task = db.query(Task).filter(Task.name == str(name), Task.user_id == owner_user_id).first()
+    if task is None:
+        raise LookupError(f"No task named {name!r}")
+    return task
+
+
+def _check_no_cycle(db: Session, owner_user_id: uuid.UUID, overrides: dict[int, list[int]]) -> None:
+    """Refuse an order that would make a task wait on itself, checked on the proposed edges before anything is
+    written. `overrides` maps a task id to its proposed dependency ids; every other task keeps its own."""
+    graph: dict[int, list[int]] = {}
+    for task in db.query(Task).filter(Task.user_id == owner_user_id).all():
+        graph[int(task.id)] = overrides.get(int(task.id), _dependency_ids(task))
+    for task_id, deps in overrides.items():
+        graph[int(task_id)] = deps
+    state: dict[int, int] = {}  # 1 visiting, 2 done
+
+    def visit(node: int) -> bool:
+        if state.get(node) == 1:
+            return True
+        if state.get(node) == 2:
+            return False
+        state[node] = 1
+        if any(visit(dep) for dep in graph.get(node, []) if dep in graph):
+            return True
+        state[node] = 2
+        return False
+
+    if any(visit(node) for node in list(graph)):
+        raise ValueError("that order would make a cycle: a task would wait on itself")
+
+
+def _recompute_all(db: Session, owner_user_id: uuid.UUID, tasks: list[Task]) -> None:
+    for task in tasks:
+        _recompute_task_status(db, task, user_id=owner_user_id)
+
+
+def dependency_view(db: Session, task: Task) -> dict[str, Any]:
+    ids = [int(d["task_id"]) for d in (task.depends_on or []) if isinstance(d, dict) and d.get("task_id") is not None]
+    names = dict(db.query(Task.id, Task.name).filter(Task.id.in_(ids)).all()) if ids else {}
+    return {"task_name": task.name, "status": task.status, "after": [names.get(i) for i in ids if i in names]}
+
+
+def set_task_dependencies(db: Session, *, user_id: Any, name: str, after: list[str]) -> dict[str, Any]:
+    """Replace what a task waits on with the named tasks (an empty list clears it)."""
+    owner = _user_uuid(user_id)
+    task = _owned_task_by_name(db, owner, name)
+    before = [_owned_task_by_name(db, owner, n) for n in dict.fromkeys(str(n) for n in (after or []))]
+    if any(b.id == task.id for b in before):
+        raise ValueError("a task cannot wait on itself")
+    parent = [int(task.parent_task_id)] if task.parent_task_id is not None else []
+    _check_no_cycle(db, owner, {int(task.id): [b.id for b in before] + parent})
+    task.depends_on = [_serialize_dependency(b.id) for b in before]
+    _recompute_all(db, owner, [task])
+    db.commit()
+    return dependency_view(db, task)
+
+
+def sequence_tasks(db: Session, *, user_id: Any, names: list[str]) -> dict[str, Any]:
+    """Order the named tasks: each waits on the one before it. Adds to what each already waits on."""
+    owner = _user_uuid(user_id)
+    ordered = list(dict.fromkeys(str(n) for n in (names or [])))
+    if len(ordered) < 2:
+        raise ValueError("name at least two tasks, in order")
+    tasks = [_owned_task_by_name(db, owner, n) for n in ordered]
+    overrides = {}
+    for prev, task in zip(tasks, tasks[1:]):
+        deps = _dependency_ids(task)
+        overrides[int(task.id)] = deps if prev.id in deps else deps + [prev.id]
+    _check_no_cycle(db, owner, overrides)
+    for prev, task in zip(tasks, tasks[1:]):
+        existing = [d for d in (task.depends_on or []) if isinstance(d, dict)]
+        if not any(int(d.get("task_id") or 0) == prev.id for d in existing):
+            task.depends_on = existing + [_serialize_dependency(prev.id)]
+    _recompute_all(db, owner, tasks)
+    db.commit()
+    return {"sequenced": [dependency_view(db, t) for t in tasks]}

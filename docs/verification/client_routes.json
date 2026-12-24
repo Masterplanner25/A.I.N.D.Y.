@@ -195,6 +195,7 @@
     "/apps/tasks/complete",
     "/apps/tasks/create",
     "/apps/tasks/delete",
+    "/apps/tasks/dependencies",
     "/apps/tasks/list",
     "/apps/tasks/start",
     "/apps/works",

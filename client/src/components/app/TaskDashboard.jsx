@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { getTasks, createTask, completeTask, startTask, deleteTask } from "../../api/tasks.js";
+import { getTasks, createTask, completeTask, startTask, deleteTask, setTaskDependencies } from "../../api/tasks.js";
 import { listMasterPlans, getStrategyLayer, promoteTaskToStrategy } from "../../api/masterplan.js";
 import { Toast } from "../shared/Toast";
 import DomainError from "../shared/DomainError.jsx";
@@ -41,6 +41,9 @@ export default function TaskDashboard() {
   const [strategies, setStrategies] = useState([]);
   const [strategyVersion, setStrategyVersion] = useState(0);
   const [promoting, setPromoting] = useState(() => new Set());
+  // COGNITIVE_OPERATIONS_SPEC §4.2: the task whose "after" list is open, and the names ticked in it.
+  const [ordering, setOrdering] = useState(null);
+  const [afterPicked, setAfterPicked] = useState([]);
   const [velocityMessage, setVelocityMessage] = useState("");
   // Names of tasks with a completion request in flight. Completing a task runs the whole
   // `task_completion` flow — memory capture, downstream unlock, ETA recalc and a full
@@ -247,6 +250,29 @@ export default function TaskDashboard() {
       showToast(err?.message || "Could not promote the task.");
     } finally {
       setPromoting((prev) => { const next = new Set(prev); next.delete(task.task_name); return next; });
+    }
+  };
+
+  // What a task waits on, by name: its `depends_on` ids resolved against the list.
+  const afterNames = (task) => {
+    const byId = new Map(tasks.map((t) => [t.task_id, t.task_name]));
+    return (task.depends_on || [])
+      .map((d) => byId.get(typeof d === "object" ? d.task_id : d))
+      .filter(Boolean);
+  };
+
+  const openOrdering = (task) => {
+    setOrdering(task.task_name);
+    setAfterPicked(afterNames(task));
+  };
+
+  const saveOrdering = async (taskName) => {
+    try {
+      await setTaskDependencies(taskName, afterPicked);
+      setOrdering(null);
+      fetchTasks();
+    } catch (err) {
+      showToast(err?.message || "Could not set what this task waits on.");
     }
   };
 
@@ -518,6 +544,8 @@ export default function TaskDashboard() {
                 {task.time_spent > 0 && ` • Time: ${(task.time_spent / 60).toFixed(1)}m`}
                 {task.masterplan_id ? ` • Plan ${task.masterplan_id}` : ""}
               </div>
+              {afterNames(task).length > 0 &&
+                <div style={styles.taskMeta} data-testid="task-after">After: {afterNames(task).join(", ")}</div>}
             </div>
             
             <div style={styles.actions}>
@@ -556,6 +584,15 @@ export default function TaskDashboard() {
                   {promoting.has(task.task_name) ? "…" : "↑ Strategy"}
                 </button>
               }
+              {task.status !== "completed" &&
+                <button
+                  onClick={() => (ordering === task.task_name ? setOrdering(null) : openOrdering(task))}
+                  aria-label={`What ${task.task_name} waits on`}
+                  title="Pick the tasks that have to be done first. This one is blocked until they are."
+                  style={styles.actionBtn}>
+                  ⇢ After…
+                </button>
+              }
               {/* Outside the not-completed guard on purpose: a task completed by mistake
                   is exactly the one you want to remove, so Delete stays available for
                   every status. */}
@@ -579,6 +616,28 @@ export default function TaskDashboard() {
                 observation rather than a guess. Nothing is pre-selected and Complete stays
                 disabled until both are chosen, so a fabricated middle value cannot be
                 recorded by clicking through. Cancel leaves the task untouched. */}
+            {ordering === task.task_name && (
+              <div style={styles.judgementPanel} data-testid="task-after-picker">
+                <p style={styles.judgementIntro}>
+                  Done first, before {task.task_name}. It is blocked until these are completed.
+                </p>
+                {safeMap(tasks.filter((t) => t.task_name !== task.task_name && t.status !== "completed"), (t) => (
+                  <label key={t.task_name} style={{ display: "block", fontSize: "12px", color: "#ccc" }}>
+                    <input
+                      type="checkbox"
+                      checked={afterPicked.includes(t.task_name)}
+                      onChange={(e) => setAfterPicked((prev) => (e.target.checked
+                        ? [...prev, t.task_name]
+                        : prev.filter((n) => n !== t.task_name)))}
+                    />{" "}{t.task_name}
+                  </label>
+                ))}
+                <div style={styles.judgementActions}>
+                  <button type="button" onClick={() => saveOrdering(task.task_name)} style={styles.actionBtn}>Save</button>
+                  <button type="button" onClick={() => setOrdering(null)} style={styles.actionBtn}>Cancel</button>
+                </div>
+              </div>
+            )}
             {judging === task.task_name && (
               <div style={styles.judgementPanel}>
                 <p style={styles.judgementIntro}>

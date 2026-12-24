@@ -48,3 +48,12 @@ export const startTask = taggedRequest("tasks", (taskName) =>
     body: JSON.stringify({ name: taskName }),
   })
 );
+
+// COGNITIVE_OPERATIONS_SPEC §4.2: what a task waits on, by name. A hard dependency: the task is blocked until those
+// are completed. Replaces the list; an empty list clears it.
+export const setTaskDependencies = taggedRequest("tasks", (taskName, after = []) =>
+  authRequest("/apps/tasks/dependencies", {
+    method: "POST",
+    body: JSON.stringify({ name: taskName, after }),
+  })
+);
