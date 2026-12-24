@@ -289,6 +289,36 @@ describe("MasterPlanDashboard", () => {
     expect(screen.getByText("12d ahead")).toBeInTheDocument();
   });
 
+  it("shows the phase schedule on the phases basis (COGNITIVE_OPERATIONS_SPEC §4.1)", async () => {
+    mockListMasterPlans.mockResolvedValue({ plans: [ACTIVE_PLAN] });
+    mockGetMasterplanProjection.mockResolvedValue({
+      velocity: 0.71,
+      projected_completion_date: "2031-09-05",
+      days_ahead_behind: -248,
+      eta_confidence: "high",
+      total_tasks: 22,
+      completed_tasks: 6,
+      remaining_tasks: 16,
+      critical_depth: 1,
+      blocked_tasks: 0,
+      ready_tasks: 16,
+      remaining_effort: 65,
+      projection_basis: "phases",
+      current_phase_end: "2027-09-05",
+      later_phases: 4,
+    });
+
+    render(
+      <AppProviders>
+        <MasterPlanDashboard />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByText("phases")).toBeInTheDocument();
+    expect(screen.getByTestId("eta-phases")).toHaveTextContent("current ends ~2027-09-05, then 4 more at their declared length");
+    expect(screen.getByText("248d behind")).toBeInTheDocument();
+  });
+
   it("VIEW PLAN shows the plan itself — the words, not just the metadata", async () => {
     mockListMasterPlans.mockResolvedValue({
       plans: [{ id: 10, version_label: "V1", status: "locked", is_active: true }],

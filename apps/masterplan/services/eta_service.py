@@ -122,12 +122,15 @@ def _graph_context(db: Session, user_id: str) -> dict:
         return {}
 
 
-def _scope_plan_from_graph(graph: dict, plan_id: Any) -> Optional[dict]:
+def _scope_plan_from_graph(graph: dict, plan_id: Any, phase_ids: Optional[set] = None) -> Optional[dict]:
     """Scope the task graph to one plan's tasks and derive cascade metrics.
 
     Returns None when the graph has no nodes (caller falls back to legacy counts).
     ``critical_depth`` is the longest remaining dependency chain among the plan's
     incomplete tasks (max critical_weight); 1 means no chain (all independent).
+
+    ``phase_ids``, when given, keeps only tasks with no phase or a phase in the set (the
+    current phase's work, for the phase-aware projection).
     """
     nodes = (graph or {}).get("nodes") or {}
     if not nodes:
@@ -146,6 +149,8 @@ def _scope_plan_from_graph(graph: dict, plan_id: Any) -> Optional[dict]:
     remaining_durations: list[float] = []  # raw estimates for remaining tasks (may be 0)
     for node in nodes.values():
         if _as_int(node.get("masterplan_id")) != plan_id_int:
+            continue
+        if phase_ids is not None and node.get("phase_id") and node.get("phase_id") not in phase_ids:
             continue
         total += 1
         duration = _as_float(node.get("duration"))
@@ -249,6 +254,43 @@ def _apply_phase_chain_depth(db, plan, scope: Optional[dict]) -> Optional[dict]:
     return scope
 
 
+def _phase_schedule(db, plan, now: datetime) -> Optional[dict]:
+    """COGNITIVE_OPERATIONS_SPEC §4.1: where the plan's phases put its end.
+
+    The current phase ends at its declared window (its start plus `duration_months`), and each
+    later incomplete phase adds its declared months. Returns None when the plan has no
+    incomplete phases, or any of them has no length: the projection then stays task-based.
+
+    The current phase's start is when it was started, else where the plan's schedule put it
+    (`phase_advance.phase_window`). Later phases are summed: the seeder builds one chain.
+    """
+    from apps.masterplan.services.phase_advance import _DAYS_PER_MONTH, _phases, frontier_phase, phase_window
+    from apps.masterplan.strategy_layer import PHASE_COMPLETE
+
+    phases = _phases(db, plan.id)
+    current = frontier_phase(phases) if phases else None
+    if current is None:
+        return None
+    later = [p for p in phases if p.status != PHASE_COMPLETE and p.id != current.id]
+    if current.duration_months is None or any(p.duration_months is None for p in later):
+        return None
+    start = current.started_at
+    if start is None:
+        start, _ = phase_window(plan, phases, current)
+    if start is None:
+        return None
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    window_end = start + timedelta(days=current.duration_months * _DAYS_PER_MONTH)
+    return {
+        "current_phase_id": current.id,
+        "current_phase": current.name,
+        "window_end": window_end,
+        "later_days": sum(p.duration_months for p in later) * _DAYS_PER_MONTH,
+        "later_phases": len(later),
+    }
+
+
 def _project_days(remaining: int, velocity: float, critical_depth: int) -> float:
     """Days to finish ``remaining`` work at ``velocity`` tasks/day.
 
@@ -317,7 +359,7 @@ def calculate_eta(db: Session, masterplan_id: int, user_id: str) -> dict:
         eta_confidence, anchor_date, total_tasks, completed_tasks, remaining_tasks,
         critical_depth, blocked_tasks, ready_tasks, remaining_effort,
         critical_path_effort, work_velocity, projection_basis
-        (``projection_basis`` = duration | cascade | velocity | insufficient_data)
+        (``projection_basis`` = phases | duration | cascade | velocity | insufficient_data)
     """
     owner_user_id = require_user_id(user_id)
     plan = (
@@ -335,13 +377,26 @@ def calculate_eta(db: Session, masterplan_id: int, user_id: str) -> dict:
 
     # Plan-scoped, cascade-aware counts from the dependency graph; fall back to
     # legacy user-wide counts when the graph is unavailable.
-    scope = _scope_plan_from_graph(_graph_context(db, owner_user_id), plan.id)
+    graph = _graph_context(db, owner_user_id)
+    # ★ COGNITIVE_OPERATIONS_SPEC §4.1 (owner, 2026-12-23): a plan with phases ends when its
+    # current phase ends plus the declared months of the later ones. Before, the phases entered
+    # only as a chain of five task-sized steps, and a five-year plan with 16 open tasks projected
+    # three weeks out. With a schedule, the task scope is the current phase's work (and unphased).
+    try:
+        schedule = _phase_schedule(db, plan, now)
+    except Exception as exc:  # the task-based projection stands without it
+        logger.warning("phase schedule unavailable for plan %s: %s", plan.id, exc)
+        schedule = None
+    scope = _scope_plan_from_graph(
+        graph, plan.id, phase_ids={schedule["current_phase_id"]} if schedule else None
+    )
     # ★ The sequential floor moves to `plan_phases` once a plan has them
     # (STRATEGY_LAYER_SPEC §8 step 3). It used to come from the five phases-as-TASKS and their
     # hard-dependency chain; those rows are retired in the same change, so without this the
     # floor would vanish and the plan would project as though all five phases could run at
     # once. Same number, read from the layer that now owns it.
-    scope = _apply_phase_chain_depth(db, plan, scope)
+    if schedule is None:
+        scope = _apply_phase_chain_depth(db, plan, scope)
     remaining_effort = 0.0
     critical_path_effort = 0.0
     work_velocity = 0.0
@@ -381,11 +436,23 @@ def calculate_eta(db: Session, masterplan_id: int, user_id: str) -> dict:
         else:
             days_needed = _project_days(remaining, velocity, critical_depth)
         projected = (now + timedelta(days=days_needed)).date()
-        if plan.anchor_date:
-            anchor = plan.anchor_date.date() if hasattr(plan.anchor_date, "date") else plan.anchor_date
-            days_ahead_behind = (anchor - projected).days
+        if schedule is not None:
+            # The later of the current phase's window and its work, never before today, then
+            # the later phases at their declared length.
+            current_end = max(schedule["window_end"], now + timedelta(days=days_needed), now)
+            projected = (current_end + timedelta(days=schedule["later_days"])).date()
+            projection_basis = "phases"
+    elif schedule is not None:
+        # No recent pace to project the work with: the declared schedule still says when the
+        # plan ends. Confidence stays "insufficient_data", so pace proposes nothing on it.
+        current_end = max(schedule["window_end"], now)
+        projected = (current_end + timedelta(days=schedule["later_days"])).date()
+        projection_basis = "phases"
     else:
         projection_basis = "insufficient_data"
+    if projected is not None and days_ahead_behind is None and plan.anchor_date:
+        anchor = plan.anchor_date.date() if hasattr(plan.anchor_date, "date") else plan.anchor_date
+        days_ahead_behind = (anchor - projected).days
 
     confidence = _confidence_label(velocity, tasks_in_window)
 
@@ -414,6 +481,8 @@ def calculate_eta(db: Session, masterplan_id: int, user_id: str) -> dict:
         "critical_path_effort": round(critical_path_effort, 2),
         "work_velocity": round(work_velocity, 3),
         "projection_basis": projection_basis,
+        "current_phase_end": schedule["window_end"].date().isoformat() if schedule else None,
+        "later_phases": schedule["later_phases"] if schedule else None,
         "eta_last_calculated": plan.eta_last_calculated.isoformat(),
     }
 

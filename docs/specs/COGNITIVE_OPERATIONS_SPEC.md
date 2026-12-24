@@ -8,8 +8,9 @@ owner: "app-team"
 
 # Cognitive Operations — what kind of thinking are we doing
 
-**Status:** written 2026-08-06; **re-scoped 2026-12-23** against what has been built since (§2). Nothing of the
-re-scoped work is built. Five decisions are open (§6), each with a recommendation. *(Until 2026-12-23 the line read
+**Status:** written 2026-08-06; **re-scoped 2026-12-23** against what has been built since (§2). **All five decisions
+taken by the owner 2026-12-23, as recommended** (§6). **Phase 1 (the ETA's phase term, §4.1) built the same day**;
+phases 2 and 3 are not built. *(Until 2026-12-23 the line read
 "spec, not started", and the rollout planned to surface the loop's decision types and grow them into a vocabulary.)*
 
 **What the re-scope found, in one paragraph.** The August thesis holds: an operation should produce something the
@@ -140,6 +141,15 @@ about 2027-09; four more phases add 48 months; ETA about 2031-09, drift about 0,
 then moves when the person closes a phase early or late, or edits a phase's months, which is the plan behaving like
 physics.
 
+**Built 2026-12-23** (`eta_service._phase_schedule`; `tests/unit/test_eta_phase_months.py`): the current phase is
+the frontier phase; its start is `started_at`, else the plan's schedule (`phase_advance.phase_window`); the task scope
+is that phase's tasks plus unphased ones; with no recent pace the schedule alone gives the date at
+`insufficient_data` confidence, so pace proposes nothing on it; a plan with a phase that has no length, or with no
+phases, keeps the task-based projection. The response carries `current_phase_end` and `later_phases`, and the ETA panel
+shows them. `days_ahead_behind` is still measured against `anchor_date` (the owner's is 2030-12-31, the target date
+2031-09-04): a projection on the declared schedule reads about 248 days behind the anchor, inside the Stable
+tolerance.
+
 **Confidence:** the task-graph term keeps its confidence rules; the phase term is declared, so the projection records
 `projection_basis = "phases"` and says the remaining phases are taken at their declared length.
 
@@ -174,7 +184,7 @@ wanted (§5 there) and feeds `SELF_TRUST_CALIBRATION_SPEC`. Declared here, built
 
 ---
 
-## 6. Decisions — open, each with a recommendation
+## 6. Decisions — **all five taken by the owner, 2026-12-23, as recommended**
 
 1. **Fix the ETA's phase term (§4.1)?** *Recommended: yes, first, as its own PR.* It corrects a projection the plan,
    pace, runway evidence and planner all read. Alternatives: a schedule-only floor (ETA = end of the phase chain,
