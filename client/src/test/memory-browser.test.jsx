@@ -36,6 +36,15 @@ vi.mock("../api/memory.js", () => ({
   getMemoryNodes: mockGetMemoryNodes,
 }));
 
+// The Worldview section has its own tests (worldview-panel.test.jsx); here its route is absent, so it renders nothing.
+vi.mock("../api/worldview.js", () => ({
+  getPositions: vi.fn().mockRejectedValue(new Error("not here")),
+  statePosition: vi.fn(),
+  decidePosition: vi.fn(),
+  abandonPosition: vi.fn(),
+  holdPositionAgain: vi.fn(),
+}));
+
 import MemoryBrowser from "../components/app/MemoryBrowser";
 
 describe("MemoryBrowser", () => {

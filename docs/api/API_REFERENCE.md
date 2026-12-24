@@ -3281,3 +3281,55 @@ Update task automation settings and queue task automation.
 **Capabilities:** task.write
 **Input:** automation_config: dict, automation_type: string, reason: string, task_id: integer (required), user_id: string
 **Output:** automation_task_trigger_result: dict (required)
+
+### Worldview
+
+#### GET /apps/positions
+Positions Overview Route
+
+WORLDVIEW_AND_KNOWLEDGE_SPEC phase A. The caller's positions: `proposed` (waiting for a decision), `held`, `abandoned`
+(kept, never deleted), each {id, statement, status, source (writing | stated), first_stated, last_developed, pieces,
+evidence: [{quote, piece_title, piece_url, published_on}], decided_at}; and `denied_count`, `skipped_count`. Never part
+of a score.
+
+**Response 200:** `{proposed, held, abandoned, denied_count, skipped_count}`
+
+#### POST /apps/positions
+Positions State Route
+
+**Body:** statement: string (one sentence, 300 at most)
+
+A position the caller states is held at once; their word outranks an earlier denial of the same position. 422 for an
+empty statement.
+
+**Response 200:** the position
+
+#### POST /apps/positions/{position_id}/decide
+Positions Decide Route
+
+**Parameters:** position_id (path): string
+
+**Body:** decision: string (held | denied | skipped)
+
+Decides a proposal; a denied one is never proposed or used again, reworded or not. 422 for a position that is not a
+proposal or an unknown decision; 404 for one that is not the caller's.
+
+**Response 200:** the position
+
+#### POST /apps/positions/{position_id}/abandon
+Positions Abandon Route
+
+**Parameters:** position_id (path): string
+
+A held position the caller no longer holds; kept. 422 unless it is held.
+
+**Response 200:** the position
+
+#### POST /apps/positions/{position_id}/hold
+Positions Hold Route
+
+**Parameters:** position_id (path): string
+
+Holds an abandoned position again. 422 unless it is abandoned.
+
+**Response 200:** the position

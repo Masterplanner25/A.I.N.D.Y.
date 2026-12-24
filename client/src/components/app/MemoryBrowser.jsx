@@ -11,6 +11,7 @@ import {
   getMemoryNodes,
 } from "../../api/memory.js";
 import { useSystem } from "../../context/SystemContext";
+import WorldviewPanel from "./WorldviewPanel.jsx";
 import { LoadingPanel } from "../shared/LoadingPanel";
 import { EmptyState } from "../shared/EmptyState";
 import { Toast } from "../shared/Toast";
@@ -464,6 +465,9 @@ export default function MemoryBrowser() {
           }
         </div>
       </div>
+
+      {/* Worldview: the positions you hold (WORLDVIEW_AND_KNOWLEDGE_SPEC); renders nothing where the route is absent */}
+      <WorldviewPanel />
 
       {/* Search bar */}
       <div style={{ background: "#111113", border: "1px solid #27272a", borderRadius: 12, padding: 16, marginBottom: 16 }}>

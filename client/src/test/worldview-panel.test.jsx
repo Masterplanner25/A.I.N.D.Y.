@@ -1,0 +1,71 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// WORLDVIEW_AND_KNOWLEDGE_SPEC phase A: proposals decided only by the person (with their passages), held positions
+// with their provenance, stated ones added, abandoned ones kept; nothing shown where the route is absent.
+
+afterEach(() => {
+  vi.resetModules();
+  vi.clearAllMocks();
+  vi.doUnmock("../api/worldview.js");
+});
+
+async function renderPanel(api) {
+  vi.doMock("../api/worldview.js", () => ({
+    statePosition: vi.fn().mockResolvedValue({}),
+    decidePosition: vi.fn().mockResolvedValue({}),
+    abandonPosition: vi.fn().mockResolvedValue({}),
+    holdPositionAgain: vi.fn().mockResolvedValue({}),
+    ...api,
+  }));
+  const { default: WorldviewPanel } = await import("../components/app/WorldviewPanel.jsx");
+  return render(<WorldviewPanel />);
+}
+
+const PROPOSAL = {
+  id: "p1", statement: "Capability is not a product", status: "proposed", source: "writing",
+  first_stated: "2026-02-10", last_developed: "2026-08-02", pieces: 3,
+  evidence: [{ quote: "A capability is not yet a product.", piece_title: "Agents", published_on: "2026-02-10" }],
+};
+const HELD = { id: "h1", statement: "Approval alone is not governance", status: "held", source: "stated",
+  first_stated: "2026-12-23", last_developed: "2026-12-23", pieces: 0, evidence: [] };
+
+describe("WorldviewPanel", () => {
+  it("renders nothing where the route is absent", async () => {
+    const { container } = await renderPanel({ getPositions: vi.fn().mockRejectedValue(new Error("404")) });
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it("asks about a proposal with its passages, and records the decision", async () => {
+    const decidePosition = vi.fn().mockResolvedValue({});
+    await renderPanel({
+      getPositions: vi.fn().mockResolvedValue({ proposed: [PROPOSAL], held: [HELD], abandoned: [], denied_count: 1, skipped_count: 0 }),
+      decidePosition,
+    });
+    const proposal = await screen.findByTestId("position-proposal");
+    expect(proposal).toHaveTextContent("first stated 2026-02-10 · 3 pieces · last developed 2026-08-02");
+    expect(proposal).toHaveTextContent("A capability is not yet a product.");
+    expect(screen.getByTestId("position-held")).toHaveTextContent("stated by you");
+    fireEvent.click(screen.getByRole("button", { name: "I don't" }));
+    await waitFor(() => expect(decidePosition).toHaveBeenCalledWith("p1", "denied"));
+  });
+
+  it("adds a stated position and abandons a held one", async () => {
+    const statePosition = vi.fn().mockResolvedValue({});
+    const abandonPosition = vi.fn().mockResolvedValue({});
+    await renderPanel({
+      getPositions: vi.fn().mockResolvedValue({ proposed: [], held: [HELD], abandoned: [], denied_count: 0, skipped_count: 0 }),
+      statePosition, abandonPosition,
+    });
+    fireEvent.change(await screen.findByLabelText("A position you hold"), { target: { value: "Ship weekly" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    await waitFor(() => expect(statePosition).toHaveBeenCalledWith("Ship weekly"));
+    fireEvent.click(screen.getByRole("button", { name: "No longer hold: Approval alone is not governance" }));
+    await waitFor(() => expect(abandonPosition).toHaveBeenCalledWith("h1"));
+  });
+
+  it("says there are no positions yet", async () => {
+    await renderPanel({ getPositions: vi.fn().mockResolvedValue({ proposed: [], held: [], abandoned: [] }) });
+    expect(await screen.findByTestId("worldview-empty")).toHaveTextContent("No positions yet.");
+  });
+});

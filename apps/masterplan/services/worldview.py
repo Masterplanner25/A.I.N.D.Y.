@@ -1,0 +1,144 @@
+"""Worldview: the positions the person holds (WORLDVIEW_AND_KNOWLEDGE_SPEC, phase A; decisions taken 2026-12-23).
+
+A position is one sentence the person holds. It is proposed from their published writing (phase B) or stated by them,
+and only the person decides it: `held`, `denied` or `skipped`. A held position can be `abandoned` and is kept, never
+deleted: how someone changed their mind is information. A denied position is never proposed or used again; the
+`position_key` (the claims' normalisation) recognises it reworded.
+
+Feeds the loop, never the score: `tests/unit/test_worldview_positions.py` holds the modules allowed to read it.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+from apps.masterplan.services.resolution_review import _similar, _tokens, claim_key
+from apps.masterplan.worldview import Position, PositionEvidence
+
+DECISIONS = ("held", "denied", "skipped")
+MAX_STATEMENT = 300
+
+
+def _uid(user_id: Any) -> uuid.UUID:
+    return uuid.UUID(str(user_id))
+
+
+def position_key(statement: str) -> str:
+    return claim_key(statement)
+
+
+def _clean(statement: Any) -> str:
+    text = " ".join(str(statement or "").split())
+    if not text:
+        raise ValueError("a position needs a statement")
+    if len(text) > MAX_STATEMENT:
+        raise ValueError(f"a position is one sentence: {MAX_STATEMENT} characters at most")
+    if not position_key(text):
+        raise ValueError("a position needs words to recognise it by")
+    return text
+
+
+def _owned(db, user_id: Any, position_id: Any) -> Position:
+    try:
+        pid = uuid.UUID(str(position_id))
+    except ValueError:
+        raise LookupError(position_id) from None
+    row = db.query(Position).filter(Position.id == pid, Position.user_id == _uid(user_id)).first()
+    if row is None:
+        raise LookupError(position_id)
+    return row
+
+
+def _view(db, row: Position) -> dict[str, Any]:
+    evidence = (db.query(PositionEvidence).filter(PositionEvidence.position_id == row.id)
+                .order_by(PositionEvidence.published_on.asc().nullslast()).all())
+    return {
+        "id": str(row.id),
+        "statement": row.statement,
+        "status": row.status,
+        "source": row.source,
+        "first_stated": row.first_stated.isoformat() if row.first_stated else None,
+        "last_developed": row.last_developed.isoformat() if row.last_developed else None,
+        "pieces": len({e.piece_url or e.memory_node_id for e in evidence}),
+        "evidence": [{"quote": e.quote, "piece_title": e.piece_title, "piece_url": e.piece_url,
+                      "published_on": e.published_on.isoformat() if e.published_on else None} for e in evidence],
+        "decided_at": row.decided_at.isoformat() if row.decided_at else None,
+    }
+
+
+def overview(db, user_id: Any) -> dict[str, Any]:
+    """Proposals waiting for the person, held positions, abandoned ones; and how many were denied or skipped."""
+    rows = (db.query(Position).filter(Position.user_id == _uid(user_id))
+            .order_by(Position.created_at.desc()).all())
+    by = {s: [r for r in rows if r.status == s] for s in ("proposed", "held", "abandoned", "denied", "skipped")}
+    return {
+        "proposed": [_view(db, r) for r in by["proposed"]],
+        "held": [_view(db, r) for r in by["held"]],
+        "abandoned": [_view(db, r) for r in by["abandoned"]],
+        "denied_count": len(by["denied"]),
+        "skipped_count": len(by["skipped"]),
+    }
+
+
+def state(db, user_id: Any, statement: Any) -> dict[str, Any]:
+    """The person states a position: it is held at once. Their word outranks any earlier decision on the same
+    position, so a denied or abandoned one with the same key becomes held again."""
+    text = _clean(statement)
+    key = position_key(text)
+    row = (db.query(Position).filter(Position.user_id == _uid(user_id), Position.position_key == key).first())
+    now = datetime.now(timezone.utc)
+    if row is None:
+        row = Position(user_id=_uid(user_id), statement=text, position_key=key, status="held", source="stated",
+                       first_stated=now.date(), last_developed=now.date(), decided_at=now)
+        db.add(row)
+    else:
+        row.statement = text
+        row.status = "held"
+        row.decided_at = now
+    db.commit()
+    return _view(db, row)
+
+
+def decide(db, user_id: Any, position_id: Any, decision: Any) -> dict[str, Any]:
+    """The person's decision on a proposal: held, denied or skipped. Only a proposal is decided."""
+    choice = str(decision or "").strip().lower()
+    if choice not in DECISIONS:
+        raise ValueError(f"decision must be one of: {', '.join(DECISIONS)}")
+    row = _owned(db, user_id, position_id)
+    if row.status != "proposed":
+        raise ValueError(f"this position is {row.status}, not waiting for a decision")
+    row.status = choice
+    row.decided_at = datetime.now(timezone.utc)
+    db.commit()
+    return _view(db, row)
+
+
+def abandon(db, user_id: Any, position_id: Any) -> dict[str, Any]:
+    """The person no longer holds it. Kept, never deleted (§4.2)."""
+    row = _owned(db, user_id, position_id)
+    if row.status != "held":
+        raise ValueError(f"only a held position can be abandoned; this one is {row.status}")
+    row.status = "abandoned"
+    row.decided_at = datetime.now(timezone.utc)
+    db.commit()
+    return _view(db, row)
+
+
+def hold_again(db, user_id: Any, position_id: Any) -> dict[str, Any]:
+    """An abandoned position the person holds again."""
+    row = _owned(db, user_id, position_id)
+    if row.status != "abandoned":
+        raise ValueError(f"only an abandoned position can be held again; this one is {row.status}")
+    row.status = "held"
+    row.decided_at = datetime.now(timezone.utc)
+    db.commit()
+    return _view(db, row)
+
+
+def is_refused(db, user_id: Any, statement: str) -> bool:
+    """Phase B's guard: a statement the person denied is never proposed again, reworded or not (the claims'
+    similarity: enough shared words, or the shorter almost wholly inside the longer)."""
+    words = _tokens(statement)
+    denied = db.query(Position.statement).filter(Position.user_id == _uid(user_id), Position.status == "denied").all()
+    return any(_similar(words, _tokens(text)) for (text,) in denied)

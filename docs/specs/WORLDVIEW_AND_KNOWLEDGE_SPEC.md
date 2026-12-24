@@ -9,8 +9,8 @@ owner: "app-team"
 # Worldview and Knowledge
 
 **Status:** written 2026-08-23; **re-scoped 2026-12-23** against what has been built since (§2). Of the five layers,
-three now exist in other specs; **positions** (layers 2–3) are the one still with nothing. Seven decisions are open
-(§6), each with a recommendation. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
+three now exist in other specs; **positions** (layers 2–3) are the one still with nothing. **All seven decisions taken
+by the owner 2026-12-23, as recommended** (§6). **Phase A built the same day** (§5); phases B–D are not built. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
 decision 4.)*
 
 **What the re-scope found, in one paragraph.** August assumed positions would come from conversation through a model
@@ -163,7 +163,12 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
 ## 5. Rollout
 
 1. **Phase A — model, stated positions, panel.** Tables, migration, routes, the panel; the owner can state and abandon
-   positions. Nothing reads them yet.
+   positions. Nothing reads them yet. **Built 2026-12-23**: `apps/masterplan/worldview.py` (`positions`,
+   `position_evidence`), migration `wv1positions0001`, `services/worldview.py`, `/apps/positions` (read, state,
+   decide, abandon, hold again), `WorldviewPanel.jsx` on the Memory page (renders nothing where the route is absent,
+   as in the runtime-only profile). A stated position is held at once and outranks an earlier denial; a denied one
+   is recognised reworded by the claims' similarity (`is_refused`, phase B's guard). The never-the-score test is
+   `tests/unit/test_worldview_positions.py::test_nothing_that_scores_reads_positions`.
 2. **Phase B — proposals from writing.** The extraction job: a sample of ten pieces first, read by the owner before the
    backfill runs on the rest, so the extraction prompt is judged on real output before it spends.
 3. **Phase C — consumers.** The planner block and the drafter's lists.
@@ -171,7 +176,7 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
 
 ---
 
-## 6. Decisions — open, each with a recommendation
+## 6. Decisions — **all seven taken by the owner, 2026-12-23, as recommended**
 
 1. **Sources:** *Recommended: the owner's published writing, plus positions the owner states.* Conversations stay out
    (§2.6).
