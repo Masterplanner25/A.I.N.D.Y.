@@ -39,6 +39,16 @@ def goal_lines(*, user_id: Any, db: Session) -> list[dict[str, Any]]:
     return goals
 
 
+def _runway(user_id: Any, db: Session) -> list[dict[str, Any]]:
+    """The person's runway for the planner, months and age only. Best-effort: the plan block stands without it."""
+    try:
+        from apps.masterplan.services.capacity import for_planner
+
+        return for_planner(db, user_id)
+    except Exception:
+        return []
+
+
 def _check_in_line_data(check_in: dict | None) -> dict | None:
     """What the planner's goal line says about check-ins (GOALS_LAYER_SPEC §11.2): cadence, last date, due."""
     if not check_in or not check_in.get("cadence"):
@@ -61,7 +71,8 @@ def build_planning_context(*, user_id: Any, db: Session) -> dict[str, Any] | Non
     )
     goals = goal_lines(user_id=user_id, db=db)
     if plan is None:
-        return {"masterplan_id": None, "current_phase": None, "strategies": [], "goals": goals} if goals else None
+        return ({"masterplan_id": None, "current_phase": None, "strategies": [], "goals": goals,
+                 "runway": _runway(user_id, db)} if goals else None)
 
     phases = layer.list_phases(db, masterplan_id=plan.id)
     phase_names = {p["id"]: p["name"] for p in phases}
@@ -113,6 +124,8 @@ def build_planning_context(*, user_id: Any, db: Session) -> dict[str, Any] | Non
         "finished_strategies": finished,
         # MASTERPLAN_REFINE_VS_REVISE_SPEC §7.11: what the agent already proposed, so it does not repeat itself.
         "proposals": _proposals(db, plan),
+        # CAPACITY_AND_RUNWAY_SPEC decision 5 (owner, 2026-12-23): runway in months and the reading's age, no amounts.
+        "runway": _runway(user_id, db),
     }
 
 

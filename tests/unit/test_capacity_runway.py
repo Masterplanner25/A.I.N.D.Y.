@@ -94,6 +94,8 @@ ALLOWED = {
     # phase 3: asked for at the money check-in, its form and its reminder email (§6.1); neither measures the goal
     "apps/masterplan/routes/goals_router.py",
     "apps/masterplan/services/goal_check_ins.py",
+    # decision 5: the planner's runway line, through the masterplan.planning_context job only the planner reads
+    "apps/masterplan/services/planning_context.py",
 }
 _IMPORT = re.compile(r"apps\.masterplan(\.services)?\.capacity\b|\bCapacityDeclaration\b")
 
@@ -257,3 +259,39 @@ def test_half_a_runway_reading_refuses_the_check_in_before_anything_is_written(a
     from apps.masterplan.services import goal_seeding as seeding
 
     assert ci.total(mock_db, seeding._owned(mock_db, owner, gid)) == (0.0, 0)
+
+
+# ── decision 5: the planner's runway line ───────────────────────────────────────────────────────────────────────────
+
+def test_the_planner_gets_months_and_age_never_amounts(db_session, owner):
+    assert cap.for_planner(db_session, owner, TODAY) == []
+    cap.record(db_session, owner, liquid_balance=21000, monthly_burn=3000, as_of="2026-12-01", today=TODAY)
+    [r] = cap.for_planner(db_session, owner, TODAY)
+    assert r == {"scope": "combined", "runway_months": 7.0, "as_of": "2026-12-01", "staleness_days": 22, "stale": False}
+
+
+def test_the_planning_context_carries_runway(db_session, owner):
+    from apps.masterplan.services import goal_service as gs
+    from apps.masterplan.services.planning_context import build_planning_context
+
+    gs.create_goal(db_session, user_id=owner, name="Read more", measure="declared")
+    cap.record(db_session, owner, liquid_balance=9000, monthly_burn=3000)
+    context = build_planning_context(user_id=uuid.UUID(owner), db=db_session)
+    assert [r["runway_months"] for r in context["runway"]] == [3.0]
+
+
+def test_the_runway_line_in_the_plan_block():
+    from apps.agent.agents.runtime_extensions import _render_plan_block, _runway_line
+
+    assert _runway_line([]) == ""
+    line = _runway_line([
+        {"scope": "combined", "runway_months": 7.0, "as_of": "2026-12-01", "staleness_days": 22, "stale": False},
+        {"scope": "business", "runway_months": 3.0, "as_of": "2026-10-01", "staleness_days": 83, "stale": True},
+    ])
+    assert line.startswith("Runway (how long the user's money lasts with no new income; feasibility, never progress)")
+    assert "7.0 months, as of 2026-12-01" in line and "3.0 months (business), 83 days old" in line
+    block = _render_plan_block({"masterplan_id": None, "goals": [{"name": "Read more", "measure": "declared"}],
+                                "runway": [{"scope": "combined", "runway_months": 7.0, "as_of": "2026-12-01",
+                                            "staleness_days": 0, "stale": False}]})
+    assert "Runway (" in block
+    assert "Runway" not in _render_plan_block({"masterplan_id": None, "goals": [{"name": "x", "measure": "declared"}]})

@@ -11,8 +11,8 @@ owner: "app-team"
 **Status:** written 2026-08-16; **re-scoped 2026-12-23** against what has been built since (§3). **All six decisions
 taken by the owner 2026-12-23, as recommended** (§9). **Phase 1 built the same day** (§7): the table, `/apps/capacity`
 and the Runway panel on the MasterPlan page. **Phase 2 built 2026-12-23** (runway in the pace and phase-advance
-proposals). **Phase 3 built 2026-12-23** (runway asked for at the money check-in). Left: the planner line
-(decision 5). *(Until 2026-12-23 the line read "spec, not
+proposals). **Phase 3 built 2026-12-23** (runway asked for at the money check-in). **The planner line (decision 5) built 2026-12-23.** Everything this
+spec scoped is built; §10's last open question stays out of scope. *(Until 2026-12-23 the line read "spec, not
 started", and §3, §4 and §6 described the August codebase.)*
 
 **What the re-scope changed, in one paragraph.** Two things the August spec planned to build now exist in another
@@ -228,6 +228,11 @@ monthly rhythm; a payday date returns only if the owner asks for one).
    reminder email adds one sentence when there is no reading or the latest is older than the check-in period (7 days
    weekly, 31 monthly), worded as optional; a failure computing it never stops the reminder.
 4. **Then, by decision:** the planner context (decision 5) and the MCP read (decision 6).
+   **Built 2026-12-23**: decision 5. `masterplan.planning_context` (read only by the agent's planner) carries
+   `runway` from `capacity.for_planner`: per scope, months, `as_of`, age and the stale flag, never amounts. The plan
+   block prints one line, *"Runway (how long the user's money lasts with no new income; feasibility, never
+   progress): 7.0 months, as of 2026-12-01."*, or nothing when no reading exists (the planner is not told to ask).
+   Decision 6 needed no code: MCP `work_context` does not read the planning context, and nothing else exposes runway.
 5. **Not planned:** non-freelance income into Worth (`SOAK_AUDIT` §8). Runway answers what that gap was mostly about;
    it reopens only if the owner asks.
 
