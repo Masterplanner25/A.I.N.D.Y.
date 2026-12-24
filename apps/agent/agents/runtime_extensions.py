@@ -182,6 +182,23 @@ def _goal_line(goal: dict) -> str:
     return f"- {goal['name']} ({how})"
 
 
+def _runway_line(readings: list[dict]) -> str:
+    """CAPACITY_AND_RUNWAY_SPEC decision 5: one line, months and the reading's age, never amounts. Feasibility, never
+    achievement: the planner may weigh it when a plan commits time or money, and must not read it as progress. Empty
+    when the user has declared no runway (the planner is not told to ask for one)."""
+    parts = []
+    for r in readings:
+        if r.get("runway_months") is None:
+            continue
+        scope = "" if r.get("scope") == "combined" else f" ({r['scope']})"
+        age = f"{r['staleness_days']} days old, may be out of date" if r.get("stale") else f"as of {r.get('as_of')}"
+        parts.append(f"{r['runway_months']} months{scope}, {age}")
+    if not parts:
+        return ""
+    return ("Runway (how long the user's money lasts with no new income; feasibility, never progress): "
+            + "; ".join(parts) + ".")
+
+
 PLAN_BLOCK_CAP = 3200  # characters (AGENT_DOMAIN_ACCESS_SPEC decision 1; 2,800 cut the owner's objectives, 2026-12-12)
 
 
@@ -286,6 +303,9 @@ def _render_plan_block(plan: dict) -> str:
     if goals:
         lines.append(("## What the user is working toward (their goals, highest priority first)", "required"))
         lines += [(_goal_line(g), "required") for g in goals]
+    runway = _runway_line(plan.get("runway") or [])
+    if runway:
+        lines.append((runway, "required"))
 
     used = sum(len(text) + 1 for text, kind in lines if kind == "required")
     chosen: set[str] = set()

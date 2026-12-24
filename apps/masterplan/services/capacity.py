@@ -226,3 +226,14 @@ def check_in_prompt(db, user_id, cadence: str | None, today: date | None = None)
     if age <= period:
         return None
     return f"Your runway reading is from {age} days ago. {tail}"
+
+
+# ── decision 5: the planner's runway line ──────────────────────────────────────────────────────────────────────────
+
+def for_planner(db, user_id, today: date | None = None) -> list[dict[str, Any]]:
+    """What the agent's planner sees: per scope, the runway in months and how old the reading is. Never the balance or
+    the outgoings (decision 5). Empty when nothing was declared. Not exposed over MCP (decision 6): only the
+    `masterplan.planning_context` job, which only the planner reads, calls this."""
+    return [{"scope": v["scope"], "runway_months": v["runway_months"], "as_of": v["as_of"],
+             "staleness_days": v["staleness_days"], "stale": v["stale"]}
+            for v in overview(db, user_id, today)["current"]]
