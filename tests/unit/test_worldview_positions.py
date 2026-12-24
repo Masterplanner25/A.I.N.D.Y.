@@ -56,6 +56,22 @@ def test_a_denied_position_is_recognised_reworded(db_session, owner):
     assert overview["denied_count"] == 1 and overview["proposed"] == [] and overview["held"] == []
 
 
+def test_a_denial_is_recognised_in_other_word_forms(db_session, owner):
+    # The first live check (2026-12-24) missed exactly this: same words, other forms.
+    pid = _propose(db_session, owner, "Remote work makes writing the main way teams think.")
+    wv.decide(db_session, owner, pid, "denied")
+    assert wv.is_refused(db_session, owner, "Working remotely makes writing the main way a team thinks.")
+    assert not wv.is_refused(db_session, owner, "Small teams beat large ones when the work is new.")
+
+
+def test_stating_a_reworded_denial_holds_it(db_session, owner):
+    pid = _propose(db_session, owner, "Remote work makes writing the main way teams think.")
+    wv.decide(db_session, owner, pid, "denied")
+    view = wv.state(db_session, owner, "Working remotely makes writing the main way a team thinks.")
+    assert view["id"] == pid and view["status"] == "held"
+    assert not wv.is_refused(db_session, owner, "Remote work makes writing the main way teams think.")
+
+
 def test_the_persons_word_outranks_a_denial(db_session, owner):
     pid = _propose(db_session, owner, "Commitment creates responsibility")
     wv.decide(db_session, owner, pid, "denied")
