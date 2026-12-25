@@ -20,6 +20,9 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
+> **Open as of 2026-12-25:** **FR-72 (P2: with the OpenAI circuit open, the embedding sweep calls every minute and each
+> refused call is two audit events kept forever, ~1M rows over a two-week credit outage)**.
+>
 > **Open as of 2026-12-22:** none of ours (2.45.1 opened and closed nothing: `RUNTIME_2_45_1_UPGRADE.md`). **FR-71 closed** on 2.45.0, live 2026-12-16: the route answered 200 with 50 rows (`RUNTIME_2_45_0_UPGRADE.md` §4).
 >
 > **Open as of 2026-12-06:** **FR-71 (P3: `GET /platform/observability/requests` fails every time: its flow returns a
@@ -97,6 +100,39 @@ owner: "app-team"
 > denial) · FR-14 recurrence half · FR-6 items 2–3 · FR-37 (FR-19's client half, the ui-kit's —
 > ours is the cleanup after). **FR-32 … FR-36 all shipped in 2.20.0**, the day after four of them
 > were filed; FR-33's app half (declaring `args_schema`) is ours and pending.
+## FR-72 — with the OpenAI circuit open, the embedding sweep keeps calling every minute, and each refused call is two audit-class events kept forever — filed 2026-12-25, P2
+
+**What we see.** On the server (runtime 2.45.1) the OpenAI account ran out of credits at 2026-12-25 10:38Z
+(`429 - You have no credits remaining`); the owner can add credits about 2027-01-07. The circuit opened, and since then
+`process_pending_memory_embeddings` (`scheduler_service.py:416`, every minute, `EMBEDDING_SWEEP_LIMIT = 25`) has tried
+the same pending nodes every minute. In one hour (19:xx–20:xxZ):
+
+```
+external.call.started   1478   (operational: pruned by age)
+external.call.failed    1478   (audit: kept forever)
+error.external_call     1475   (audit: kept forever)
+error: "Circuit 'openai' is open; rejecting call"   1478 of 1478
+memory_nodes with embedding_pending: 294
+```
+
+Not one of those calls reached OpenAI: the circuit refused them all. Each still writes two rows that
+`system_event_retention` classes as audit (`external.call.failed`, `error.*`), so they are never pruned: about 3,000 rows
+an hour, **~1 million rows (~800 MB at the table's average) over a two-week outage**, against a whole table of 403k
+rows / 333 MB today. Nothing is lost (the nodes stay pending and embed when credits return), and there is no setting to
+pause the sweep, so the only remedy on our side is to wait.
+
+**Ask** (the runtime chooses; 1 alone fixes this case):
+1. **The sweep backs off while the provider's circuit is open**: skip the run (or one probe a run) instead of 25 calls
+   the breaker will refuse. Likewise for a `429` whose body says the account has no credits: that is not a rate limit,
+   and retrying each minute does not help.
+2. **A circuit-open refusal is not an audit event.** The call never left the process; recording it as
+   `external.call.failed` + `error.external_call` forever turns an outage's length into permanent rows. An operational
+   class (or one `circuit.rejected` counter event per interval) would keep the signal without the volume.
+3. Optionally, an env setting to pause the embedding sweep, for an operator who knows the provider is down.
+
+Our side meanwhile: the worldview reader (ours, `AINDY_WORLDVIEW_READ_PER_TICK`) is paused on the server until credits
+return; it added about 10 refused calls an hour.
+
 ## FR-71 — `GET /platform/observability/requests` fails on every call: its flow returns a raw `datetime`, and `execution.completed` cannot store it ✅ SHIPPED in 2.45.0 (#1066: both options, ISO dates and a JSON-safe event writer); adopted 2026-12-15 (`RUNTIME_2_45_0_UPGRADE.md`); **closed 2026-12-16**: live on the server, `GET /platform/observability/requests` answered 200 with 50 rows and ISO `created_at` — filed 2026-12-06, P3
 
 **What we see.** On the server (runtime 2.43.0), every call since at least 2026-10-25 has failed: six on 10-25,
