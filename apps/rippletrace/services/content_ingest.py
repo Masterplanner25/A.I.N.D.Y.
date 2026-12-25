@@ -215,6 +215,15 @@ def derive_themes(
     return [word for word, _count in ranked[:MAX_THEMES]]
 
 
+def declared_themes(tags: list[str] | None) -> str | None:
+    """The publisher's tags as stored apart (`drop_points.declared_themes`), or None when the feed had none.
+
+    Kept even after a piece's themes come from its text: they are what the author SAID the piece is about,
+    which is worth keeping beside what it says (RIPPLETRACE_CONTENT_REPRESENTATION_SPEC §6.3)."""
+    cleaned = _unique([tag.strip().lower() for tag in (tags or []) if tag and tag.strip()])
+    return ",".join(cleaned) or None
+
+
 def _unique(values: list[str]) -> list[str]:
     seen: set[str] = set()
     result: list[str] = []
@@ -378,12 +387,17 @@ def upsert_drop_point(
         legacy = legacy_drop_point_id_for(user_id, url)
         if legacy != identifier:
             row = db.query(DropPointDB).filter(DropPointDB.id == legacy, owned).first()
+    declared = declared_themes(tags)
     if row is not None:
         before = _memory_header(row)
         row.title = display_title
         row.platform = resolved_platform
         row.url = canonical
-        row.core_themes = ",".join(themes)
+        # Themes from the stored text outrank a re-poll's tags or summary (`piece_themes`, WORK_MODEL_SPEC §11.2).
+        if not (row.themes_source == "text" and row.content_text):
+            row.core_themes = ",".join(themes)
+        if declared:
+            row.declared_themes = declared
         # tagged_entities is never GUESSED from prose — that would pollute the strategy
         # conditions built on top of it. It is populated from explicit publisher tags and,
         # since TITLE_AS_CONTAINER_SPEC §4, from containers the owner has already CONFIRMED.
@@ -407,6 +421,7 @@ def upsert_drop_point(
         url=canonical,
         date_dropped=dropped_at,
         core_themes=",".join(themes),
+        declared_themes=declared,
         tagged_entities="",
         intent=intent,
         user_id=_as_uuid(user_id),
@@ -447,6 +462,8 @@ def drop_point_to_dict(row: DropPointDB) -> dict[str, Any]:
         "url": row.url,
         "date_dropped": row.date_dropped.isoformat() if row.date_dropped else None,
         "core_themes": [theme for theme in (row.core_themes or "").split(",") if theme],
+        "declared_themes": [theme for theme in (row.declared_themes or "").split(",") if theme],
+        "themes_from_text": row.themes_source == "text",
         "tagged_entities": [
             entity for entity in (row.tagged_entities or "").split(",") if entity
         ],
