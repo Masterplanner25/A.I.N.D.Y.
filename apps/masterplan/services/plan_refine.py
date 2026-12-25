@@ -75,6 +75,8 @@ class _Plan:
         self.tasks = {int(t["id"]): t for t in _tasks_for(db, masterplan_id=self.id, user_id=user_id)
                       if t.get("id") is not None}
         self.reviews: dict[str, Any] = {}  # what a phase close hands the record as evidence
+        # A review accepting the agent's proposals carries the agent's task estimates (SELF_TRUST_CALIBRATION_SPEC §5.5)
+        self.estimate_source: str | None = None
 
 
 def _check(plan: _Plan, index: int, op: dict) -> None:
@@ -130,11 +132,14 @@ def _task_call(db: Session, name: str, payload: dict, user_id: Any, capability: 
     return result.get("data") or {}
 
 
-def _create_task(db: Session, plan_id: int, strategy: PlanStrategy, op: dict, user_id: Any) -> dict:
+def _create_task(db: Session, plan_id: int, strategy: PlanStrategy, op: dict, user_id: Any,
+                 estimate_source: str | None = None) -> dict:
     payload = {"name": " ".join(str(op["name"]).split())[:NAME_MAX], "masterplan_id": plan_id,
                "strategy_id": strategy.id, "phase_id": strategy.phase_id}
     if op.get("estimated_hours") not in (None, ""):
         payload["estimated_hours"] = float(op["estimated_hours"])
+        if estimate_source:
+            payload["estimate_source"] = estimate_source
     return _task_call(db, "sys.v1.task.create", payload, user_id, "task.create")
 
 
@@ -158,7 +163,7 @@ def _apply(db: Session, plan: _Plan, op: dict, user_id: Any) -> dict | list[dict
         })]
         for task in op.get("tasks") or []:
             spec = task if isinstance(task, dict) else {"name": task}
-            done = _create_task(db, plan.id, row, spec, user_id)
+            done = _create_task(db, plan.id, row, spec, user_id, plan.estimate_source)
             made.append(change("task_added", done.get("task_id"), done.get("task_name"), None,
                                {"strategy": _named(row), "estimated_hours": spec.get("estimated_hours")}))
         return made
@@ -211,7 +216,7 @@ def _apply(db: Session, plan: _Plan, op: dict, user_id: Any) -> dict | list[dict
         return change("strategy_renamed", sid, name, before, {"name": name, "description": description or ""})
 
     if kind == "add_task":
-        created = _create_task(db, plan.id, row, op, user_id)
+        created = _create_task(db, plan.id, row, op, user_id, plan.estimate_source)
         return change("task_added", created.get("task_id"), created.get("task_name"), None,
                       {"strategy": _named(row), "estimated_hours": op.get("estimated_hours")})
 
@@ -292,6 +297,8 @@ def refine(
         raise RefineRefused(f"at most {MAX_CHANGES} changes in one review")
 
     state = _Plan(db, plan, user_id)
+    if accepting:
+        state.estimate_source = "agent"
     for index, op in enumerate(changes):
         if not isinstance(op, dict):
             raise RefineRefused(f"change {index + 1}: not a change")

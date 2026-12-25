@@ -13,7 +13,12 @@ August design rested on two calibrations and the gap between them. The audit fin
 measures the loop's predictor of the Infinity score, not the person, and the second ("declaration calibration") has
 **4** pairs. The re-scope keeps the question, drops the model side and the quadrants, splits declarations by kind, and
 starts with the cheapest thing that makes the record accumulate (§6). Amended the same day with the owner's proposal that the agent estimate every task it creates, kept as the agent's
-(§5.5). **Decisions in §7, for the owner; nothing built.**
+(§5.5). **All ten decisions taken by the owner 2026-12-24, as recommended. Phases A and B built the same day**
+(§6): `tasks.estimate_source` / `agent_estimate_hours` (migration `st1estimates0001`; existing estimates recorded as
+the person's), `task.create` requires `estimated_hours` and marks it the agent's, as do tasks from accepted agent
+proposals (`plan_refine`); the start prompt on the Tasks page; `services/track_record.py`, `GET
+/apps/tasks/track-record`, the Tasks page lines and the planner's `tasks.track_record_context` block; never-the-score
+test `tests/unit/test_track_record.py`.
 
 The August text is in git history (`git log -p -- docs/specs/SELF_TRUST_CALIBRATION_SPEC.md`); what of it survives is
 said where it applies.
@@ -211,7 +216,7 @@ person thinks**, which makes it worth having in its own right, not only as a gap
 
 ---
 
-## 7. Decisions — the owner's
+## 7. Decisions — **all ten taken by the owner 2026-12-24, as recommended**
 
 1. **Drop model calibration and the quadrants.** *Recommended: yes.* The predictions are the loop's forecast of the
    Infinity score (§2.1), not of anything the person declared. The learned-vs-heuristic finding goes to the

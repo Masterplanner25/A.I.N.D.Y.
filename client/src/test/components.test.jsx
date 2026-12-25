@@ -153,6 +153,7 @@ describe("TaskDashboard error handling", () => {
       createTask: vi.fn().mockRejectedValue(new Error("API Error (500): server error")),
       completeTask: vi.fn(),
       startTask: vi.fn(),
+      getTrackRecord: vi.fn().mockRejectedValue(new Error("absent")),
     }));
 
     const { default: TaskDashboard } = await import("../components/app/TaskDashboard.jsx");

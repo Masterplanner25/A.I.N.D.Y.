@@ -35,6 +35,11 @@ class Task(Base):
     # continuous-time / effort-weighted projection. Do NOT confuse with
     # `time_spent` below (actual elapsed *seconds*).
     duration = Column(Float, default=0.0)
+    # Who set `duration` (SELF_TRUST_CALIBRATION_SPEC §5.5, decided 2026-12-24): `person` | `agent`, None with no
+    # estimate. The person's track record counts only `person`; the agent's its own, from `agent_estimate_hours`,
+    # which keeps the agent's figure even after the person gives theirs.
+    estimate_source = Column(String(8), nullable=True)
+    agent_estimate_hours = Column(Float, nullable=True)
     scheduled_time = Column(DateTime, nullable=True)
     reminder_time = Column(DateTime, nullable=True)
     recurrence = Column(String, nullable=True)  # daily, weekly, monthly

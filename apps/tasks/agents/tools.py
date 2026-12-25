@@ -22,12 +22,17 @@ def register() -> None:
         "task.create",
         result_schema=TOOL_RESULTS["task.create"],  # FR-48 (2.25.0): apps/_shared/tool_results.py
         risk="low",
-        description="Create a new task in the user's task list. Returns {task_id, name, status}.",
+        description=(
+            "Create a new task in the user's task list. Always give estimated_hours: your own estimate of the "
+            "effort in hours, from the task and the plan; it is recorded as yours, not the user's. "
+            "Returns {task_id, name, status}."
+        ),
         # FR-33 (runtime 2.20.0): the argument contract — see apps/arm/agents/tools.py.
         # `estimated_hours` carries no type on purpose: the dispatcher's "number" means
         # `float` only, and a planner writes `2` as readily as `2.0`.
         args_schema={
-            "required": ["task_name"],
+            # SELF_TRUST_CALIBRATION_SPEC decision 9 (2026-12-24): the agent estimates every task it creates.
+            "required": ["task_name", "estimated_hours"],
             "properties": {
                 "task_name": {"type": "string"},
                 "priority": {"type": "string"},
@@ -110,7 +115,9 @@ def task_sequence(args: dict, user_id: str, db) -> dict:
 
 
 def task_create(args: dict, user_id: str, db) -> dict:
-    data = _dispatch_tool_syscall("sys.v1.task.create", args, user_id, capability="task.create")
+    # The agent's estimate is the agent's (SELF_TRUST_CALIBRATION_SPEC §5.5), whatever the args say.
+    data = _dispatch_tool_syscall("sys.v1.task.create", {**args, "estimate_source": "agent"}, user_id,
+                                  capability="task.create")
     return {"task_id": data.get("task_id"), "name": data.get("task_name"), "status": data.get("status")}
 
 

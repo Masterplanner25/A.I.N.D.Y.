@@ -17,6 +17,7 @@ vi.mock("../api/tasks.js", () => ({
   createTask: mockCreateTask,
   completeTask: vi.fn(),
   startTask: vi.fn(),
+  getTrackRecord: vi.fn().mockRejectedValue(new Error("absent")),
   deleteTask: vi.fn(),
 }));
 

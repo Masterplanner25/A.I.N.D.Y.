@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { getTasks, createTask, completeTask, startTask, deleteTask, setTaskDependencies } from "../../api/tasks.js";
+import TrackRecord from "./TrackRecord.jsx";
 import { listMasterPlans, getStrategyLayer, promoteTaskToStrategy } from "../../api/masterplan.js";
 import { Toast } from "../shared/Toast";
 import DomainError from "../shared/DomainError.jsx";
@@ -23,6 +24,11 @@ export default function TaskDashboard() {
   // A months-long "task" is usually a strategy wearing a task row (STRATEGY_LAYER_SPEC §3),
   // but the entry should not be the thing that makes that hard to say.
   const [effortUnit, setEffortUnit] = useState("hours");
+  // SELF_TRUST_CALIBRATION_SPEC §5.4: the person's own estimate, asked when the timer first starts on a task with none
+  // of theirs (an agent's task, or none at all). Skippable. The agent's figure is not shown until then (§5.5).
+  const [estimateFor, setEstimateFor] = useState(null);
+  const [ownEstimate, setOwnEstimate] = useState("");
+  const [ownUnit, setOwnUnit] = useState("hours");
   // Task.masterplan_id drives ETA/WCU recalculation and the completion cascade. It was
   // reachable by the API and by agent tools but never set from this screen, so every
   // task created in the UI was permanently orphaned from every plan (walk-log item 17).
@@ -369,9 +375,39 @@ export default function TaskDashboard() {
     }
   };
 
-  const handleStart = async (taskName) => {
-    await startTask(taskName);
+  // An estimate with no source predates the field and is the person's (the migration records it so).
+  const agentsOnly = (task) => task.estimate_source === "agent";
+  const needsOwnEstimate = (task) =>
+    (agentsOnly(task) || !(task.estimated_hours > 0)) && !(task.time_spent > 0) && task.status !== "in_progress";
+
+  const startWith = async (taskName, hours) => {
+    setEstimateFor(null);
+    setOwnEstimate("");
+    try {
+      await startTask(taskName, hours);
+    } catch (err) {
+      showToast(err?.message || "Could not start the task.");
+    }
     fetchTasks();
+  };
+
+  const handleStart = async (taskName) => {
+    const task = tasks.find((t) => t.task_name === taskName);
+    if (task && needsOwnEstimate(task)) {
+      setEstimateFor(taskName);
+      return;
+    }
+    await startWith(taskName);
+  };
+
+  // The agent's estimate is hidden until the person has been asked for theirs, so it cannot anchor them.
+  const estimateText = (task) => {
+    const own = agentsOnly(task) ? null : describeHours(task.estimated_hours);
+    const agent = describeHours(task.agent_estimate_hours);
+    const parts = [];
+    if (own) parts.push(`Est: ${own}`);
+    if (agent) parts.push(needsOwnEstimate(task) ? "Agent estimated" : `Agent est: ${agent}`);
+    return parts.length ? ` • ${parts.join(" • ")}` : "";
   };
 
   return (
@@ -528,6 +564,7 @@ export default function TaskDashboard() {
         <p style={{ color: "#666", textAlign: "center" }}>No active directives.</p>
         }
       </div>
+      <TrackRecord />
       <Toast toast={toast} onDismiss={clearToast} />
     </div>);
 
@@ -538,12 +575,25 @@ export default function TaskDashboard() {
               <div style={styles.taskName}>{task.task_name}</div>
               <div style={styles.taskMeta}>
                 Status: <span style={{ color: getStatusColor(task.status) }}>{task.status.toUpperCase()}</span>
-                {describeHours(task.estimated_hours) && ` • Est: ${describeHours(task.estimated_hours)}`}
+                {estimateText(task)}
                 {task.time_spent > 0 && ` • Time: ${(task.time_spent / 60).toFixed(1)}m`}
                 {task.masterplan_id ? ` • Plan ${task.masterplan_id}` : ""}
               </div>
               {afterNames(task).length > 0 &&
                 <div style={styles.taskMeta} data-testid="task-after">After: {afterNames(task).join(", ")}</div>}
+              {estimateFor === task.task_name &&
+                <form data-testid="own-estimate" style={{ ...styles.taskMeta, display: "flex", gap: "6px", alignItems: "center", marginTop: "6px" }}
+                  onSubmit={(e) => { e.preventDefault(); startWith(task.task_name, toHours(ownEstimate, ownUnit)); }}>
+                  <label htmlFor={`own-${task.task_id}`}>About how long will this take?</label>
+                  <input id={`own-${task.task_id}`} style={styles.smallInput} type="number" min="0.25" step="0.25"
+                    value={ownEstimate} onChange={(e) => setOwnEstimate(e.target.value)} />
+                  <select aria-label="Your estimate unit" style={styles.select} value={ownUnit}
+                    onChange={(e) => setOwnUnit(e.target.value)}>
+                    {safeMap(EFFORT_UNITS, (u) => <option key={u.key} value={u.key}>{u.label}</option>)}
+                  </select>
+                  <button type="submit" style={styles.actionBtn} disabled={!(toHours(ownEstimate, ownUnit) > 0)}>Start</button>
+                  <button type="button" style={styles.actionBtn} onClick={() => startWith(task.task_name)}>Skip</button>
+                </form>}
             </div>
             
             <div style={styles.actions}>

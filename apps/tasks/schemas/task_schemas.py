@@ -52,3 +52,6 @@ class TaskAction(BaseModel):
     # unaffected, and so a caller that cannot judge omits them instead of inventing a value.
     task_complexity: int | None = None
     task_difficulty: int | None = None
+    # `/start` only: the person's own estimate in hours, when the task has none of theirs
+    # (SELF_TRUST_CALIBRATION_SPEC §5.4).
+    estimated_hours: float | None = None
