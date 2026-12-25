@@ -8,7 +8,10 @@ owner: "app-team"
 
 # The Work model — what you have made, and how it fits together
 
-**Status:** phase A BUILT 2026-09-27 (#420); phase B BUILT 2026-09-30 (§5.1, as built); C not started. Written 2026-09-27 from the owner's question, after the agent's
+**Status:** phase A BUILT 2026-09-27 (#420); phase B BUILT 2026-09-30 (§5.1, as built); **phase C re-scoped
+2026-12-24** (§11): of its three parts, proposals from content is overtaken by the conversation and the claims,
+the engines on content is one small change, and quote matching would have credited the wrong piece on the one case
+that motivated it. **Decisions in §12, for the owner.** Written 2026-09-27 from the owner's question, after the agent's
 first week of real work on the MasterPlan.
 
 **The owner, which is the whole spec:**
@@ -320,7 +323,7 @@ asked *"where does the output go?"*: a step result, a memory node and a task, no
 |---|---|---|
 | **A** | `works`, `work_links`, `work_objectives`; container `work_id`; seed proposals (§4.1); the Work conversation in Collaborator (§4.2); the planner block (§6) | *"It has no idea who I am or how it fits."* Needs no fetching |
 | **B** | Feed bodies kept going forward; the per-platform backfill (after its verifications); bounded storage; `published_work` memory | Recall returns the owner's writing |
-| **C** | Proposals from content (§4.3), including the §1 question; RippleTrace engines on content; quote matching | Depth, and the two open RippleTrace defects |
+| **C** | Proposals from content (§4.3), including the §1 question; RippleTrace engines on content; quote matching | Depth, and the two open RippleTrace defects. **Re-scoped 2026-12-24, §11** |
 
 **A before B**, because A answers the owner's actual complaint and costs no fetching, and because
 B's memory nodes should be tagged with Works that already exist.
@@ -351,3 +354,95 @@ B's memory nodes should be tagged with Works that already exist.
   (`SEO_EDITING_AID_SPEC` §4, which would make new drafts arrive with text already).
 - The §5 platform notes marked *to verify* are unverified. Each is checked before its code is
   written.
+
+---
+
+## 11. Phase C, re-scoped — audited 2026-12-24 (read-only, the owner's account)
+
+Phase C was written when the system held the owner's work as titles. Since then phase B stored the text (227 of
+243 pieces; 16 have none, YouTube among them), and four things were built that read it: what a piece answers
+(`piece_answers`, ARTICLE_ANSWERS_SPEC), links to the owner's own pieces (`own_links`), the agent's read and
+propose tools for pieces (AGENT_DOMAIN_ACCESS_SPEC §11), and positions proposed from the writing
+(WORLDVIEW_AND_KNOWLEDGE_SPEC phase B, reading now). Each of phase C's three parts, against that.
+
+### 11.1 Proposals from content (§4.3): overtaken, except one question
+
+The owner's Works were filled the way §4 said they would be, by conversation and confirmation, not by inference:
+**10 Works** (7 confirmed, 3 declared: a practice, a person, a brand), **20 links** (`built_on` 7, `created` 7,
+`demonstrates` 2, `informs` 2, `part_of` 2), **8** objective ties, **20** presence entries, and **330** decided
+Resolution Check claims about them (143 true, 47 false, 140 skipped). One seed was dismissed (*16 domain apps on
+aindy-runtime*, 09-28). A model reading pieces to propose more Works or links would now mostly re-propose what the
+owner has said; what the writing still holds that the Works do not, the owner's positions, phase B of the worldview
+spec is extracting.
+
+**Left: the §1 question, never answered.** Decision 5 (*does the Case Study Series inform the Infinity KPIs?*) has
+been open since 2026-09-27. The titles still match the calculators one for one (§1), and the two `informs` links
+today are *Shawn Knight informs AI Search Optimization* and *AI Search Optimization informs A.I.N.D.Y.* It needs no
+build: the owner answers it, and a yes is one `informs` link (*2025 ChatGPT Case Study Series informs A.I.N.D.Y.*,
+with a note naming the KPIs), entered in Work mode like the others.
+
+### 11.2 RippleTrace engines on content (`RIPPLETRACE-NO-CONTENT-1`): one change, and one dead module
+
+Still open. `derive_themes` returns publisher tags when a piece has them and corpus-aware keywords from the **feed
+summary** otherwise; all 243 of the owner's pieces carry themes made that way. `influence_graph`, `causal_engine`,
+`narrative_engine` and the playbook and strategy engines build on those themes, and the RippleTrace page shows the
+influence and causal graphs (0 playbooks and 5 strategies exist).
+
+The text is now there. The change: derive a piece's themes from its **stored text** with the same corpus-aware
+keywording (no model, no cost), and keep the publisher's tags as declared, apart, as
+`RIPPLETRACE_CONTENT_REPRESENTATION_SPEC` §6.3 asked. Pieces without text keep today's path. The engines then reason
+from what a piece says, which is what the defect asks.
+
+`content_generator` (drafting from themes) has no caller anywhere in `apps/` or `client/`: a dead twin of
+`content.draft`, which drafts from the owner's own text. Removed, not converted (decision 3).
+
+A later option, not proposed now: once the worldview backfill is done, the held positions a piece states are a
+better answer to "what is this piece about" than any keyword. It waits for the backfill and the owner's decisions on
+it.
+
+### 11.3 Quote matching (`RIPPLE-PINGS-NOT-ECHOES-1` amendment): checked against its own case, and it fails
+
+The amendment (2026-09-23) noted that a verifier matching an attributed verbatim quote against stored text would have
+accepted the withdrawn citation (*"Measuring AI in IQ points is an arbitrary and misleading way to describe its
+development"*). With the text stored, the audit ran that check by hand:
+
+- The sentence is **not** in the piece it came from. *2025 ChatGPT Case Study Series: Chain of Thought Monitoring*
+  (2025-09-30) makes the argument in other words (*"arbitrary restrictions"*). The citing answer **paraphrased** the
+  owner and put it in quotation marks.
+- The only stored pieces containing the sentence word for word are the owner's **later** article *How AI Search
+  Spreads Your Work* (2025-12-26, DEV and Medium), which reprints the AI's answer.
+
+So a word-for-word matcher would have verified the citation **against the wrong piece**: the owner's own write-up of
+the echo, not the work cited. The failure is general, not this case's: an AI answer's "quotes" are often paraphrase,
+and the owner writes about their echoes, so their later pieces contain the echoes' sentences. Guards exist (prefer the
+earliest piece, skip a piece that reprints the citing page) but each is a heuristic on top of a mis-premise, for a
+signal that arrives about once a year: **1** verified citation on record (2026-11-22), and 629 unverified mentions,
+the last 2026-10-24, from the sweep retired on 2026-09-16.
+
+Recommended: **not built** (decision 4). Citations stay as #381 records them: the page names the piece's URL or its
+title. The verifier's 422 already tells the owner when a page does not say which piece it cites.
+
+### 11.4 What phase C becomes
+
+| Part | Was | Now |
+|---|---|---|
+| Proposals from content | a model proposes Works, links, ties from the writing | **dropped**: the conversation and the claims filled the Works; the writing's positions are the worldview spec's |
+| The §1 question | the first proposal from evidence | **the owner answers it**, no build |
+| Engines on content | the five engines on text | **themes from stored text**, tags kept as declared; `content_generator` removed |
+| Quote matching | a verifier for attributed quotes | **not built**: it would have credited the wrong piece on its own case |
+
+---
+
+## 12. Phase C decisions — the owner's
+
+1. **Drop proposals from content.** *Recommended: yes.* The Works came from conversation and claims (§11.1); a model
+   proposing more would re-propose what is already said.
+2. **The §1 question: does the 2025 ChatGPT Case Study Series inform the Infinity KPIs?** The owner's answer; a yes
+   is one `informs` link to A.I.N.D.Y. naming the KPIs. No recommendation: only the owner knows.
+3. **Themes from stored text, tags kept apart as declared; remove `content_generator`.** *Recommended: yes*, small:
+   one input to `derive_themes`, a recompute over the 227 stored pieces, a field for declared tags, a dead module
+   gone. Alternative: wait for positions to stand in for themes (§11.2, later).
+4. **Quote matching:** *Recommended: not built* (§11.3). Alternative: build it with the earliest-piece guard, knowing
+   its motivating case would still have matched the wrong piece without a second guard.
+5. **Build order:** *Recommended: decision 3 now*; nothing else in phase C needs building.
+
