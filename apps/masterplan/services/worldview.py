@@ -170,3 +170,58 @@ def is_refused(db, user_id: Any, statement: str) -> bool:
     similarity: enough shared words, or the shorter almost wholly inside the longer)."""
     denied = db.query(Position.statement).filter(Position.user_id == _uid(user_id), Position.status == "denied").all()
     return any(_same_position(statement, text) for (text,) in denied)
+
+
+# ── Phase C: what reads held positions (decision 4; the drafter, §4.4). Never the score (decision 5). ─────────────
+
+#: The planner's block, at most: the domain-block backstop is 1,600 characters (`runtime_extensions`).
+PLANNER_POSITIONS = 15
+PLANNER_BLOCK_CAP = 1_400
+DRAFTER_POSITIONS = 40
+
+
+def _statements(db, user_id: Any, status: str, limit: int) -> list[Position]:
+    from sqlalchemy import func
+
+    return (db.query(Position).filter(Position.user_id == _uid(user_id), Position.status == status)
+            .order_by(func.coalesce(Position.last_developed, func.date(Position.decided_at)).desc().nullslast(),
+                      Position.created_at.desc())
+            .limit(limit).all())
+
+
+def planner_context(db, user_id: Any) -> dict[str, Any]:
+    """The planner's "the user holds" block (decision 4): held positions only, most recently developed first, capped.
+
+    All of them while they are few. The planner-context hook is not given the run's objective, so "the ones most
+    related to the objective" (§4.4) waits for that; the cap keeps the block bounded meanwhile."""
+    rows = _statements(db, user_id, "held", PLANNER_POSITIONS + 1)
+    if not rows:
+        return {"block": ""}
+    head = ("POSITIONS THE USER HOLDS (confirmed by them): plan in line with these, and never propose work that "
+            "argues against one.")
+    lines = [head]
+    for row in rows[:PLANNER_POSITIONS]:
+        line = f"- {' '.join(row.statement.split())}"
+        if sum(len(x) + 1 for x in lines) + len(line) > PLANNER_BLOCK_CAP:
+            break
+        lines.append(line)
+    shown = len(lines) - 1
+    if len(rows) > shown:
+        lines.append("- (and more, not listed)")
+    return {"block": "\n".join(lines)}
+
+
+def drafter_lists(db, user_id: Any) -> str:
+    """For `content.draft` (§4.4): the held positions, which a draft may argue, and the denied ones, which it never
+    may. Empty when the person has decided none."""
+    held = _statements(db, user_id, "held", DRAFTER_POSITIONS)
+    denied = _statements(db, user_id, "denied", DRAFTER_POSITIONS)
+    parts = []
+    if held:
+        parts.append("POSITIONS THE PERSON HOLDS (confirmed by them)\n"
+                     + "\n".join(f"- {' '.join(r.statement.split())}" for r in held))
+    if denied:
+        parts.append("POSITIONS THE PERSON REJECTED (never argue or assert these)\n"
+                     + "\n".join(f"- {' '.join(r.statement.split())}" for r in denied))
+    return "\n\n".join(parts)
+

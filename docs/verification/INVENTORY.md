@@ -21,7 +21,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | Syscalls | 99 | 24 |
 | Agent tools | 26 | 0 |
 | Scheduled jobs | 18 | 0 |
-| Registered jobs | 38 | 0 |
+| Registered jobs | 39 | 0 |
 | Python flow graphs | 82 | 1 |
 | Tables | 99 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
@@ -40,7 +40,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
 | identity | yes |  | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
-| masterplan |  | identity | 96 | 12 | 19 | 4 | 5 | 14 | 16 | 1 | 31 |
+| masterplan |  | identity | 96 | 12 | 19 | 4 | 5 | 15 | 16 | 1 | 31 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
@@ -363,7 +363,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Scheduled jobs (5):** `daily_eta_recalculation` (cron hour=6), `goal_check_in_reminders` (cron hour=14), `masterplan_resolution_tick` (interval minutes=1), `masterplan_resolution_weekly` (cron day_of_week=mon, hour=7, minute=30), `masterplan_worldview_read` (interval minutes=30)
 
-**Registered jobs (14):** `genesis.audit`, `genesis.synthesize`, `goals.rank`, `goals.served_by_strategies`, `goals.update_from_execution`, `masterplan.attach_drafts_to_run`, `masterplan.market_context`, `masterplan.market_propose`, `masterplan.planning_context`, `masterplan.save_share_drafts`, `masterplan.segment_brief`, `masterplan.work_context`, `masterplan.works_by_container`, `scheduler.masterplan_eta`
+**Registered jobs (15):** `genesis.audit`, `genesis.synthesize`, `goals.rank`, `goals.served_by_strategies`, `goals.update_from_execution`, `masterplan.attach_drafts_to_run`, `masterplan.market_context`, `masterplan.market_propose`, `masterplan.planning_context`, `masterplan.save_share_drafts`, `masterplan.segment_brief`, `masterplan.work_context`, `masterplan.works_by_container`, `masterplan.worldview_context`, `scheduler.masterplan_eta`
 
 **Python flow graphs (16):** `genesis_activate` (1 nodes), `genesis_audit` (1 nodes), `genesis_draft_get` (1 nodes), `genesis_lock` (1 nodes), `genesis_session_create` (1 nodes), `genesis_session_get` (1 nodes), `genesis_synthesize` (1 nodes), `goals_list` (1 nodes), `goals_state` (1 nodes), `masterplan_activate` (1 nodes), `masterplan_anchor` (1 nodes), `masterplan_get` (1 nodes), `masterplan_list` (1 nodes), `masterplan_lock` (1 nodes), `masterplan_lock_from_genesis` (1 nodes), `masterplan_projection` (1 nodes)
 

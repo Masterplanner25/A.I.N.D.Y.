@@ -123,6 +123,8 @@ def _register_jobs() -> None:
     register_job("masterplan.work_context", _work_context)
     # The planner's market block (MARKET_MODEL_SPEC §6): confirmed segments and entries, status printed.
     register_job("masterplan.market_context", _market_context)
+    # WORLDVIEW_AND_KNOWLEDGE_SPEC phase C (decision 4): the planner's "the user holds" block.
+    register_job("masterplan.worldview_context", _worldview_context)
     # Lead search inside a segment (MARKET_MODEL_SPEC §5): the segment to search, and where its
     # non-buyer results go.
     register_job("masterplan.segment_brief", _segment_brief)
@@ -365,6 +367,11 @@ def _genesis_synthesize(*args, **kwargs):
 def _genesis_audit(*args, **kwargs):
     from apps.masterplan.services.genesis_ai import validate_draft_integrity
     return validate_draft_integrity(*args, **kwargs)
+
+
+def _worldview_context(*, user_id, db, **_kwargs):
+    from apps.masterplan.services.worldview import planner_context
+    return planner_context(db, user_id)
 
 
 def _work_context(*args, **kwargs):
