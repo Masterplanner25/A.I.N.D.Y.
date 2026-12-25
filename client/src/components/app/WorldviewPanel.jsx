@@ -34,7 +34,11 @@ function Evidence({ items }) {
     <ul style={{ margin: "4px 0 0 16px", padding: 0, ...SMALL }}>
       {safeMap(items, (e, i) => (
         <li key={i}>
-          “{e.quote}”{e.piece_title ? ` — ${e.piece_title}` : ""}{e.published_on ? ` (${e.published_on})` : ""}
+          “{e.quote}”{e.piece_title ? " — " : ""}
+          {e.piece_title && (e.piece_url
+            ? <a href={e.piece_url} target="_blank" rel="noreferrer" style={{ color: "#a1a1aa" }}>{e.piece_title}</a>
+            : e.piece_title)}
+          {e.published_on ? ` (${e.published_on})` : ""}
         </li>
       ))}
     </ul>
@@ -147,8 +151,12 @@ export default function WorldviewPanel() {
             ))}
           </ul>
         </details>}
-      {(data.denied_count > 0 || data.skipped_count > 0) &&
-        <div style={{ ...SMALL, marginTop: 6 }}>{data.denied_count} denied · {data.skipped_count} skipped</div>}
+      {(data.denied_count > 0 || data.skipped_count > 0 || data.pieces_read > 0) &&
+        <div style={{ ...SMALL, marginTop: 6 }} data-testid="worldview-counts">
+          {[data.pieces_read > 0 && `${data.pieces_read} piece${data.pieces_read === 1 ? "" : "s"} of your writing read`,
+            data.denied_count > 0 && `${data.denied_count} denied`,
+            data.skipped_count > 0 && `${data.skipped_count} skipped`].filter(Boolean).join(" · ")}
+        </div>}
     </section>
   );
 }

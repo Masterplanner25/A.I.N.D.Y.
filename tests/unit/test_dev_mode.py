@@ -38,6 +38,7 @@ OUTWARD = {
     "rippletrace_piece_answers": "model calls",
     "rippletrace_detect_mentions": "paid search",
     "goal_check_in_reminders": "mail (GOALS_LAYER_SPEC §11.2, 2026-12-20)",
+    "masterplan_worldview_read": "model calls (WORLDVIEW_AND_KNOWLEDGE_SPEC phase B)",
 }
 INWARD = {
     "daily_infinity_score_recalculation", "daily_eta_recalculation", "task_reminder_check", "task_recurrence_check",
@@ -105,6 +106,7 @@ def test_an_outward_job_skips_in_dev_mode_only(monkeypatch):
     ("apps.automation.services.owner_notices", "owner_notices_tick"),
     ("apps.masterplan.services.resolution_review", "weekly_resolution_checks"),
     ("apps.masterplan.services.resolution_service", "resolution_tick"),
+    ("apps.masterplan.services.worldview_reader", "worldview_read_tick"),
     ("apps.rippletrace.services.content_ingest", "poll_due_sources"),
     ("apps.rippletrace.services.content_archive", "archive_published_work"),
     ("apps.rippletrace.services.share_nodus", "write_share_drafts"),

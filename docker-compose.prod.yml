@@ -242,6 +242,10 @@ services:
       # A new Resolution Check runs as resolution_check_v1.nd, one batch per wake, sleeping between
       # batches (FR-55, runtime 2.39.0); the tick launches it and takes a dead one back. "" keeps the tick.
       AINDY_RESOLUTION_NODUS: "${AINDY_RESOLUTION_NODUS:-1}"
+      # Worldview phase B: published pieces read for positions per 30-minute tick. 0 (the default) reads none:
+      # the backfill waits for the owner's judgement of the first ten (WORLDVIEW_AND_KNOWLEDGE_SPEC §5).
+      AINDY_WORLDVIEW_READ_PER_TICK: "${AINDY_WORLDVIEW_READ_PER_TICK:-0}"
+      AINDY_WORLDVIEW_MODEL: "${AINDY_WORLDVIEW_MODEL:-}"
       # Attainment (MASTERPLAN_GOAL_ATTAINMENT_SPEC §6). The shadow records and moves nothing;
       # it defaults ON in code, so leaving this unset keeps recording. The live flag is the
       # Phase 3 flip, default off; set it only after the shadow ledger has said something.

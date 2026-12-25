@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// WORLDVIEW_AND_KNOWLEDGE_SPEC phase A: proposals decided only by the person (with their passages), held positions
+// WORLDVIEW_AND_KNOWLEDGE_SPEC phases A and B: proposals decided only by the person (with their passages), held positions
 // with their provenance, stated ones added, abandoned ones kept; nothing shown where the route is absent.
 
 afterEach(() => {
@@ -25,7 +25,8 @@ async function renderPanel(api) {
 const PROPOSAL = {
   id: "p1", statement: "Capability is not a product", status: "proposed", source: "writing",
   first_stated: "2026-02-10", last_developed: "2026-08-02", pieces: 3,
-  evidence: [{ quote: "A capability is not yet a product.", piece_title: "Agents", published_on: "2026-02-10" }],
+  evidence: [{ quote: "A capability is not yet a product.", piece_title: "Agents", piece_url: "https://example.com/agents",
+    published_on: "2026-02-10" }],
 };
 const HELD = { id: "h1", statement: "Approval alone is not governance", status: "held", source: "stated",
   first_stated: "2026-12-23", last_developed: "2026-12-23", pieces: 0, evidence: [] };
@@ -39,12 +40,14 @@ describe("WorldviewPanel", () => {
   it("asks about a proposal with its passages, and records the decision", async () => {
     const decidePosition = vi.fn().mockResolvedValue({});
     await renderPanel({
-      getPositions: vi.fn().mockResolvedValue({ proposed: [PROPOSAL], held: [HELD], abandoned: [], denied_count: 1, skipped_count: 0 }),
+      getPositions: vi.fn().mockResolvedValue({ proposed: [PROPOSAL], held: [HELD], abandoned: [], denied_count: 1, skipped_count: 0, pieces_read: 10 }),
       decidePosition,
     });
     const proposal = await screen.findByTestId("position-proposal");
     expect(proposal).toHaveTextContent("first stated 2026-02-10 · 3 pieces · last developed 2026-08-02");
     expect(proposal).toHaveTextContent("A capability is not yet a product.");
+    expect(screen.getByRole("link", { name: "Agents" })).toHaveAttribute("href", "https://example.com/agents");
+    expect(screen.getByTestId("worldview-counts")).toHaveTextContent("10 pieces of your writing read · 1 denied");
     expect(screen.getByTestId("position-held")).toHaveTextContent("stated by you");
     fireEvent.click(screen.getByRole("button", { name: "I don't" }));
     await waitFor(() => expect(decidePosition).toHaveBeenCalledWith("p1", "denied"));

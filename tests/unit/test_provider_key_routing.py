@@ -174,7 +174,7 @@ def _no_network(monkeypatch):
 
 def _sites(uid, db):
     from apps.agent.agents import planner_anthropic
-    from apps.masterplan.services import draft_service, genesis_ai, resolution_engines
+    from apps.masterplan.services import draft_service, genesis_ai, resolution_engines, worldview_reader
     from apps.rippletrace.services import article_answers, mention_search, share_drafts
     from apps.search.services import (
         article_claims,
@@ -202,6 +202,7 @@ def _sites(uid, db):
         "resolution_openai": lambda: resolution_engines.ask_openai("q", user_id=uid, db=db),
         "resolution_claude": lambda: resolution_engines.ask_claude("q", user_id=uid, db=db),
         "mention_search": lambda: mention_search.search(["q"], user_id=uid, db=db),
+        "worldview_read": lambda: worldview_reader._complete([], user_id=uid, db=db),
         "content_draft": lambda: draft_service._complete("brief", "sources", user_id=uid, db=db),
         "share_drafts": lambda: share_drafts._complete("prompt", db=db, user_id=uid),
         "genesis_import": lambda: genesis_ai.call_genesis_import_llm("My plan.", user_id=uid, db=db),
