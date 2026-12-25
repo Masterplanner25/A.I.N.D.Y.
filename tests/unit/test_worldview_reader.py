@@ -34,7 +34,8 @@ def _answer(monkeypatch, *positions, calls=None):
     def fake(messages, *, user_id, db=None):
         if calls is not None:
             calls.append(messages)
-        body = {"positions": [{"statement": s, "quote": q} for s, q in positions]}
+        body = {"positions": [{"statement": p[0], "quote": p[1], "same_as": p[2] if len(p) > 2 else None}
+                              for p in positions]}
         return json.dumps(body), {"model": "test-model", "input_tokens": 1200, "output_tokens": 80}
     monkeypatch.setattr(reader, "_complete", fake)
 
@@ -111,6 +112,29 @@ def test_a_restated_position_gains_evidence_not_a_second_proposal(monkeypatch, d
     assert (held["first_stated"], held["last_developed"], held["pieces"]) == ("2026-02-01", "2026-08-01", 2)
 
 
+def test_the_model_can_name_a_known_position_said_in_other_words(monkeypatch, db_session, owner):
+    _answer(monkeypatch, ("Capability is not a product.", "capability is not a product: a product"))
+    reader.read_piece(db_session, owner, FIRST)
+    calls = []
+    _answer(monkeypatch, ("Shipping a skill is different from shipping something people rely on.",
+                          "I said it in February and I will say it again", "K1"), calls=calls)
+    assert reader.read_piece(db_session, owner, LATER)["kept"] == 1
+    assert "K1: Capability is not a product." in calls[0][1]["content"]
+    proposed = wv.overview(db_session, owner)["proposed"]
+    assert len(proposed) == 1 and proposed[0]["pieces"] == 2 and proposed[0]["last_developed"] == "2026-08-01"
+
+
+def test_a_same_as_out_of_range_falls_back_to_a_new_proposal(monkeypatch, db_session, owner):
+    _answer(monkeypatch, ("Capability is not a product.", "capability is not a product: a product", "K9"))
+    assert reader.read_piece(db_session, owner, FIRST)["kept"] == 1
+    assert len(wv.overview(db_session, owner)["proposed"]) == 1
+
+
+def test_at_most_two_a_piece():
+    many = {"positions": [{"statement": f"Claim number {i} holds.", "quote": "q"} for i in range(5)]}
+    assert len(reader._parse(json.dumps(many))) == 2
+
+
 def test_a_denied_position_is_never_proposed_again(monkeypatch, db_session, owner):
     _answer(monkeypatch, ("Capability is not a product.", "capability is not a product: a product"))
     reader.read_piece(db_session, owner, FIRST)
@@ -147,7 +171,7 @@ def test_a_key_problem_stops_the_run_and_leaves_the_piece_unread(monkeypatch, db
 def test_an_unparseable_answer_proposes_nothing():
     assert reader._parse("not json") == []
     assert reader._parse('{"positions": [{"statement": 3}, "x", {"statement": "A b c.", "quote": "q"}]}') == [
-        {"statement": "A b c.", "quote": "q"}]
+        {"statement": "A b c.", "quote": "q", "same_as": None}]
 
 
 def test_the_job_reads_nothing_until_the_backfill_is_approved(monkeypatch):

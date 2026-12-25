@@ -32,12 +32,14 @@ logger = logging.getLogger(__name__)
 
 #: The extraction model. gpt-5.5 like the drafter: the older models skipped instructions (masterplan/CLAUDE.md).
 DEFAULT_MODEL = "gpt-5.5"
-MAX_POSITIONS_PER_PIECE = 5
+#: Two, not five: the first sample (2026-12-24, ten pieces) gave 35 proposals at five a piece, many of them one
+#: piece's slogans, which would have meant ~600 for the owner to decide across the catalogue.
+MAX_POSITIONS_PER_PIECE = 2
 MAX_QUOTE = 300
 #: A piece's text sent to the model, at most (the archive measured 5-11k characters a piece).
 MAX_PIECE_CHARS = 24_000
-#: How many existing statements the model is shown, so a restated position is named the same way.
-MAX_KNOWN = 60
+#: How many existing statements the model is shown, numbered, so it can say a position is one of them.
+MAX_KNOWN = 150
 SOURCE = "published_work"
 
 _tick_lock = threading.Lock()
@@ -52,14 +54,20 @@ a product", "A plan nobody can execute is a wish". It is NOT:
 - a view the author reports, quotes or argues against,
 - advice so generic anyone would agree ("Hard work matters").
 
-Return at most {max_positions}, only those the piece clearly argues; none is a fine answer. For each, give a QUOTE:
+- a line that only restates this piece's headline or its one example ("AI proves better automation means higher
+  efficiency"): a position is something the author would still defend in other pieces.
+
+Return at most {max_positions}: the piece's central positions, not every line that could be one; none is a fine answer.
+For each, give a QUOTE:
 a passage copied word for word from the piece, at most {max_quote} characters, that states or argues the position.
 Copy it exactly; do not paraphrase, join separate sentences or add ellipses.
 
-If a position is one of the KNOWN statements below, return that statement exactly as written. Never return one of
-the REJECTED statements, or anything that means the same.
+If a position MEANS the same as one of the KNOWN statements below, even in different words ("AI won't replace you,
+but someone using AI will" and "AI isn't replacing people, it's multiplying them"), set "same_as" to its number
+("K3") and return that statement as written; otherwise "same_as" is null. Never return one of the REJECTED
+statements, or anything that means the same.
 
-Answer with JSON only: {{"positions": [{{"statement": "...", "quote": "..."}}]}}"""
+Answer with JSON only: {{"positions": [{{"statement": "...", "quote": "...", "same_as": "K3" or null}}]}}"""
 
 
 def _model() -> str:
@@ -129,8 +137,9 @@ def _known(db, user_id: Any) -> tuple[list[str], list[str]]:
 
 def _messages(piece: dict[str, Any], known: list[str], rejected: list[str]) -> list[dict[str, str]]:
     system = _SYSTEM.format(max_positions=MAX_POSITIONS_PER_PIECE, max_quote=MAX_QUOTE)
-    listing = lambda items: "\n".join(f"- {s}" for s in items) or "(none)"  # noqa: E731
-    user = (f"KNOWN\n{listing(known)}\n\nREJECTED\n{listing(rejected)}\n\n"
+    numbered = "\n".join(f"K{i}: {s}" for i, s in enumerate(known, start=1)) or "(none)"
+    refused = "\n".join(f"- {s}" for s in rejected) or "(none)"
+    user = (f"KNOWN\n{numbered}\n\nREJECTED\n{refused}\n\n"
             f"PIECE: {piece.get('title') or '(untitled)'} ({piece.get('published') or 'undated'})\n\n"
             f"{piece['text'][:MAX_PIECE_CHARS]}")
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
@@ -168,7 +177,9 @@ def _parse(text: str) -> list[dict[str, str]]:
     out = []
     for item in items if isinstance(items, list) else []:
         if isinstance(item, dict) and isinstance(item.get("statement"), str) and isinstance(item.get("quote"), str):
-            out.append({"statement": item["statement"].strip(), "quote": item["quote"].strip()})
+            same = item.get("same_as")
+            out.append({"statement": item["statement"].strip(), "quote": item["quote"].strip(),
+                        "same_as": same.strip().upper() if isinstance(same, str) else None})
     return out[:MAX_POSITIONS_PER_PIECE]
 
 
@@ -193,16 +204,24 @@ def find_quote(piece: dict[str, Any], quote: str) -> str | None:
     return None
 
 
-def _match(db, user_id: Any, statement: str) -> Position | None:
-    """The person's position this statement restates, if any (a denied one is refused before this)."""
+def _match(db, user_id: Any, statement: str, same_as: str | None = None,
+           known: list[str] | None = None) -> Position | None:
+    """The person's position this statement restates, if any (a denied one is refused before this): the one the model
+    named (`same_as`, an index into the KNOWN list it was shown), else the same key, else the same words."""
     rows = (db.query(Position).filter(Position.user_id == worldview._uid(user_id), Position.status != "denied")
             .all())
+    named = re.fullmatch(r"K(\d+)", same_as or "")
+    if named and known and 1 <= int(named.group(1)) <= len(known):
+        target = known[int(named.group(1)) - 1]
+        hit = next((r for r in rows if r.statement == target), None)
+        if hit is not None:
+            return hit
     key = worldview.position_key(statement)
     return (next((r for r in rows if r.position_key == key), None)
             or next((r for r in rows if worldview._same_position(statement, r.statement)), None))
 
 
-def record(db, user_id: Any, piece: dict[str, Any], found: list[dict[str, str]]) -> int:
+def record(db, user_id: Any, piece: dict[str, Any], found: list[dict[str, Any]], known: list[str] | None = None) -> int:
     """Propose what is new, add evidence to what is known; returns how many positions were kept. Does not commit."""
     kept = 0
     published = piece.get("published")
@@ -214,7 +233,7 @@ def record(db, user_id: Any, piece: dict[str, Any], found: list[dict[str, str]])
         node_id = find_quote(piece, item["quote"])
         if node_id is None or worldview.is_refused(db, user_id, statement):
             continue
-        row = _match(db, user_id, statement)
+        row = _match(db, user_id, statement, item.get("same_as"), known)
         if row is None:
             row = Position(user_id=worldview._uid(user_id), statement=statement,
                            position_key=worldview.position_key(statement), status="proposed", source="writing",
@@ -241,7 +260,7 @@ def read_piece(db, user_id: Any, piece: dict[str, Any]) -> dict[str, Any]:
     known, rejected = _known(db, user_id)
     text, spent = _complete(_messages(piece, known, rejected), user_id=user_id, db=db)
     found = _parse(text)
-    kept = record(db, user_id, piece, found)
+    kept = record(db, user_id, piece, found, known)
     db.add(WorldviewRead(user_id=worldview._uid(user_id), piece_key=piece["key"], piece_title=piece.get("title"),
                          found=len(found), kept=kept, read_at=datetime.now(timezone.utc), **spent))
     db.commit()

@@ -179,6 +179,11 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
    person, **0 by default**: the sample of ten is run by hand (`read_unread(db, user, 10)`), and the backfill starts
    only when the owner has judged it and the variable is raised. Phase D's "each newly archived piece" is the same
    job once it is on.
+   **First sample, 2026-12-24** (the ten oldest pieces, the 2025 ChatGPT case studies): 35 proposals at five a piece,
+   about 2,000 input and 360 output tokens a piece. Quotes and merging worked; the volume (~600 across the catalogue)
+   and near-repeats in other words ("AI isn't replacing … it's multiplying …" five ways) did not. Changed the same
+   day: at most **two** a piece, the piece's central positions and not its slogans, and the model numbers the known
+   positions (`K3`) so it can say one is the same in other words. The 35 are cleared and the ten reread after this deploys.
 3. **Phase C — consumers.** The planner block and the drafter's lists.
 4. **Phase D — evolution.** New writing extends `last_developed` or proposes a challenge.
 
