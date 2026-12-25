@@ -2724,9 +2724,20 @@ Trigger Recurrence
 #### POST /apps/tasks/start
 Start Task
 
-**Body:** name: string (required)
+**Body:** name: string (required), estimated_hours: number (optional; the person's own estimate, taken only on the
+first start of a task with none of theirs, SELF_TRUST_CALIBRATION_SPEC §5.4)
 
 **Response 200:** unspecified
+
+#### GET /apps/tasks/track-record
+Track Record — how estimates compared with timed work (SELF_TRUST_CALIBRATION_SPEC §5)
+
+The person's record (estimates they set) and the agent's (`agent_estimate_hours`), never merged: over the last 20
+completed, timed tasks, the median of actual / estimated and the middle half; nothing is said below 10. `closer` counts,
+where both estimated, whose estimate was nearer. A sentence each, never a score.
+
+**Response 200:** {person: {pairs, needed, shown, median, low, high, sentence}, agent: {…same}, closer: {pairs, yours,
+agent, shown, sentence}}
 
 ### Market
 

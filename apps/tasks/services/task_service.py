@@ -464,8 +464,10 @@ def create_task(
     user_id: str | uuid.UUID | None = None,
     phase_id: str | None = None,
     strategy_id: str | None = None,
+    estimate_source: str | None = None,
 ):
-    """Creates a new task entry in the database."""
+    """Creates a new task entry in the database. `estimate_source="agent"` marks the estimate as the agent's
+    (SELF_TRUST_CALIBRATION_SPEC §5.5); anything else that carries an estimate is the person's."""
     owner_user_id = _user_uuid(user_id)
     if not owner_user_id:
         raise ValueError("user_id is required to create a task")
@@ -483,6 +485,8 @@ def create_task(
         raise ValueError("phase_id and strategy_id require a masterplan_id")
     normalized_dependencies = _normalize_dependencies(dependencies)
     _validate_dependencies(db, owner_user_id, normalized_dependencies, parent_task_id)
+    effort = _as_effort_hours(duration)
+    by_agent = estimate_source == "agent"
     task = Task(
         name=name,
         category=category,
@@ -500,7 +504,9 @@ def create_task(
         reminder_time=reminder_time,
         recurrence=recurrence,
         user_id=owner_user_id,
-        duration=_as_effort_hours(duration),
+        duration=effort,
+        estimate_source=("agent" if by_agent else "person") if effort > 0 else None,
+        agent_estimate_hours=effort if by_agent and effort > 0 else None,
         time_spent=0,
         task_complexity=1,
         skill_level=1,
@@ -542,11 +548,20 @@ def find_task(db: Session, name: str, user_id: str | uuid.UUID | None):
     return db.query(Task).filter(Task.name == name, Task.user_id == _user_uuid(user_id)).first()
 
 
-def start_task(db: Session, name: str, user_id: str | uuid.UUID | None):
-    """Start tracking time for a task."""
+def start_task(db: Session, name: str, user_id: str | uuid.UUID | None, estimated_hours: Any = None):
+    """Start tracking time for a task.
+
+    `estimated_hours` is the person's own estimate, asked for when the timer first starts on a task that has none of
+    theirs (SELF_TRUST_CALIBRATION_SPEC §5.4). Taken only before any work is timed, so it is a declaration, not a
+    report; on an agent's task it becomes the working estimate and the agent's figure stays in
+    `agent_estimate_hours`."""
     task = find_task(db, name, user_id=user_id)
     if not task:
         return f"Task '{name}' not found."
+    own = _as_effort_hours(estimated_hours)
+    if own > 0 and task.estimate_source != "person" and not (task.time_spent or 0) and not task.start_time:
+        task.duration = own
+        task.estimate_source = "person"
     if not _dependencies_complete(db, task, user_id=user_id):
         _recompute_task_status(db, task, user_id=user_id)
         db.commit()

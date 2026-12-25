@@ -202,6 +202,7 @@
     "/apps/tasks/dependencies",
     "/apps/tasks/list",
     "/apps/tasks/start",
+    "/apps/tasks/track-record",
     "/apps/works",
     "/apps/works/:p",
     "/apps/works/:p/links",

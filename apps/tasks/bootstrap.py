@@ -165,11 +165,18 @@ def _handle_task_completed(context: dict) -> None:
         )
 
 
+def _track_record_context(*, user_id, db, **_kwargs):
+    from apps.tasks.services.track_record import planner_context
+    return planner_context(db, user_id)
+
+
 def _register_jobs() -> None:
     from AINDY.platform_layer.registry import register_job
     from apps.tasks.services import task_service as task_services
 
     register_job("tasks.background.start", task_services.start_background_tasks)
+    # SELF_TRUST_CALIBRATION_SPEC decision 5: the planner's track-record lines, once a record shows.
+    register_job("tasks.track_record_context", _track_record_context)
     register_job("tasks.background.stop", task_services.stop_background_tasks)
     register_job("scheduler.reminders", _scheduler_check_reminders)
     register_job("scheduler.recurrence", _scheduler_check_task_recurrence)

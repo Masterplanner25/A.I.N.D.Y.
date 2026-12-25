@@ -58,6 +58,10 @@ def _serialize_task(task) -> dict:
         # The estimate, in hours — the unit the math wants. The client shows it back in
         # the unit it was entered in (`effort.js`); hours is the wire format, not the UI.
         "estimated_hours": float(getattr(task, "duration", 0.0) or 0.0),
+        # Who estimated (SELF_TRUST_CALIBRATION_SPEC §5.5): the client asks for the person's own at the first start
+        # when it is not `person`, and does not show the agent's figure until then.
+        "estimate_source": getattr(task, "estimate_source", None),
+        "agent_estimate_hours": getattr(task, "agent_estimate_hours", None),
         "masterplan_id": getattr(task, "masterplan_id", None),
         "phase_id": getattr(task, "phase_id", None),
         "strategy_id": getattr(task, "strategy_id", None),
@@ -149,7 +153,7 @@ def start_task(
         from apps._shared.flow import run_flow_or_raise
         result = run_flow_or_raise(
             "task_start",
-            {"task_name": task.name},
+            {"task_name": task.name, "estimated_hours": task.estimated_hours},
             db=db,
             user_id=user_id,
         )
@@ -319,6 +323,25 @@ def delete_task(
     if _not_found:
         raise HTTPException(status_code=404, detail=f"Task '{task.name}' not found")
     return response
+
+
+@router.get("/track-record")
+@limiter.limit("60/minute")
+def track_record_route(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """How estimates compared with timed work (SELF_TRUST_CALIBRATION_SPEC §5): the person's, the agent's, and which
+    was closer where both estimated. A sentence each; nothing below 10 tasks. Never a score."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.tasks.services.track_record import effort
+
+        return effort(db, user_id)
+
+    return _execute_tasks(request, "tasks.track_record", handler, db=db, user_id=user_id)
 
 
 class TaskAfter(BaseModel):

@@ -17,11 +17,11 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 320 (218 called by the client, 102 not) | 35 (mounted under `/apps`) |
+| `/apps` routes | 321 (219 called by the client, 102 not) | 35 (mounted under `/apps`) |
 | Syscalls | 99 | 24 |
 | Agent tools | 26 | 0 |
 | Scheduled jobs | 18 | 0 |
-| Registered jobs | 39 | 0 |
+| Registered jobs | 40 | 0 |
 | Python flow graphs | 82 | 1 |
 | Tables | 99 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
@@ -46,7 +46,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
 | search |  | analytics, rippletrace | 39 | 16 | 12 | 7 | 0 | 3 | 8 | 0 | 8 |
 | social |  | analytics, automation | 8 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| tasks | yes |  | 8 | 2 | 21 | 4 | 5 | 7 | 8 | 0 | 1 |
+| tasks | yes |  | 9 | 2 | 21 | 4 | 5 | 8 | 8 | 0 | 1 |
 | (runtime) | | | 35 | 23 | 24 | 0 | 0 | 0 | 1 | 0 | 39 |
 
 ## agent
@@ -534,7 +534,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## tasks
 
-**Routes (8).** — = no client code calls it.
+**Routes (9).** — = no client code calls it.
 
 - `POST /apps/tasks/complete`
 - `POST /apps/tasks/create`
@@ -544,6 +544,7 @@ the audit's question. Live row counts are not here (they change): `python script
 - — `POST /apps/tasks/pause`
 - — `POST /apps/tasks/recurrence/check`
 - `POST /apps/tasks/start`
+- `GET /apps/tasks/track-record`
 
 **Syscalls (21):** `sys.v1.task.complete` (task.complete), `sys.v1.task.complete_full` (task.complete_full), `sys.v1.task.count` (task.read), `sys.v1.task.count_completed_since` (task.read), `sys.v1.task.create` (task.create), `sys.v1.task.delete` (task.delete), `sys.v1.task.delete_by_ids` (task.write), `sys.v1.task.delete_many` (task.delete), `sys.v1.task.get` (task.read), `sys.v1.task.get_user_tasks` (task.read), `sys.v1.task.list_for_masterplan` (task.read), `sys.v1.task.move_to_plan` (task.update), `sys.v1.task.orchestrate` (task.orchestrate), `sys.v1.task.pause` (task.pause), `sys.v1.task.queue_automation` (task.write), `sys.v1.task.release_from_strategy` (task.update), `sys.v1.task.sequence` (task.update), `sys.v1.task.set_phase` (task.update), `sys.v1.task.set_strategy` (task.update), `sys.v1.task.start` (task.start), `sys.v1.tasks.get_graph_context` (task.read)
 
@@ -551,7 +552,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Scheduled jobs (5):** `background_lease_heartbeat` (interval seconds=60), `resume_watchdog` (interval minutes=2), `task_recurrence_check` (cron hour=*/6), `task_reminder_check` (interval minutes=5), `wait_recovery_poll` (interval seconds=60)
 
-**Registered jobs (7):** `resume_watchdog.scan`, `scheduler.lease_heartbeat`, `scheduler.recurrence`, `scheduler.reminders`, `tasks.background.is_leader`, `tasks.background.start`, `tasks.background.stop`
+**Registered jobs (8):** `resume_watchdog.scan`, `scheduler.lease_heartbeat`, `scheduler.recurrence`, `scheduler.reminders`, `tasks.background.is_leader`, `tasks.background.start`, `tasks.background.stop`, `tasks.track_record_context`
 
 **Python flow graphs (8):** `task_completion` (3 nodes), `task_create` (2 nodes), `task_pause` (1 nodes), `task_start` (1 nodes), `tasks_list` (1 nodes), `tasks_recurrence_check` (1 nodes), `watcher_ingest` (3 nodes), `watcher_signals_receive` (3 nodes)
 

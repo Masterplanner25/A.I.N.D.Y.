@@ -12,6 +12,7 @@ vi.mock("../api/tasks.js", () => ({
   createTask: mockCreateTask,
   completeTask: mockCompleteTask,
   startTask: mockStartTask,
+  getTrackRecord: vi.fn().mockRejectedValue(new Error("absent")),
 }));
 
 import TaskDashboard from "../components/app/TaskDashboard";

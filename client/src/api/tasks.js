@@ -42,11 +42,18 @@ export const deleteTask = taggedRequest("tasks", (taskName) =>
   })
 );
 
-export const startTask = taggedRequest("tasks", (taskName) =>
+// `estimatedHours`: the person's own estimate, asked for when the timer first starts on a task that has none of
+// theirs (SELF_TRUST_CALIBRATION_SPEC §5.4). Omitted when skipped.
+export const startTask = taggedRequest("tasks", (taskName, estimatedHours) =>
   authRequest(ROUTES.TASKS.START, {
     method: "POST",
-    body: JSON.stringify({ name: taskName }),
+    body: JSON.stringify({ name: taskName, ...(estimatedHours > 0 ? { estimated_hours: estimatedHours } : {}) }),
   })
+);
+
+// SELF_TRUST_CALIBRATION_SPEC §5: how estimates compared with timed work, yours and the agent's. Sentences, not scores.
+export const getTrackRecord = taggedRequest("tasks", () =>
+  authRequest("/apps/tasks/track-record", { method: "GET" })
 );
 
 // COGNITIVE_OPERATIONS_SPEC §4.2: what a task waits on, by name. A hard dependency: the task is blocked until those

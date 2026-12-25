@@ -461,6 +461,7 @@ def build_planner_context(context: dict) -> dict:
             + _build_plan_context_block(user_id, db)
             + _build_work_context_block(user_id, db)
             + _build_domain_block("masterplan.worldview_context", user_id, db)
+            + _build_domain_block("tasks.track_record_context", user_id, db)
             + _build_market_context_block(user_id, db)
             + _build_domain_block("rippletrace.planning_context", user_id, db)
             + _build_domain_block("search.seo_planning_context", user_id, db)

@@ -282,6 +282,7 @@ def _handle_task_create(payload: dict, ctx: SyscallContext) -> dict:
             masterplan_id=payload.get("masterplan_id"),
             phase_id=payload.get("phase_id"),
             strategy_id=payload.get("strategy_id"),
+            estimate_source=payload.get("estimate_source"),
             parent_task_id=payload.get("parent_task_id"),
             dependency_type=payload.get("dependency_type"),
             dependencies=payload.get("dependencies"),
@@ -364,7 +365,8 @@ def _handle_task_start(payload: dict, ctx: SyscallContext) -> dict:
     user_id = _context_user_id(ctx)
     db, owns_session = _session_from_context(ctx)
     try:
-        return {"task_start_result": {"message": start_task(db, name, user_id=user_id)}}
+        return {"task_start_result": {"message": start_task(db, name, user_id=user_id,
+                                                            estimated_hours=payload.get("estimated_hours"))}}
     finally:
         if owns_session:
             db.close()
