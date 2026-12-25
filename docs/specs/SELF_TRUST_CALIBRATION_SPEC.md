@@ -12,7 +12,8 @@ owner: "app-team"
 August design rested on two calibrations and the gap between them. The audit finds the first ("model calibration")
 measures the loop's predictor of the Infinity score, not the person, and the second ("declaration calibration") has
 **4** pairs. The re-scope keeps the question, drops the model side and the quadrants, splits declarations by kind, and
-starts with the cheapest thing that makes the record accumulate (§6). **Decisions in §7, for the owner; nothing built.**
+starts with the cheapest thing that makes the record accumulate (§6). Amended the same day with the owner's proposal that the agent estimate every task it creates, kept as the agent's
+(§5.5). **Decisions in §7, for the owner; nothing built.**
 
 The August text is in git history (`git log -p -- docs/specs/SELF_TRUST_CALIBRATION_SPEC.md`); what of it survives is
 said where it applies.
@@ -63,10 +64,13 @@ The owner's **41 tasks** (25 completed, 16 pending): 18 carry an estimate (`dura
 | 6 h | 3.17 h | 0.53 |
 | 4 h | 4.86 h | 1.22 |
 
-Where the other pairs went: **11 completed tasks were timed but never estimated** (created by the agent or before the
-estimate was required in the form), 13 pending tasks are estimated and not yet run, 1 completed task was estimated and
-never timed. The Tasks form requires an estimate (`TaskDashboard.jsx`); the gap is tasks made
-elsewhere and tasks finished without the timer.
+Where the other pairs went: **11 completed tasks were timed but never estimated**, 13 pending tasks are estimated and
+not yet run, 1 completed task was estimated and never timed. The Tasks form requires an estimate (`TaskDashboard.jsx`);
+the gap is tasks made elsewhere and tasks finished without the timer.
+
+**The agent's estimates are indistinguishable from the person's.** The agent's `task.create` takes `estimated_hours`
+as optional and writes it to the same `duration` the form writes, and no column says who estimated. So an agent's
+guess, when it gives one, would count as the person's declaration; and when it gives none, the task has no estimate.
 
 Estimates matter beyond self-trust: `duration` feeds the Volume axis and the ETA's task days
 (`eta_service`, `projection_basis="duration"`). Estimates that run 0.5× or 2× make the ETA wrong by the same factor.
@@ -107,6 +111,7 @@ December) and with every started task estimated, **10 effort pairs is one to two
 | Abandoned tasks as misses? (open question) | **Excluded.** Only completed tasks with both halves | Dropping bad work is a good decision |
 | What makes a low score recoverable? (open question) | **A window of the last 20 pairs**, by count | Twenty new pairs replace the record entirely |
 | Should Breakout notify? (open question) | **No** | No Breakout without a model; and it cheapens fast |
+| (not in August) | **The agent estimates every task it creates, recorded as the agent's** (owner, 2026-12-24) | An estimate not based on what the person thinks: a second, outside view of the same work |
 
 ---
 
@@ -114,8 +119,9 @@ December) and with every started task estimated, **10 effort pairs is one to two
 
 The system keeps **your track record for each kind of declaration you make** (how long a task will take; when it will
 be done) and tells you, in a sentence, how your declarations have compared with what happened, once there are enough
-to say anything. It never becomes a score, never joins `master_score`, and asks you for the one thing that makes the
-record grow: an estimate when you start a task that has none.
+to say anything. The agent estimates every task it creates, and its estimates keep **their own** record, so you can
+see how an outside estimate of your work compares with yours. It never becomes a score, never joins `master_score`,
+and asks you for the one thing that makes the record grow: an estimate when you start a task that has none.
 
 ---
 
@@ -157,7 +163,28 @@ last 10 met; the late ones by a median 4 days."* Phases join when one has starte
 - Not proposed: asking *"how long did it take?"* at completion without the timer. A remembered duration is not a
   timed one, and mixing them blurs what the line says (decision 4's alternative).
 
-### 5.5 Where it shows, and who reads it
+### 5.5 The agent's estimates (owner, 2026-12-24)
+
+The owner's point: the agent creates many of the tasks, and an estimate made by the agent is **not based on what the
+person thinks**, which makes it worth having in its own right, not only as a gap-filler.
+
+- **Every task the agent creates carries an estimate.** `estimated_hours` becomes required in `task.create`'s
+  `args_schema`, and its description says to estimate the effort from the task and the plan. The stack runs
+  `AINDY_TOOL_ARGS_VALIDATION=enforce`, so a step without one is refused, and the planner sees the field as required.
+- **Recorded as the agent's.** A new `tasks.estimate_source` (`person` | `agent`) says who set `duration`, and the
+  agent's figure is also kept in `tasks.agent_estimate_hours`, never overwritten. `duration` stays the working
+  estimate the ETA and the Volume axis read, whoever made it.
+- **Two records, never merged.** *"Your estimates"* counts only `person` estimates; *"The agent's estimates"* is the
+  same sentence over the agent's: *"The agent's estimates: tasks took about 1.4× what it estimated (last 12)."* Where
+  a task has both, the Tasks page can say which was closer, over the last 20 such tasks.
+- **The timer prompt (§5.4) on an agent's task** (decision 10): recommended to ask the person too, **without showing
+  the agent's figure**, so the two estimates are independent; skippable, as everywhere. Showing it would anchor the
+  person to the agent's number and make the comparison meaningless.
+- **Independence has a limit, said plainly:** once the planner gets the person's effort line (decision 5), the agent
+  estimates with the person's history of **actual** times in view. That is history, not the person's opinion, so the
+  agent's estimate stays an outside view; it just gets better informed.
+
+### 5.6 Where it shows, and who reads it
 
 - **The Tasks page**: the two lines under the task list, or the "N of 10 needed" line.
 - **The planner** (decision 5): the effort line, as the runway line does: *"The user's estimates have run about 0.7× of
@@ -172,9 +199,12 @@ last 10 met; the late ones by a median 4 days."* Phases join when one has starte
 
 ## 6. Rollout
 
-1. **Phase A — capture.** The estimate prompt when the timer starts on a task without one. Nothing computed yet.
-2. **Phase B — the effort line.** `track_record` service (effort, with the unit test), the Tasks page line (or "N of
-   10"), the planner line, the never-the-score test. Can ship with A: below 10 pairs it only counts.
+1. **Phase A — capture.** The estimate prompt when the timer starts on a task without a person's estimate; the
+   agent's required estimate in `task.create`; `estimate_source` and `agent_estimate_hours` (a migration; existing
+   estimates are recorded as `person`, since nothing says otherwise). Nothing computed yet.
+2. **Phase B — the effort lines.** `track_record` service (the person's and the agent's, with the unit test), the
+   Tasks page lines (or "N of 10"), which was closer where both exist, the planner line, the never-the-score test. Can
+   ship with A: below 10 pairs it only counts.
 3. **Phase C — dates**, once 10 completed tasks carry due dates; phases when one has finished.
 4. **Phase D — the ETA shadow**, once 20 effort pairs exist: the corrected projection recorded beside the real one,
    for the owner to judge before anything moves.
@@ -194,8 +224,14 @@ last 10 met; the late ones by a median 4 days."* Phases join when one has starte
 5. **The planner gets the effort line**, once it shows. *Recommended: yes.*
 6. **The ETA correction:** *Recommended: not now*; a shadow at 20 pairs (Phase D).
 7. **Never the score**, guarded by a test. *Recommended: yes.*
-8. **Build order:** *Recommended: A and B together now* (small: a prompt, a service, a line, two tests); C and D when
-   their data exists.
+8. **Build order:** *Recommended: A and B together now* (a prompt, a required tool field, two columns, a service, the
+   lines, tests); C and D when their data exists.
+9. **The agent estimates every task it creates, recorded as the agent's** (the owner's proposal, 2026-12-24).
+   *Recommended: yes*, required in `task.create` and kept in its own record (§5.5). Alternative: optional, as today,
+   which leaves most agent tasks unestimated.
+10. **On an agent's task, ask the person for their own estimate too, without showing the agent's.** *Recommended:
+    yes, skippable*, so the two can be compared. Alternative: the agent's estimate stands and the person is not asked,
+    which grows the agent's record only.
 
 ---
 
