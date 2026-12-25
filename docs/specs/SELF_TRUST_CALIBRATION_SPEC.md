@@ -1,6 +1,6 @@
 ---
 title: "Self-Trust — calibration as a first-class signal"
-last_verified: "2026-08-06"
+last_verified: "2026-12-24"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -8,229 +8,202 @@ owner: "app-team"
 
 # Self-Trust — calibration as a first-class signal
 
-**Status:** spec, not started. Written 2026-08-06.
+**Status:** written 2026-08-06; **re-scoped 2026-12-24** against what has been built and recorded since (§2). The
+August design rested on two calibrations and the gap between them. The audit finds the first ("model calibration")
+measures the loop's predictor of the Infinity score, not the person, and the second ("declaration calibration") has
+**4** pairs. The re-scope keeps the question, drops the model side and the quadrants, splits declarations by kind, and
+starts with the cheapest thing that makes the record accumulate (§6). **Decisions in §7, for the owner; nothing built.**
+
+The August text is in git history (`git log -p -- docs/specs/SELF_TRUST_CALIBRATION_SPEC.md`); what of it survives is
+said where it applies.
 
 ---
 
-## 1. The question this answers
+## 1. The question (unchanged)
 
-The social-layer thread arrived at a reframe worth keeping. The interesting question is not
-*"who trusts you"* — which needs other people, a graph, and attestation — but:
+> **How much confidence should you place in your own predictions, commitments and estimates, based on your observed
+> history?**
 
-> **How much confidence should you place in your own predictions, commitments and estimates,
-> based on your observed history?**
+Answerable with one user and no network. A **mirror, not a credential**: no third party has to believe the number,
+so no attestation is needed (`SURFACE_IDENTITY_BRIEF.md` §4).
 
-That is answerable with one user and no network. It also explains something the system has been
-doing all along: A.I.N.D.Y. has always been better at *watching* you than at *displaying* you.
-Focus quality, three-axis, expectation error, autonomy decisions, WCU — that is an instrument
-panel for self-knowledge, not a profile page.
+Two August rules stand, and the re-scope depends on them:
 
-**This dissolves the peer-attestation question rather than answering it.** Attestation solves
-*"why should a third party believe your number?"* If the number is a **mirror** rather than a
-**credential**, no third party has to. See `SURFACE_IDENTITY_BRIEF.md` §4 for how this
-collapses social tier 3.
+- **Ambition stays separate from calibration.** The safest person must not look best by making tiny commitments.
+- **A mirror, not a verdict.** Old misses must stop counting, or the number becomes something avoided.
 
 ---
 
-## 2. Two calibrations, and the gap between them is the point
+## 2. What exists today — audited 2026-12-24 (read-only, the owner's account and all accounts)
 
-There are two different questions hiding in "was I right about myself", and they must not be
-merged.
+### 2.1 "Model calibration" is the loop's predictor, not the person
 
-| | Compares | Means |
+`infinity_expectation_predictions`: **980 rows, all scored, 4 users**, 2026-07-23 → today; the owner's **338**, 132 in
+the last 30 days. Each row is the learned-recursion calibrator predicting the **Infinity score after a loop decision**
+(`continue_highest_priority_task` 148, `reprioritize_tasks` 131, `review_plan` 45, `create_new_task` 14).
+
+That is the system predicting its own loop, not the person predicting themselves: nothing in a row is something the
+owner declared. August's divergence table (*Breakout*, *Anomaly*) compared a declaration with a model's prediction **of
+that declaration**; no model predicts declarations, so the quadrants have nothing to compare.
+
+A finding for another track, recorded here because the audit found it: on the owner's rows the **learned** prediction
+is further from the actual score than the **heuristic** one (mean absolute error **3.47** against **2.43** Infinity
+points; actual scores 26.7–75.4, mean 46.4). The four models were retrained 2026-12-24 (holdout MAE 3.41–13.55). That
+belongs to the learned-recursion Phase 2 decision (it drives only after a soak), not to self-trust.
+
+### 2.2 Effort estimates: 4 pairs
+
+The owner's **41 tasks** (25 completed, 16 pending): 18 carry an estimate (`duration`, hours), 15 a timed actual
+(`time_spent`, seconds). Both, on a completed task: **4**, the only 4 on the server.
+
+| Estimate | Actual | Ratio |
 |---|---|---|
-| **Declaration calibration** | what you *said* you'd do vs what happened | **integrity** — can you believe your own commitments |
-| **Model calibration** | what the *model* predicted vs what happened | **legibility** — how predictable are you to the system |
+| 1 h | 0.93 h | 0.93 |
+| 5 h | 2.22 h | 0.44 |
+| 6 h | 3.17 h | 0.53 |
+| 4 h | 4.86 h | 1.22 |
 
-Beating a model that has learned you chronically under-deliver is not the same as hitting a
-target you set. The first is a statement about the model; the second is a statement about you.
+Where the other pairs went: **11 completed tasks were timed but never estimated** (created by the agent or before the
+estimate was required in the form), 13 pending tasks are estimated and not yet run, 1 completed task was estimated and
+never timed. The Tasks form requires an estimate (`TaskDashboard.jsx`); the gap is tasks made
+elsewhere and tasks finished without the timer.
 
-**The divergence is its own signal:**
+Estimates matter beyond self-trust: `duration` feeds the Volume axis and the ETA's task days
+(`eta_service`, `projection_basis="duration"`). Estimates that run 0.5× or 2× make the ETA wrong by the same factor.
 
-| | Model expected it | Model did not |
+### 2.3 Dates: 2 pairs
+
+12 tasks carry a due date; 2 are completed (`end_time`, set at completion, `task_service.py`): one 3 days early, one
+5 days late.
+
+The plan's **five phases** declare 12 months each and none has started (`started_at` empty), so phase duration has no
+actual yet. The **anchor** (USD 1,000,000 by 2030-12-31) has an ETA of 2031-09-06, 249 days late, but an ETA is a
+projection, not an outcome.
+
+### 2.4 Outcomes: already the Goals layer's
+
+The anchor goal has monthly check-ins (**1**, 2026-12-22) and the pace reading; the attainment shadow has **561**
+records since 2026-09-12; strategies record how they ended (1 concluded *worked*, 1 displaced, 2 active). "Did you
+achieve what you set out to" is answered there, as pace and attainment, and August's plan-level calibration (which
+waited on the Domain Engine, now overtaken) would duplicate it.
+
+### 2.5 What August got right about sequencing
+
+*"Declaration calibration needs the loop walked a few dozen times before it says anything."* Four months later it has
+been walked 4 times for effort and twice for dates. At the owner's pace (25 completed tasks since September, 10 in
+December) and with every started task estimated, **10 effort pairs is one to two months away**.
+
+---
+
+## 3. What changes from August
+
+| August | Re-scoped | Why |
 |---|---|---|
-| **Hit your declaration** | **Steady** — reliable and legible | **Breakout** — you beat your own history |
-| **Missed it** | **Known over-commit** — the system had you pegged | **Anomaly** — nobody saw it coming |
-
-The diagonals carry the value.
-
-- **Breakout** is the motivating one, and it is a genuinely different message from "task
-  complete": *the model, trained on your past, said 0.4; you declared 0.8 and hit 0.75 — you
-  broke your own pattern, and here is the evidence.*
-- **Anomaly** is diagnostic, not merely bad. A miss neither you nor the model predicted means
-  something unmodelled consumed the effort — which is exactly the trigger condition for
-  emergent domain detection (`MASTERPLAN_DOMAIN_ENGINE_SPEC.md` §5a), seen from the other side.
-
-The owner's own history supplies both cases. `The Masterplan_V4` records Phase I completing in
-~12 months against a 3–5 year norm — a Breakout in retrospect. Nodus and the runtime consuming
-months while appearing five times in 150k characters of planning — an Anomaly.
+| Model calibration + declaration calibration, and their divergence | **Declarations only.** The loop predictor's accuracy is a system metric (§2.1) | No model predicts the person's declarations |
+| Quadrants (Steady, Breakout, Known over-commit, Anomaly) | **Dropped** until something predicts declarations | Nothing to put on the other axis |
+| A self-trust score, a recency-weighted mean | **A sentence per kind of declaration**, from the last 20 pairs | A score invites blending; a sentence is a mirror |
+| Plan-level calibration on the Domain Engine | **Stays with the Goals layer** (pace, attainment) | Already built there |
+| Estimates and commitments averaged? (open question) | **Never averaged**: effort and dates are separate lines | A guess about effort and a promise about a date mean different things |
+| Abandoned tasks as misses? (open question) | **Excluded.** Only completed tasks with both halves | Dropping bad work is a good decision |
+| What makes a low score recoverable? (open question) | **A window of the last 20 pairs**, by count | Twenty new pairs replace the record entirely |
+| Should Breakout notify? (open question) | **No** | No Breakout without a model; and it cheapens fast |
 
 ---
 
-## 3. Ambition stays separate — do not collapse it
+## 4. The re-scoped claim
 
-The failure mode to avoid: the safest person scores highest by making tiny commitments.
-
-Separating **calibration** (did expectation match reality) from **ambition** (how aggressive was
-the attempt) prevents it. *"I said I'd finish 10 trivial tasks and finished 10"* is high
-reliability and low ambition. *"I attempted a six-month breakthrough and got 80% there"* is
-imperfect calibration with real leverage. **Those must not become one number.**
-
-The system already keeps them apart, which is the useful discovery here — see §4.
-
-**Ambition is declared; calibration is observed.** `ambition_score` comes from the Genesis LLM
-reading your plan; calibration comes from what happened. That asymmetry is a feature: you cannot
-inflate calibration by talking, which is what makes it self-trust rather than self-image.
+The system keeps **your track record for each kind of declaration you make** (how long a task will take; when it will
+be done) and tells you, in a sentence, how your declarations have compared with what happened, once there are enough
+to say anything. It never becomes a score, never joins `master_score`, and asks you for the one thing that makes the
+record grow: an estimate when you start a task that has none.
 
 ---
 
-## 4. What already exists — audited 2026-08-06
+## 5. Design
 
-| Signal | Mechanism | State |
-|---|---|---|
-| **Model calibration** | `infinity_expectation_predictions` — `learned_expected`, `heuristic_expected`, `actual_score` | **194 rows, 16 distinct users, every row scored** |
-| Its models | `infinity_expectation_models` — `coefficients`, `feature_keys`, `holdout_mae` | 3 trained |
-| **Ambition** | `ambition_score` (0.0–1.0) → `determine_posture()` (`apps/masterplan/services/posture.py`) | live |
-| **Direction** | Volume / Worth / Trajectory (`three_axis_composition.py`) | 219 shadow records, Phase C |
-| **Declaration inputs (task)** | `duration` set from `estimated_hours` at create; `time_spent` accumulated on start→complete/pause | mechanism complete |
-| **Declaration inputs (plan)** | `goal_value` / `goal_unit`, Domain Engine `target_value` | schema present |
-
-### The honest asymmetry
-
-- Model calibration: **194 scored predictions**, attributable to users via
-  `loop_adjustments.user_id`.
-- Declaration calibration: **0 calibratable pairs.** 5 tasks carry an estimate, **0 carry
-  `time_spent`**, so nothing overlaps. `master_plans` is currently empty and no plan has a
-  `goal_value`.
-
-**This is a usage gap, not a build gap.** `time_spent` is written at
-`apps/tasks/services/task_service.py:551` and `:595`; `duration` is set at `:469` from the
-syscall's `estimated_hours`. Both halves work. Estimates only became settable from the UI at
-#157, so the existing data simply predates the capability — the first calibratable pair can be
-produced today by creating a task with an estimate and running it start → complete.
-
-**Consequence for sequencing:** model calibration can be computed now. Declaration calibration
-needs the loop walked a few dozen times before it says anything. Ship the first, accumulate for
-the second, and only then compute the divergence.
-
----
-
-## 5. The unit trap — read before implementing
+### 5.1 The unit trap (August §5, unchanged)
 
 ```
-Task.duration    = estimated effort, in HOURS
-Task.time_spent  = elapsed, in SECONDS
+Task.duration    = estimated effort, HOURS
+Task.time_spent  = elapsed, SECONDS
 analytics TaskInput.time_spent = hours (API surface, different again)
 ```
 
-A ratio that forgets the conversion is wrong by **3600** and will read as spectacular
-over-delivery rather than as a bug. This mismatch is already a documented hazard in this repo;
-it is repeated here because a calibration score is exactly the kind of derived number that looks
-plausible while being nonsense.
+A ratio that forgets the conversion is wrong by 3,600 and reads as spectacular over-delivery. Convert once, at the
+boundary, and assert it in a test.
 
-**Normalise to one unit at the boundary, once, and assert it in a test.**
+### 5.2 Effort
 
----
+Per completed task with an estimate and a timed actual: `ratio = actual_hours / estimated_hours`. Over the last 20 such
+tasks, the **median ratio**, and how spread they are (the middle half). The median, not the mean, because one task
+left running overnight should not move it.
 
-## 6. Design
+Shown only from **10 pairs**: *"Your estimates: tasks took about 0.7× what you estimated (median of your last 14; most
+between 0.5× and 1.0×)."* Below 10: *"4 of 10 tasks needed before this says anything."*
 
-### 6.1 Declaration calibration
+August's log-ratio score (so 2× over and 2× under weigh the same) is the right measure if a number is ever wanted;
+the sentence does not need one.
 
-Per completed task with both halves present:
+### 5.3 Dates
 
-```
-ratio  = actual_effort_hours / declared_effort_hours        # both in hours
-error  = |ln(ratio)|                                        # symmetric: 2x over == 2x under
-score  = clamp(1 - error / ln(TOLERANCE), 0, 1)             # TOLERANCE ~ 3x
-```
+Per completed task with a due date: days early or late (`end_time` against `due_date`). From 10: *"Due dates: 7 of your
+last 10 met; the late ones by a median 4 days."* Phases join when one has started and finished.
 
-Log-ratio rather than a raw difference, so overrunning by 2× and finishing in half the time are
-penalised equally. A raw ratio is asymmetric and quietly rewards sandbagging.
+### 5.4 Making the record grow
 
-Aggregate as a **recency-weighted mean** over a trailing window. Old misses must decay, or the
-score becomes a verdict rather than a mirror — the credit-score failure mode, where the number is
-something people avoid looking at instead of a thing they can move.
+- **An estimate when the timer starts.** Starting a task with no estimate asks *"About how long will this take?"*
+  first (skippable). The 11 timed-but-unestimated tasks are exactly what this would have caught. The estimate must be
+  given **before** the work, or it is a report, not a declaration.
+- Not proposed: asking *"how long did it take?"* at completion without the timer. A remembered duration is not a
+  timed one, and mixing them blurs what the line says (decision 4's alternative).
 
-### 6.2 Model calibration
+### 5.5 Where it shows, and who reads it
 
-Already computed per prediction; needs only aggregation:
-
-```
-error = |learned_expected - actual_score|
-score = clamp(1 - error / MAE_BASELINE, 0, 1)      # baseline from models.holdout_mae
-```
-
-Using `holdout_mae` as the baseline means "predictable relative to how predictable this model
-class usually is", not an absolute.
-
-### 6.3 Divergence
-
-```
-divergence = declaration_score - model_score
-```
-
-Positive = Breakout territory (you are hitting declarations the model did not expect).
-Negative = the model reads you better than your commitments do.
-
-**Surface the quadrant, not the number.** "Breakout" and "Anomaly" are legible; `+0.31` is not.
-
-### 6.4 Placement
-
-A new signal alongside the three axes, **not** folded into `master_score`. It answers a different
-question from performance and must not be blended into it — the whole point of §3 is that these
-stay separable.
+- **The Tasks page**: the two lines under the task list, or the "N of 10 needed" line.
+- **The planner** (decision 5): the effort line, as the runway line does: *"The user's estimates have run about 0.7× of
+  what they set (last 14)."* An agent that creates tasks with `estimated_hours` can then estimate the way the person
+  actually works.
+- **Not the ETA, yet** (decision 6). Correcting the ETA's task days by the ratio is the most useful consumer and the
+  riskiest; a shadow of the corrected ETA beside the real one first, once there are 20 pairs.
+- **Never the score.** Not `master_score`, not the three axes, no KPI (August §6.4). Guarded by a test, as runway and
+  positions are.
 
 ---
 
-## 7. Dependencies
+## 6. Rollout
 
-- **The meaningful version rides on the Domain Engine.** Task-level calibration measures
-  estimate accuracy — real but small-grained. Plan-level calibration measures whether you achieve
-  what you set out to, which is what self-trust actually means, and that needs `target_value`
-  populated per domain (`MASTERPLAN_DOMAIN_ENGINE_SPEC.md`, phases 1–2).
-- **Declaration data needs usage.** Nothing to compute until tasks carry estimates and get run.
-- **Nothing here needs the social layer**, a second user, or attestation.
-
----
-
-## 8. Rollout
-
-Mirrors the established path here (three-axis, learned-recursion, goal attainment):
-
-1. **Phase 1 — model calibration, shadow.** Aggregate the existing 194 predictions into a score.
-   Record; surface nothing. Nothing else changes.
-2. **Phase 2 — declaration calibration, shadow.** Compute from tasks once pairs exist. Assert the
-   unit conversion in a test before anything reads it.
-3. **Phase 3 — divergence + quadrant, advisory.** Compute the pair, classify, expose read-only on
-   the projection payload behind `AINDY_SELF_TRUST_SHADOW`.
-4. **Phase 4 — surface it.** On the Collaborator face, as quadrant language rather than a
-   number. This is the first phase a user sees anything.
-
-Phases 1–2 observe only and are safe to merge.
+1. **Phase A — capture.** The estimate prompt when the timer starts on a task without one. Nothing computed yet.
+2. **Phase B — the effort line.** `track_record` service (effort, with the unit test), the Tasks page line (or "N of
+   10"), the planner line, the never-the-score test. Can ship with A: below 10 pairs it only counts.
+3. **Phase C — dates**, once 10 completed tasks carry due dates; phases when one has finished.
+4. **Phase D — the ETA shadow**, once 20 effort pairs exist: the corrected projection recorded beside the real one,
+   for the owner to judge before anything moves.
 
 ---
 
-## 9. What this does not do
+## 7. Decisions — the owner's
 
-- Does not fold into `master_score`. Different question, separate signal.
-- Does not replace ambition. §3 exists to keep them apart.
-- Does not require peer attestation, a social graph, or a second user.
-- Does not score plan-level attainment yet — that arrives with the Domain Engine.
-- Does not decide what happens to a bad score. A mirror that only ever says "you were wrong"
-  gets avoided; see §10.
+1. **Drop model calibration and the quadrants.** *Recommended: yes.* The predictions are the loop's forecast of the
+   Infinity score (§2.1), not of anything the person declared. The learned-vs-heuristic finding goes to the
+   learned-recursion track.
+2. **Declarations by kind, never averaged: effort and dates.** Outcomes stay with the Goals layer. *Recommended: yes.*
+3. **A sentence, not a score; shown from 10 pairs; the last 20.** *Recommended: yes.* Alternative: a 0–1 score from
+   August's log-ratio, which invites exactly the blending §1 rules out.
+4. **The estimate prompt when the timer starts.** *Recommended: yes, skippable.* Alternative (not recommended): also
+   ask for the actual at completion when the timer was not used.
+5. **The planner gets the effort line**, once it shows. *Recommended: yes.*
+6. **The ETA correction:** *Recommended: not now*; a shadow at 20 pairs (Phase D).
+7. **Never the score**, guarded by a test. *Recommended: yes.*
+8. **Build order:** *Recommended: A and B together now* (small: a prompt, a service, a line, two tests); C and D when
+   their data exists.
 
 ---
 
-## 10. Open questions
+## 8. What this does not do
 
-- **What makes a low score recoverable?** Elo works because losses are recoverable and recent
-  form dominates. Window length and decay rate are the whole difference between a mirror and a
-  verdict, and neither is chosen here.
-- **Is the comparison base the estimate or the commitment?** A task estimate is a guess about
-  effort; a MasterPlan goal is a commitment about outcome. Both are "declarations" but they mean
-  different things, and the score should probably not average them.
-- **Does an abandoned task count as a miss?** Not finishing is data, but treating every dropped
-  task as a calibration failure punishes correctly abandoning bad work — which is a *good*
-  decision the system would then be scoring as a bad one.
-- **Should Breakout notify?** It is the one genuinely motivating output the system can produce.
-  It is also the one most easily cheapened by firing too often.
+- Does not fold into `master_score` or the three axes.
+- Does not measure ambition, and does not reward small commitments: a ratio near 1 on tiny tasks says the estimates
+  are good, not that the work mattered.
+- Does not need a second user, a social graph or attestation.
+- Does not judge outcomes: the Goals layer's pace and attainment do.
+- Does not notify.
