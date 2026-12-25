@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const { mockGetTasks, mockStartTask, mockTrackRecord } = vi.hoisted(() => ({
   mockGetTasks: vi.fn(),
@@ -17,6 +17,12 @@ vi.mock("../api/tasks.js", () => ({
 }));
 
 import TaskDashboard from "../components/app/TaskDashboard";
+
+// The card a task's name sits in (name -> its column -> the card), so "Start" means that task's button.
+async function startButton(name) {
+  const card = (await screen.findByText(name)).parentElement.parentElement;
+  return within(card).getByRole("button", { name: /Start/ });
+}
 
 // SELF_TRUST_CALIBRATION_SPEC §5.4–5.5: starting a task with none of your estimates asks for yours first (skippable),
 // and the agent's figure stays hidden until then so it cannot anchor yours. Your own tasks start at once.
@@ -42,26 +48,24 @@ describe("TaskDashboard: your own estimate at the start", () => {
     expect(screen.getByText(/Agent estimated/)).toBeInTheDocument();
     expect(screen.queryByText(/Agent est: 3h/)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole("button", { name: /Start/ })[0]);
+    fireEvent.click(await startButton("Agent task"));
     const form = await screen.findByTestId("own-estimate");
     expect(form).not.toHaveTextContent("3");
     fireEvent.change(screen.getByLabelText("About how long will this take?"), { target: { value: "5" } });
-    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    fireEvent.click(within(form).getByRole("button", { name: "Start" }));
     await waitFor(() => expect(mockStartTask).toHaveBeenCalledWith("Agent task", 5));
   });
 
   it("can be skipped", async () => {
     render(<TaskDashboard />);
-    await screen.findByText("Agent task");
-    fireEvent.click(screen.getAllByRole("button", { name: /Start/ })[0]);
+    fireEvent.click(await startButton("Agent task"));
     fireEvent.click(await screen.findByRole("button", { name: "Skip" }));
     await waitFor(() => expect(mockStartTask).toHaveBeenCalledWith("Agent task", undefined));
   });
 
   it("starts your own task at once", async () => {
     render(<TaskDashboard />);
-    await screen.findByText("My task");
-    fireEvent.click(screen.getAllByRole("button", { name: /Start/ })[1]);
+    fireEvent.click(await startButton("My task"));
     await waitFor(() => expect(mockStartTask).toHaveBeenCalledWith("My task", undefined));
     expect(screen.queryByTestId("own-estimate")).not.toBeInTheDocument();
   });
