@@ -3289,10 +3289,10 @@ Positions Overview Route
 
 WORLDVIEW_AND_KNOWLEDGE_SPEC phase A. The caller's positions: `proposed` (waiting for a decision), `held`, `abandoned`
 (kept, never deleted), each {id, statement, status, source (writing | stated), first_stated, last_developed, pieces,
-evidence: [{quote, piece_title, piece_url, published_on}], decided_at}; and `denied_count`, `skipped_count`. Never part
+evidence: [{quote, piece_title, piece_url, published_on}], decided_at}; and `denied_count`, `skipped_count`, `pieces_read` (published pieces read for positions, phase B). Never part
 of a score.
 
-**Response 200:** `{proposed, held, abandoned, denied_count, skipped_count}`
+**Response 200:** `{proposed, held, abandoned, denied_count, skipped_count, pieces_read}`
 
 #### POST /apps/positions
 Positions State Route

@@ -181,6 +181,19 @@ def _register_scheduled_jobs() -> None:
         trigger="interval",
         trigger_kwargs={"minutes": TICK_INTERVAL_MINUTES},
     )
+    # WORLDVIEW_AND_KNOWLEDGE_SPEC phase B: read the person's published pieces for positions, a few a tick. Paid model
+    # calls, so outward; reads nothing while AINDY_WORLDVIEW_READ_PER_TICK is 0 (the default, until the owner has
+    # judged the first ten).
+    from apps.masterplan.services.worldview_reader import worldview_read_tick
+
+    schedule_job(
+        "masterplan_worldview_read",
+        worldview_read_tick,
+        outward=True,
+        name="Read published writing for positions",
+        trigger="interval",
+        trigger_kwargs={"minutes": 30},
+    )
     # FR-55 (runtime 2.39.0): behind AINDY_RESOLUTION_NODUS the tick hands a new check to
     # resolution_check_v1.nd, which answers it in batches and sleeps between them.
     from apps._shared.nodus import register_domain_nodus_workflows

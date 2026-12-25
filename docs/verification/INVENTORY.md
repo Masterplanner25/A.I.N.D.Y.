@@ -1,6 +1,6 @@
 ---
 title: "Inventory — what A.I.N.D.Y. contains"
-last_verified: "2026-12-23"
+last_verified: "2026-12-24"
 api_version: "1.0"
 status: current
 owner: "app-team"
@@ -20,12 +20,12 @@ the audit's question. Live row counts are not here (they change): `python script
 | `/apps` routes | 320 (218 called by the client, 102 not) | 35 (mounted under `/apps`) |
 | Syscalls | 99 | 24 |
 | Agent tools | 26 | 0 |
-| Scheduled jobs | 17 | 0 |
+| Scheduled jobs | 18 | 0 |
 | Registered jobs | 38 | 0 |
 | Python flow graphs | 82 | 1 |
-| Tables | 98 | 39 |
+| Tables | 99 | 39 |
 | Nodus workflows (`.nd`) | 6 | |
-| `AINDY_*` flags read by our code | 55 | |
+| `AINDY_*` flags read by our code | 57 | |
 
 ## Domains
 
@@ -40,7 +40,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
 | identity | yes |  | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
-| masterplan |  | identity | 96 | 12 | 19 | 4 | 4 | 14 | 16 | 1 | 30 |
+| masterplan |  | identity | 96 | 12 | 19 | 4 | 5 | 14 | 16 | 1 | 31 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
@@ -361,7 +361,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Agent tools (4):** `content.draft` (risk low), `genesis.message` (risk high), `market.propose` (risk low), `masterplan.propose` (risk low)
 
-**Scheduled jobs (4):** `daily_eta_recalculation` (cron hour=6), `goal_check_in_reminders` (cron hour=14), `masterplan_resolution_tick` (interval minutes=1), `masterplan_resolution_weekly` (cron day_of_week=mon, hour=7, minute=30)
+**Scheduled jobs (5):** `daily_eta_recalculation` (cron hour=6), `goal_check_in_reminders` (cron hour=14), `masterplan_resolution_tick` (interval minutes=1), `masterplan_resolution_weekly` (cron day_of_week=mon, hour=7, minute=30), `masterplan_worldview_read` (interval minutes=30)
 
 **Registered jobs (14):** `genesis.audit`, `genesis.synthesize`, `goals.rank`, `goals.served_by_strategies`, `goals.update_from_execution`, `masterplan.attach_drafts_to_run`, `masterplan.market_context`, `masterplan.market_propose`, `masterplan.planning_context`, `masterplan.save_share_drafts`, `masterplan.segment_brief`, `masterplan.work_context`, `masterplan.works_by_container`, `scheduler.masterplan_eta`
 
@@ -369,7 +369,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 **Nodus workflows (1):** `apps/masterplan/nodus/resolution_check_v1.nd`
 
-**Tables (30):** `capacity_declarations`, `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_proposals`, `plan_refinements`, `plan_strategies`, `position_evidence`, `positions`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`
+**Tables (31):** `capacity_declarations`, `genesis_sessions`, `goal_check_ins`, `goal_objectives`, `goal_states`, `goals`, `market_entities`, `market_evidence`, `market_proposals`, `market_revisions`, `market_segments`, `master_plans`, `plan_objectives`, `plan_phases`, `plan_proposals`, `plan_refinements`, `plan_strategies`, `position_evidence`, `positions`, `resolution_answers`, `resolution_claims`, `resolution_runs`, `segment_works`, `work_drafts`, `work_links`, `work_objectives`, `work_presence`, `work_proposal_dismissals`, `work_revisions`, `works`, `worldview_reads`
 
 ## memory
 
@@ -689,3 +689,5 @@ default it passes when `.env` says nothing; blank means compose does not set it.
 | `AINDY_STRUCTURE_REASONING_EFFORT` | search |  |
 | `AINDY_SYSCALL_IDEMPOTENCY_STRICT` | (runtime) | `""` |
 | `AINDY_TOOL_ARGS_VALIDATION` | (runtime) | `""` |
+| `AINDY_WORLDVIEW_MODEL` | masterplan | `""` |
+| `AINDY_WORLDVIEW_READ_PER_TICK` | masterplan | `0` |

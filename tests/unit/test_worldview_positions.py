@@ -108,9 +108,11 @@ ALLOWED = {
     "apps/masterplan/worldview.py",
     "apps/masterplan/models.py",
     "apps/masterplan/services/worldview.py",
+    "apps/masterplan/services/worldview_reader.py",  # phase B: proposes from writing
     "apps/masterplan/routes/worldview_router.py",
 }
-_IMPORT = re.compile(r"apps\.masterplan(\.services)?\.worldview\b|\bPositionEvidence\b|\bfrom apps\.masterplan\.worldview\b")
+_IMPORT = re.compile(r"apps\.masterplan(\.services)?\.worldview\b|\bPositionEvidence\b|\bfrom apps\.masterplan\.worldview\b"
+                     r"|from apps\.masterplan\.services import [^\n]*\bworldview\b")
 
 
 def test_nothing_that_scores_reads_positions():

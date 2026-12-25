@@ -170,7 +170,15 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
    is recognised reworded by the claims' similarity (`is_refused`, phase B's guard). The never-the-score test is
    `tests/unit/test_worldview_positions.py::test_nothing_that_scores_reads_positions`.
 2. **Phase B — proposals from writing.** The extraction job: a sample of ten pieces first, read by the owner before the
-   backfill runs on the rest, so the extraction prompt is judged on real output before it spends.
+   backfill runs on the rest, so the extraction prompt is judged on real output before it spends. **Built 2026-12-24**:
+   `services/worldview_reader.py` reads each archived piece once (`worldview_reads`, migration `wv2reads0001`, with the
+   tokens each read spent) and proposes up to five positions a piece, on `gpt-5.5` (`AINDY_WORLDVIEW_MODEL`). A
+   position is kept only with a quote found word for word in the piece; one the person denied is never proposed
+   again; a restatement adds evidence to the position already there and moves `first_stated` / `last_developed`.
+   The job `masterplan_worldview_read` (outward, every 30 minutes) reads `AINDY_WORLDVIEW_READ_PER_TICK` pieces per
+   person, **0 by default**: the sample of ten is run by hand (`read_unread(db, user, 10)`), and the backfill starts
+   only when the owner has judged it and the variable is raised. Phase D's "each newly archived piece" is the same
+   job once it is on.
 3. **Phase C — consumers.** The planner block and the drafter's lists.
 4. **Phase D — evolution.** New writing extends `last_developed` or proposes a challenge.
 

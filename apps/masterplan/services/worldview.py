@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from apps.masterplan.services.resolution_review import _similar, _tokens, claim_key
-from apps.masterplan.worldview import Position, PositionEvidence
+from apps.masterplan.worldview import Position, PositionEvidence, WorldviewRead
 
 DECISIONS = ("held", "denied", "skipped")
 MAX_STATEMENT = 300
@@ -99,6 +99,7 @@ def overview(db, user_id: Any) -> dict[str, Any]:
         "abandoned": [_view(db, r) for r in by["abandoned"]],
         "denied_count": len(by["denied"]),
         "skipped_count": len(by["skipped"]),
+        "pieces_read": db.query(WorldviewRead).filter(WorldviewRead.user_id == _uid(user_id)).count(),
     }
 
 

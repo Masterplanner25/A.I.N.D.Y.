@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import Column, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 
 from AINDY.db.database import Base
@@ -42,3 +42,22 @@ class PositionEvidence(Base):
     quote = Column(Text, nullable=False)
     published_on = Column(Date, nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+
+
+class WorldviewRead(Base):
+    """One published piece read for positions (WORLDVIEW_AND_KNOWLEDGE_SPEC phase B): which pieces are done, how many
+    positions each gave, and what the model call spent. A piece with a row is not read again."""
+
+    __tablename__ = "worldview_reads"
+    __table_args__ = (UniqueConstraint("user_id", "piece_key", name="uq_worldview_reads_user_piece"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    piece_key = Column(String(128), nullable=False)
+    piece_title = Column(Text, nullable=True)
+    found = Column(Integer, nullable=False, default=0, server_default="0")
+    kept = Column(Integer, nullable=False, default=0, server_default="0")
+    model = Column(String(64), nullable=True)
+    input_tokens = Column(Integer, nullable=True)
+    output_tokens = Column(Integer, nullable=True)
+    read_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
