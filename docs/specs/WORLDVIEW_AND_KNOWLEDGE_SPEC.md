@@ -184,7 +184,13 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
    and near-repeats in other words ("AI isn't replacing … it's multiplying …" five ways) did not. Changed the same
    day: at most **two** a piece, the piece's central positions and not its slogans, and the model numbers the known
    positions (`K3`) so it can say one is the same in other words. The 35 are cleared and the ten reread after this deploys.
-3. **Phase C — consumers.** The planner block and the drafter's lists.
+3. **Phase C — consumers.** The planner block and the drafter's lists. **Built 2026-12-24**: the job
+   `masterplan.worldview_context` (`worldview.planner_context`) gives the planner *POSITIONS THE USER HOLDS*, held
+   only, most recently developed first, at most 15 and 1,400 characters, between the Work block and the domain
+   blocks. The planner-context hook is not given the run's objective, so "the ones most related to the objective"
+   (§4.4) is all of them while they are few and the cap meanwhile. `content.draft` gets *POSITIONS THE PERSON HOLDS*
+   and *POSITIONS THE PERSON REJECTED* (`worldview.drafter_lists`, 40 each), and its prompt says a draft may argue
+   the first and never the second. Proposed, skipped and abandoned positions reach neither.
 4. **Phase D — evolution.** New writing extends `last_developed` or proposes a challenge.
 
 ---

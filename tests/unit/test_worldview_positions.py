@@ -110,6 +110,8 @@ ALLOWED = {
     "apps/masterplan/services/worldview.py",
     "apps/masterplan/services/worldview_reader.py",  # phase B: proposes from writing
     "apps/masterplan/routes/worldview_router.py",
+    "apps/masterplan/bootstrap.py",  # phase C: registers the planner's block
+    "apps/masterplan/services/draft_service.py",  # phase C: the drafter's lists
 }
 _IMPORT = re.compile(r"apps\.masterplan(\.services)?\.worldview\b|\bPositionEvidence\b|\bfrom apps\.masterplan\.worldview\b"
                      r"|from apps\.masterplan\.services import [^\n]*\bworldview\b")

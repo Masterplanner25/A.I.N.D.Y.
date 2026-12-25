@@ -61,6 +61,11 @@ reader or a search engine would need them to find the right thing. Anything list
 person has denied: do not state it, or anything equivalent. These facts are not sources; do not cite
 them as [S…].
 
+When you are given POSITIONS THE PERSON HOLDS, those are their confirmed views: the document may argue them, in
+their terms, and must never argue against one. Never argue or assert anything under POSITIONS THE PERSON REJECTED,
+or anything equivalent. Positions are not sources; do not cite them as [S…], and do not attribute a position to the
+person's writing unless an OWN WORK source says it.
+
 When you are given WHAT AI SEARCH ENGINES SAID about the work, that is what comes up when someone
 searches for it, and the document must set the work apart from it. A shared name is not a failure:
 the name alone will and should still bring up other things, so the aim is for the work to be one of
@@ -256,6 +261,18 @@ def _engine_answers(db: Session, uid, work_id: str) -> str:
         return ""
 
 
+def _positions(db: Session, uid) -> str:
+    """The person's held and rejected positions (WORLDVIEW_AND_KNOWLEDGE_SPEC phase C). Best-effort: a draft stands
+    without them."""
+    try:
+        from apps.masterplan.services.worldview import drafter_lists
+
+        return drafter_lists(db, uid)
+    except Exception as exc:
+        logger.warning("[content.draft] positions skipped: %s", exc)
+        return ""
+
+
 def write_draft(db: Session, user_id: Any, *, brief: str, sources: Any = None, title: str | None = None,
                 work: str | None = None, complete=None) -> dict:
     """Write a draft from the brief and its sources, save it, and return it with what it cited."""
@@ -274,6 +291,9 @@ def write_draft(db: Session, user_id: Any, *, brief: str, sources: Any = None, t
         context += "\n\nTHE PERSON'S OWN DEFINITION OF SUCCESS\n" + "\n".join(
             f"- {d['work']}: {d['success']}" for d in definitions
         )
+    positions = _positions(db, uid)
+    if positions:
+        context += "\n\n" + positions
     work_id = None
     if work:
         target = _norm(work)
