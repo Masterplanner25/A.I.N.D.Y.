@@ -100,7 +100,7 @@ owner: "app-team"
 > denial) · FR-14 recurrence half · FR-6 items 2–3 · FR-37 (FR-19's client half, the ui-kit's —
 > ours is the cleanup after). **FR-32 … FR-36 all shipped in 2.20.0**, the day after four of them
 > were filed; FR-33's app half (declaring `args_schema`) is ours and pending.
-## FR-72 — with the OpenAI circuit open, the embedding sweep keeps calling every minute, and each refused call is two audit-class events kept forever — filed 2026-12-25, P2
+## FR-72 — with the OpenAI circuit open, the embedding sweep keeps calling every minute, and each refused call is two audit-class events kept forever 🔴 OPEN — filed 2026-12-25, P2
 
 **What we see.** On the server (runtime 2.45.1) the OpenAI account ran out of credits at 2026-12-25 10:38Z
 (`429 - You have no credits remaining`); the owner can add credits about 2027-01-07. The circuit opened, and since then
