@@ -3,7 +3,7 @@
 A position is one sentence the person holds. It is proposed from their published writing (phase B) or stated by them,
 and only the person decides it: `held`, `denied` or `skipped`. A held position can be `abandoned` and is kept, never
 deleted: how someone changed their mind is information. A denied position is never proposed or used again; the
-`position_key` (the claims' normalisation) recognises it reworded.
+claims' similarity, over word stems, recognises it reworded.
 
 Feeds the loop, never the score: `tests/unit/test_worldview_positions.py` holds the modules allowed to read it.
 """
@@ -18,6 +18,27 @@ from apps.masterplan.worldview import Position, PositionEvidence
 
 DECISIONS = ("held", "denied", "skipped")
 MAX_STATEMENT = 300
+
+
+_SUFFIXES = ("ingly", "edly", "ing", "ly", "ed", "es", "s")
+
+
+def _stem(word: str) -> str:
+    """A word's plain form, crudely: enough that "working remotely" and "remote work" share their words. Applied to
+    both sides, so it only has to be consistent, not correct (the first live check missed exactly that rewording)."""
+    for suffix in _SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            word = word[: -len(suffix)]
+            break
+    return word[:-1] if word.endswith("e") and len(word) > 4 else word
+
+
+def _words(statement: str) -> set[str]:
+    return {_stem(w) for w in _tokens(statement)}
+
+
+def _same_position(a: str, b: str) -> bool:
+    return _similar(_words(a), _words(b))
 
 
 def _uid(user_id: Any) -> uuid.UUID:
@@ -87,6 +108,13 @@ def state(db, user_id: Any, statement: Any) -> dict[str, Any]:
     text = _clean(statement)
     key = position_key(text)
     row = (db.query(Position).filter(Position.user_id == _uid(user_id), Position.position_key == key).first())
+    if row is None:
+        # The same position reworded: a denial of it would otherwise outlive the person's own word.
+        earlier = db.query(Position).filter(Position.user_id == _uid(user_id),
+                                            Position.status.in_(("denied", "abandoned", "skipped"))).all()
+        row = next((r for r in earlier if _same_position(text, r.statement)), None)
+        if row is not None:
+            row.position_key = key
     now = datetime.now(timezone.utc)
     if row is None:
         row = Position(user_id=_uid(user_id), statement=text, position_key=key, status="held", source="stated",
@@ -139,6 +167,5 @@ def hold_again(db, user_id: Any, position_id: Any) -> dict[str, Any]:
 def is_refused(db, user_id: Any, statement: str) -> bool:
     """Phase B's guard: a statement the person denied is never proposed again, reworded or not (the claims'
     similarity: enough shared words, or the shorter almost wholly inside the longer)."""
-    words = _tokens(statement)
     denied = db.query(Position.statement).filter(Position.user_id == _uid(user_id), Position.status == "denied").all()
-    return any(_similar(words, _tokens(text)) for (text,) in denied)
+    return any(_same_position(statement, text) for (text,) in denied)
