@@ -462,10 +462,10 @@ is keywording, not reading, and the worldview's held positions remain the later,
 ## 12. Phase C decisions — the owner's
 
 **Taken 2026-12-25: 1, 3, 4 and 5 as recommended.** Decision 2, the owner's answer: *"the formulas came before the
-series; the series documents the formulas; the app uses those formulas."* So the series does not **inform** the
-KPIs, it **documents** them, and both descend from the formulas. In Work mode that is *2025 ChatGPT Case Study Series
-demonstrates A.I.N.D.Y.* (note: documents the Infinity KPI formulas, which predate it), not `informs`; the owner
-enters it, like the other links.
+series; the series documents the formulas; the app uses those formulas."* The series is the written record of the
+formulas the Infinity KPIs run on, so it **informs** A.I.N.D.Y. (owner: *"how would it demonstrate"*). The owner
+entered *2025 ChatGPT Case Study Series informs A.I.N.D.Y.* in Work mode on 2026-12-25; the formulas came first, and
+the series is not their source.
 
 1. **Drop proposals from content.** *Recommended: yes.* The Works came from conversation and claims (§11.1); a model
    proposing more would re-propose what is already said.
