@@ -11,7 +11,8 @@ owner: "app-team"
 **Status:** phase A BUILT 2026-09-27 (#420); phase B BUILT 2026-09-30 (§5.1, as built); **phase C re-scoped
 2026-12-24** (§11): of its three parts, proposals from content is overtaken by the conversation and the claims,
 the engines on content is one small change, and quote matching would have credited the wrong piece on the one case
-that motivated it. **Decisions in §12, for the owner.** Written 2026-09-27 from the owner's question, after the agent's
+that motivated it. **Decisions taken 2026-12-25 (§12, as recommended; the §1 question answered); themes from text
+BUILT the same day (§11.5).** Written 2026-09-27 from the owner's question, after the agent's
 first week of real work on the MasterPlan.
 
 **The owner, which is the whole spec:**
@@ -393,8 +394,8 @@ keywording (no model, no cost), and keep the publisher's tags as declared, apart
 `RIPPLETRACE_CONTENT_REPRESENTATION_SPEC` §6.3 asked. Pieces without text keep today's path. The engines then reason
 from what a piece says, which is what the defect asks.
 
-`content_generator` (drafting from themes) has no caller anywhere in `apps/` or `client/`: a dead twin of
-`content.draft`, which drafts from the owner's own text. Removed, not converted (decision 3).
+`content_generator` (drafting from themes): **corrected 2026-12-25, already gone.** #501 (2026-10-25) deleted it when
+share drafts moved to `share_drafts_v1.nd`; the audit read a stale compiled file. Nothing was left to remove.
 
 A later option, not proposed now: once the worldview backfill is done, the held positions a piece states are a
 better answer to "what is this piece about" than any keyword. It waits for the backfill and the owner's decisions on
@@ -428,12 +429,43 @@ title. The verifier's 422 already tells the owner when a page does not say which
 |---|---|---|
 | Proposals from content | a model proposes Works, links, ties from the writing | **dropped**: the conversation and the claims filled the Works; the writing's positions are the worldview spec's |
 | The §1 question | the first proposal from evidence | **the owner answers it**, no build |
-| Engines on content | the five engines on text | **themes from stored text**, tags kept as declared; `content_generator` removed |
+| Engines on content | the five engines on text | **themes from stored text**, tags kept as declared (built, §11.5) |
 | Quote matching | a verifier for attributed quotes | **not built**: it would have credited the wrong piece on its own case |
+
+### 11.5 Themes from text, as built (2026-12-25)
+
+`apps/rippletrace/services/piece_themes.py`. The method in §11.2 (ingest's corpus-aware keywording, reused as it
+was) was tried first on the owner's 227 stored pieces and gave poor themes on full text: link fragments, and words
+said once (*dies*, *night*). As built, still free and deterministic:
+
+- words and two-word phrases; title counted three times; links, numbers, contractions and stopwords dropped;
+- scored `count × log(pieces / pieces using it)`; a term in half the pieces or more (how the owner writes) or in
+  one piece only (links nothing) is left out; a term must occur three times; a phrase absorbs its words.
+
+On the catalogue: *The Infinite Loop* → `infinite loop, action step, master hub`; *Educational Psychology* →
+`educational psychology, traditional education`; *MR BEASTS SUCCESS* → `philanthropy, mrbeast, empire`. Pairs of
+pieces sharing a theme: **17,256 → 835** of 25,651 (67% → 3%). Some noise stays (*told chatgpt*, *ctb blakkk*); it
+is keywording, not reading, and the worldview's held positions remain the later, better answer (§11.2).
+
+- `drop_points.declared_themes`: the feed's tags, kept apart. Migration `wm3themes0001` records the current themes of
+  DEV and Medium rows as declared (their feeds carry tags, Substack's do not; none of the 181 was reproducible from
+  its title).
+- `drop_points.themes_source = 'text'` marks themes from text. The archive job (every 10 minutes) re-derives all of
+  an owner's stored pieces after its batch when any is due, so a new piece also changes what is rare. A re-poll no
+  longer overwrites themes from text; it updates the declared tags.
+- Fewer than 12 stored pieces, or no text: ingest's themes stand.
+- The engines are unchanged: they read `core_themes`, which now says what the piece says. The agent's piece search
+  matches both.
 
 ---
 
 ## 12. Phase C decisions — the owner's
+
+**Taken 2026-12-25: 1, 3, 4 and 5 as recommended.** Decision 2, the owner's answer: *"the formulas came before the
+series; the series documents the formulas; the app uses those formulas."* So the series does not **inform** the
+KPIs, it **documents** them, and both descend from the formulas. In Work mode that is *2025 ChatGPT Case Study Series
+demonstrates A.I.N.D.Y.* (note: documents the Infinity KPI formulas, which predate it), not `informs`; the owner
+enters it, like the other links.
 
 1. **Drop proposals from content.** *Recommended: yes.* The Works came from conversation and claims (§11.1); a model
    proposing more would re-propose what is already said.

@@ -99,14 +99,11 @@ content) exists under `apps/rippletrace/services/`, and the distinctive logic su
   execution-side trace graph over `SystemEvent` (`rippletrace_service`, absent in the
   standalone), syscalls, and a registered flow strategy.
 
-**One genuine regression — LLM content generation was dropped.** The standalone
-`content_generator` produced drafts via `gpt-4o-mini` with a platform-aware prompt and a
-clean template fallback (`source` provenance), and `generate_variations` produced real
-variants. This app's `content_generator.py` is **template-only**; `generate_variations`
-only appends "(1)/(2)/(3)". Since A.I.N.D.Y. is an LLM platform, the fix is to route
-generation through the runtime LLM primitive (e.g. a registered agent tool), keeping the
-template output as the deterministic fallback. Tracked: `TECH_DEBT.md` →
-**RIPPLETRACE-CONTENT-LLM-1**.
+**Content generation: gone.** The standalone's `content_generator` (drafts from themes) was ported template-only,
+then given an LLM path (#88), then deleted by #501 (2026-10-25): share drafts for each new piece come from the piece's
+own text (`share_drafts_v1.nd`), and `content.draft` drafts from the owner's writing. Since 2026-12-25 a piece's
+themes come from its stored text too (`services/piece_themes.py`, WORK_MODEL_SPEC §11.5), with the publisher's tags
+kept apart as `declared_themes`.
 
 ## 8. Original blueprint concepts not yet built
 

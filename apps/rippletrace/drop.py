@@ -10,7 +10,13 @@ class DropPointDB(Base):
     platform = Column(String)
     url = Column(String, nullable=True)
     date_dropped = Column(DateTime)
+    # What the piece is about: from its stored text when it has some (`services/piece_themes.py`, WORK_MODEL_SPEC
+    # §11.2), otherwise from the feed's tags or summary at ingest. The engines read this.
     core_themes = Column(Text)
+    # The tags the publisher's feed carried, as the author typed them: declared, kept apart from what the text says.
+    declared_themes = Column(Text, nullable=True)
+    # `text` when core_themes came from the stored text; NULL when they came from ingest (and are due, if text exists).
+    themes_source = Column(String(8), nullable=True)
     tagged_entities = Column(Text)
     intent = Column(String)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True)

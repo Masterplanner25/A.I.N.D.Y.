@@ -1477,9 +1477,15 @@ and silently rewriting history the engines have reasoned over is its own defect.
 
 ---
 
-## RIPPLETRACE-NO-CONTENT-1: five engines reason about what your work is about, from tags and title words (app-owned, P2 — Question)
+## RIPPLETRACE-NO-CONTENT-1: five engines reason about what your work is about, from tags and title words (app-owned, P2 — RESOLVED 2026-12-25)
 
-**Status: OPEN.** Found 2026-09-07, the night RippleTrace produced its first three strategies
+**Status: RESOLVED 2026-12-25** (WORK_MODEL_SPEC §11.5, decision 3). The text has been stored since phase B
+(2026-09-30); a piece's themes now come from it (`services/piece_themes.py`: words and phrases scored against the
+owner's other pieces, no model), and the publisher's tags are kept apart as `declared_themes`. On the owner's
+catalogue the pairs of pieces sharing a theme fell from 67% to 3%. Pieces with no text (YouTube) keep ingest's
+themes. `content_generator`, named below, was already deleted by #501 (2026-10-25).
+
+Found 2026-09-07, the night RippleTrace produced its first three strategies
 and all three said the same thing:
 
 ```

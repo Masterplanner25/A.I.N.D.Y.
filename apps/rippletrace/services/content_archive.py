@@ -570,13 +570,18 @@ def archive_published_work() -> dict:
         }
         from apps.rippletrace.services.archive_nodus import archive_owner
 
+        from apps.rippletrace.services.piece_themes import refresh_if_due
+
         summary["via_nodus"] = 0
+        summary["themes_changed"] = 0
         for owner in owners:
             outcome, via = archive_owner(db, owner)
             summary["owners"] += 1
             summary["via_nodus"] += via == "nodus"
             for key in ("fetched", "remembered", "chunks", "recleaned", "collapsed"):
                 summary[key] += int(outcome.get(key) or 0)
+            # After the batch, so a piece whose text just arrived is themed from it (WORK_MODEL_SPEC §11.2).
+            summary["themes_changed"] += int(refresh_if_due(db, owner).get("changed") or 0)
     except Exception as exc:
         logger.warning("[content_archive] run failed: %s", exc)
         summary["error"] = str(exc)

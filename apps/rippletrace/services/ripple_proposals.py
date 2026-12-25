@@ -154,7 +154,9 @@ def find_pieces(db: Session, user_id: Any, args: dict) -> dict[str, Any]:
         chosen = [p for p in chosen if p["entities"] & tied]
     words = _norm(args.get("text")).lower()
     if words:
-        themes = {r.id: (r.core_themes or "") for r in db.query(DropPointDB.id, DropPointDB.core_themes)
+        # What the text says and what the author tagged it, both: either is how someone would name the piece.
+        themes = {r.id: f"{r.core_themes or ''},{r.declared_themes or ''}"
+                  for r in db.query(DropPointDB.id, DropPointDB.core_themes, DropPointDB.declared_themes)
                   .filter(DropPointDB.user_id == owner).all()}
         chosen = [p for p in chosen if words in p["title"].lower()
                   or any(words in themes.get(c["id"], "").lower() for c in p["copies"])]
