@@ -20,6 +20,10 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
+> **Open as of 2026-12-25 (later):** none of ours waiting on the runtime. **FR-72 shipped in 2.46.0** the day it was
+> filed (asks 1 and 2; ask 3 declined, DEC-151); it closes on our live hour of event counts after the deploy
+> (`RUNTIME_2_46_0_UPGRADE.md`).
+>
 > **Open as of 2026-12-25:** **FR-72 (P2: with the OpenAI circuit open, the embedding sweep calls every minute and each
 > refused call is two audit events kept forever, ~1M rows over a two-week credit outage)**.
 >
@@ -100,7 +104,7 @@ owner: "app-team"
 > denial) · FR-14 recurrence half · FR-6 items 2–3 · FR-37 (FR-19's client half, the ui-kit's —
 > ours is the cleanup after). **FR-32 … FR-36 all shipped in 2.20.0**, the day after four of them
 > were filed; FR-33's app half (declaring `args_schema`) is ours and pending.
-## FR-72 — with the OpenAI circuit open, the embedding sweep keeps calling every minute, and each refused call is two audit-class events kept forever 🔴 OPEN — filed 2026-12-25, P2
+## FR-72 — with the OpenAI circuit open, the embedding sweep keeps calling every minute, and each refused call is two audit-class events kept forever ✅ SHIPPED in 2.46.0 (#1100, DEC-151: the sweep stops at the first refused call; a refusal is `external.call.rejected`, operational; a `429` `insufficient_quota` is not retried; ask 3 declined); adopted 2026-12-25 (`RUNTIME_2_46_0_UPGRADE.md`); closes on the live hour of counts — filed 2026-12-25, P2
 
 **What we see.** On the server (runtime 2.45.1) the OpenAI account ran out of credits at 2026-12-25 10:38Z
 (`429 - You have no credits remaining`); the owner can add credits about 2027-01-07. The circuit opened, and since then
