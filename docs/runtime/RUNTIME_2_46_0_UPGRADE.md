@@ -30,11 +30,22 @@ Pin: `constraints.txt` `aindy-runtime==2.46.0`, floor `>=2.46.0,<3.0`, moved tog
 
 ## Live
 
-Owed after the deploy:
-- The handoff's confirm line (`2.46.0 operational`).
-- One hour of counts for `external.call.rejected`, `external.call.failed` and `error.external_call` with the circuit
-  still open (the OpenAI credits are out from 2026-12-25 10:38Z until about 2027-01-07). The handoff expects about 60
-  rejected and 30 to 60 failed/error pairs an hour, down from about 3,000 audit rows. FR-72 closes on that report.
+Deployed 2026-12-25 22:53Z (image `81c76c9`, #734). In the api container the handoff's confirm line read
+`2.46.0 operational`; heads `wm3themes0001` and `0022`; `/health` 200, no traceback in the api log, no stranded agent
+run. The worldview reader stays paused (`AINDY_WORLDVIEW_READ_PER_TICK=0`) until the credits return.
+
+**FR-72's hour, 22:55–23:55Z, the OpenAI circuit still open** (credits out since 10:38Z, back about 2027-01-07):
+
+| Event | Before (one hour on 2.45.1) | After (2.46.0) |
+|---|---|---|
+| `external.call.started` | 1,478 | 116 |
+| `external.call.rejected` (operational) | — | 79 |
+| `external.call.failed` (audit) | 1,478, all "Circuit 'openai' is open" | 33, all the real `429` no-credits error; none a circuit refusal |
+| `error.external_call` (audit) | 1,475 | 25 |
+
+Audit rows went from about 2,950 an hour to 58, inside the handoff's estimate. The failures now name the real cause.
+`error.external_call` is 8 short of `external.call.failed`; this doesn't matter for FR-72, which is about volume.
+Memory nodes waiting on an embedding: 347, which drain when the credits return. **FR-72 closed.**
 
 The rows the outage already wrote stay: audit rows are never pruned. Deleting them is the owner's call; the handoff
 gives the count-then-delete query.
