@@ -20,6 +20,9 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
+> **Open as of 2026-12-28:** none of ours. 2.49.0 opened nothing; FR-15, closed by the runtime (DEC-157), is confirmed
+> from our Genesis turns (RUNTIME_2_49_0_UPGRADE.md).
+>
 > **Open as of 2026-12-27:** none of ours. 2.47.0 and 2.48.0 opened nothing; their two asks of us (the import guard,
 > API-CONTRACT-UNENFORCED-1, and the derived table list, ALEMBIC-TABLE-LIST-1) are done in the adoption
 > (`RUNTIME_2_48_0_UPGRADE.md`).
@@ -2945,7 +2948,7 @@ neither construct.
 
 ---
 
-## FR-15 — a request can wait ~3 minutes to enter the execution pipeline 🟡 (b) and (c) SHIPPED in 2.2.0; (a) is ours
+## FR-15 — a request can wait ~3 minutes to enter the execution pipeline ✅ CLOSED by the runtime in 2.49.0 (DEC-157); **confirmed by us 2026-12-28**: no gap in any Genesis turn since thread mode became the default (§ "Our confirmation", below). (b) and (c) shipped in 2.2.0
 
 **Mechanism found and confirmed — it is not a hypothesis any more.** From
 `APP_HANDOFF_v2.2.0.md` §2:
@@ -2985,6 +2988,20 @@ remaining step is flipping `AINDY_ASYNC_HEAVY_EXECUTION=1`, which routes
 `flow`/`agent`/`nodus`/`job` to threads. Per the standing split, **soak happens here, not
 upstream** — a deliberate handoff, not an omission.
 
+### Our confirmation, 2026-12-28 (runtime 2.49.0 asked for it)
+
+The runtime closed FR-15 in DEC-157 because its thread-mode fix has been the default since 2026-09-01. We read every
+Genesis turn in `system_events` on the server, read-only:
+- **10 turns since 2026-09-01.** From `genesis.message.started` to `execution.started`: 0.0 to 10.4 s. To completion:
+  3.9 to 10.7 s. The defect's gap was 177 s.
+- The longest of those turns, about 10 s, are the five on 09-05, when the recalculation was still queued on the turn.
+  The five on 09-16, after #294 removed it, are 3.9 to 4.6 s.
+- **There have been no Genesis turns since 2026-09-16**, so nothing newer exists to measure. A fresh turn can't be run
+  while the OpenAI credits are out (from 2026-12-25).
+
+`AINDY_ASYNC_HEAVY_EXECUTION`, the step this entry called ours, was never taken; the server runs it `false`
+(`EXECUTION_MODE=thread`). It wasn't needed to remove this gap: the scoring work it would have moved off the slot was
+removed from the turn instead (`DEFECT_GENESIS_MESSAGE_LATENCY.md` §9). It stays off. Nothing has shown a need for it.
 ### Their correction to our write-up — verified, they are right
 
 We cited `apps/automation/flows/flow_definitions.py:254` for the synchronous

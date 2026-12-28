@@ -368,12 +368,16 @@ def record_outcome(db: Session, handoff: ReleaseHandoff) -> None:
 
 
 def _emit(db: Session, handoff: ReleaseHandoff, stage: str) -> None:
+    """A stage event, always after the stage was committed: the fact is already final, so the event is
+    written in its own transaction (runtime 2.49.0, DEC-158). Without it, `start_handoff`'s event would
+    ride the request's transaction and be lost if the request failed after the commit."""
     from AINDY.core.system_event_service import emit_system_event
 
     emit_system_event(db=db, event_type=f"release.{stage}", user_id=handoff.user_id, source="release_handoff",
                       payload={"handoff_id": handoff.id, "repo": handoff.repo, "tag": handoff.tag,
                                "version": handoff.version, "run_id": handoff.run_id, "stage": stage,
-                               "failure": handoff.failure if stage == "failed" else None})
+                               "failure": handoff.failure if stage == "failed" else None},
+                      independent=True)
 
 
 # ── Notifications (§6): email, once per stage ─────────────────────────────────────────────

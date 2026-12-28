@@ -555,3 +555,15 @@ def test_the_review_call_posts_once_with_the_approve_token_only(monkeypatch):
     with pytest.raises(gh.GitHubUnavailable):
         gh.GitHubActions(session=Http()).review(REPO, "1", [1], "approved", "x")
     assert len(sent) == 1
+
+
+def test_stage_events_are_written_in_their_own_transaction(monkeypatch):
+    """A stage event follows a commit, so the stage is already final: runtime 2.49.0 (DEC-158) would
+    otherwise let a request's later failure roll back `start_handoff`'s `release.requested` event."""
+    calls = []
+    monkeypatch.setattr("AINDY.core.system_event_service.emit_system_event", lambda **kw: calls.append(kw))
+    handoff = ReleaseHandoff(id="h1", user_id=uuid.uuid4(), repo="o/r", tag="v1.2.3", version="1.2.3",
+                             stage="requested")
+    rh._emit(object(), handoff, "requested")
+    assert calls and calls[0]["independent"] is True
+    assert calls[0]["event_type"] == "release.requested"
