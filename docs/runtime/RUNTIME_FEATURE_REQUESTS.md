@@ -20,6 +20,10 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
+> **Open as of 2026-12-27:** none of ours. 2.47.0 and 2.48.0 opened nothing; their two asks of us (the import guard,
+> API-CONTRACT-UNENFORCED-1, and the derived table list, ALEMBIC-TABLE-LIST-1) are done in the adoption
+> (`RUNTIME_2_48_0_UPGRADE.md`).
+>
 > **Open as of 2026-12-25 (later):** none of ours waiting on the runtime. **FR-72 shipped in 2.46.0** the day it was
 > filed (asks 1 and 2; ask 3 declined, DEC-151), and **closed** on the live hour after the deploy: 58 audit rows
 > against about 2,950 (`RUNTIME_2_46_0_UPGRADE.md`).
