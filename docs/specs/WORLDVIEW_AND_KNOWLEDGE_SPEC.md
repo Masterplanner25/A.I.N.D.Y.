@@ -10,7 +10,8 @@ owner: "app-team"
 
 **Status:** written 2026-08-23; **re-scoped 2026-12-23** against what has been built since (§2). Of the five layers,
 three now exist in other specs; **positions** (layers 2–3) are the one still with nothing. **All seven decisions taken
-by the owner 2026-12-23, as recommended** (§6). **Phase A built the same day** (§5); phases B–D are not built. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
+by the owner 2026-12-23, as recommended** (§6). **Phase A built the same day** (§5); **phases B and C built 2026-12-24** (§5); phase D is not built. The
+backfill read 77 pieces before OpenAI's credits ran out on 2026-12-25; it is paused until they return. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
 decision 4.)*
 
 **What the re-scope found, in one paragraph.** August assumed positions would come from conversation through a model
