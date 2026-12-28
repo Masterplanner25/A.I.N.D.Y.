@@ -97,40 +97,11 @@ target_metadata = Base.metadata
 # These tables are owned by aindy-runtime and managed by its own Alembic history.
 # Monolith autogenerate must not touch them; any schema changes to these tables
 # must come through aindy-runtime migrations.
-_RUNTIME_TABLES = {
-    "agent_capability_mappings",
-    "agent_events",
-    "agent_registry",
-    "agent_runs",
-    "agent_steps",
-    "agent_trust_settings",
-    "agents",
-    "background_task_leases",
-    "capabilities",
-    "dynamic_flows",
-    "dynamic_nodes",
-    "event_edges",
-    "event_outcomes",
-    "execution_units",
-    "flow_history",
-    "flow_runs",
-    "job_logs",
-    "memory_metrics",
-    "memory_node_history",
-    "memory_trace_nodes",
-    "memory_traces",
-    "nodus_scheduled_jobs",
-    "nodus_trace_events",
-    "platform_api_keys",
-    "request_metrics",
-    "system_events",
-    "system_health_logs",
-    "system_state_snapshots",
-    "user_identity",
-    "users",
-    "waiting_flow_runs",
-    "webhook_subscriptions",
-}
+# The runtime derives the list (ALEMBIC-TABLE-LIST-1, runtime 2.48.0): every runtime-owned table,
+# Alembic-tracked or create_all-managed. A hand-copied list here missed 8 of them.
+from AINDY.db.model_registry import runtime_owned_table_names  # noqa: E402
+
+_RUNTIME_TABLES = set(runtime_owned_table_names())
 
 
 def include_object(obj, name, type_, reflected, compare_to):
