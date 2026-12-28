@@ -51,4 +51,7 @@ Pin: `constraints.txt` `aindy-runtime==2.48.0`, floor `>=2.48.0,<3.0`, moved tog
 
 ## Live
 
-Owed after the deploy: the confirm line (`2.48.0 39`), `/ready` 200, and the migration heads unchanged.
+Deployed 2026-12-28 (image `373c2f6`, #739). In the api container the handoff's confirm line read `2.48.0 39`;
+heads `wm3themes0001` and `0022`, unchanged; `/health` 200 and `/ready` 200; no traceback in the api log, no stranded
+agent run. The post-merge Nodus VM integration run passed. The worldview reader stays paused
+(`AINDY_WORLDVIEW_READ_PER_TICK=0`) until the OpenAI credits return. Rollback: `deploy_stack.py 81c76c9…`.
