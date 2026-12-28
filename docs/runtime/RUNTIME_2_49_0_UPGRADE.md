@@ -55,4 +55,7 @@ the `extension_provenance` counts.
 
 ## Live
 
-Owed after the deploy: the confirm line (`2.49.0 True`), `/ready` 200, migration heads unchanged.
+Deployed 2026-12-28 ~04:49Z (image `3043264`, #741; pre-deploy backup `20261228T044825Z`). In the api container the
+handoff's confirm line read `2.49.0 True`; heads `wm3themes0001` and `0022`, unchanged; `/health` 200 and `/ready` 200;
+no traceback in the api log, no stranded agent run. Every post-merge run passed, the Nodus VM integration included.
+The worldview reader stays paused until the OpenAI credits return. Rollback: `deploy_stack.py 373c2f6…`.
