@@ -25,7 +25,7 @@ segment, and nothing of ours decides access by comparing a request path. No code
 
 **This one applied to us.** The answer to the runtime's question: the `mcp` service (profile `public-mcp`) **was
 running** on 2.49.0, as on every release since 2026-11-11. `mcp` and `mcp-tunnel` were stopped on 2026-12-29 05:02Z,
-before this pin move was published, and stay down until 2.49.1 is live and the check is confirmed on the server.
+before this pin move was published, and stayed down until 2.49.1 was live and the check confirmed on the server.
 
 ## 3. Other dependencies
 
@@ -39,4 +39,8 @@ idna 3.22, jiter 0.21.0, tqdm 4.70.2, prometheus-fastapi-instrumentator 8.1.1. W
 
 ## Live
 
-Pending the deploy.
+Deployed 2026-12-29 05:30:11Z (image `ce3f430`, #743; pre-deploy backup `20261229T052938Z`). The handoff's confirm line
+read `2.49.1 1.11.2` in both the `api` and `mcp` containers; heads `wm3themes0001` and `0022`, unchanged; `/health`,
+`/ready` and `/api/version` 200; no traceback in either log. The MCP endpoint refused every request without a token,
+first inside the container and then through the public address, and `mcp-tunnel` was started again about 05:30Z.
+Rollback: `deploy_stack.py 3043264…`, **with `mcp` and `mcp-tunnel` stopped**, because that image has the old check.
