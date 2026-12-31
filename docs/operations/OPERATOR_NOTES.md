@@ -263,6 +263,14 @@ A released tag cannot be handed off again. A re-handoff after a failure reuses t
 **Applies when:** the `aindy` server stops answering. **Seen:** recorded 2026-10-25.
 It disconnects when the api restarts and comes back at the next session start. It also needs the api container up.
 
+**Or SSH to the server is being refused** (seen 2026-12-31; it reaches the api by `DOCKER_HOST=ssh://`). The error is
+`CONNECTION_CLOSED`, and every other SSH to the server says `Connection closed by ... port 22`. Git Bash's `ssh` cannot
+use the key in the Windows agent, so each try is a failed login, and after a few the server's OpenSSH (10.2, most
+likely its default `PerSourcePenalties`) refuses the laptop for about a minute. **Fix:** wait a minute, and use
+PowerShell for `ssh`, a remote `docker`, and `claude mcp get aindy`: from Git Bash that check fails and adds to the
+refusals. Never run them beside a deploy. Claude Code's own log says which it was:
+`~/AppData/Local/claude-cli-nodejs/Cache/C--dev-aindy-apps-monolith/mcp-logs-aindy/`.
+
 **Reference**
 - Use the MCP tools for the owner's Work facts instead of asking for a paste.
 - The public `/mcp` can be checked end to end from Claude Code: the owner's claude.ai connector appears as
