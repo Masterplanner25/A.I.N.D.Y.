@@ -48,6 +48,10 @@ class PositionDecision(BaseModel):
     decision: str  # held | denied | skipped
 
 
+class ChallengeDecision(BaseModel):
+    decision: str  # changed | both | earlier
+
+
 @router.get("")
 @limiter.limit("60/minute")
 def positions_overview_route(
@@ -55,7 +59,7 @@ def positions_overview_route(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
-    """Proposals waiting for a decision, held positions with their evidence, abandoned ones, and the counts of denied
+    """Questions where later writing pushes against a held position, proposals waiting for a decision, held positions with their evidence, abandoned ones, and the counts of denied
     and skipped proposals."""
     user_id = str(current_user["sub"])
 
@@ -84,6 +88,26 @@ def positions_state_route(
         return _call(lambda: state(db, user_id, body.statement))
 
     return _execute(request, "positions.state", handler, db=db, user_id=user_id)
+
+
+@router.post("/challenges/{challenge_id}/decide")
+@limiter.limit("60/minute")
+def positions_challenge_route(
+    request: Request,
+    challenge_id: str,
+    body: ChallengeDecision,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Answer a question: changed (the earlier is abandoned, the later held), both, or earlier (still held)."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.masterplan.services.worldview import decide_challenge
+
+        return _call(lambda: decide_challenge(db, user_id, challenge_id, body.decision))
+
+    return _execute(request, "positions.challenge", handler, db=db, user_id=user_id)
 
 
 @router.post("/{position_id}/decide")

@@ -184,6 +184,18 @@ def test_the_job_reads_nothing_until_the_backfill_is_approved(monkeypatch):
     assert reader.per_tick() == 5
 
 
+def test_held_positions_are_always_among_the_known(monkeypatch, db_session, owner):
+    """Newest-first, the oldest held positions fell off the list the model is shown and gained nothing more."""
+    wv.state(db_session, owner, "Capability is not a product")
+    for i, word in enumerate(("apples", "bridges", "candles")):
+        db_session.add(Position(user_id=uuid.UUID(owner), statement=f"Newer claim about {word}", status="proposed",
+                                position_key=wv.position_key(f"Newer claim about {word}"), source="writing"))
+    db_session.commit()
+    monkeypatch.setattr(reader, "MAX_KNOWN", 2)
+    known, _rejected = reader._known(db_session, owner)
+    assert known[0] == "Capability is not a product" and len(known) == 2
+
+
 def test_evidence_is_not_added_twice_for_the_same_passage(monkeypatch, db_session, owner):
     _answer(monkeypatch, ("Capability is not a product.", "capability is not a product: a product"))
     reader.read_piece(db_session, owner, FIRST)

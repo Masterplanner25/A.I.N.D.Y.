@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { abandonPosition, decidePosition, getPositions, holdPositionAgain, statePosition } from "../../api/worldview.js";
+import {
+  abandonPosition, decideChallenge, decidePosition, getPositions, holdPositionAgain, statePosition,
+} from "../../api/worldview.js";
 import { safeMap } from "../../utils/safe";
 import { refusalMessage } from "../../lib/apiError.js";
 
@@ -45,6 +47,32 @@ function Evidence({ items }) {
   );
 }
 
+// Phase D: something you wrote later pushes against a position you hold. Nothing changes until you answer.
+function Challenge({ challenge, busy, onDecide }) {
+  const { earlier, later } = challenge;
+  const side = (label, p) => (
+    <div style={{ marginTop: 6 }}>
+      <div style={SMALL}>{label}{p.last_developed ? ` (${p.last_developed})` : ""}</div>
+      <div style={{ fontSize: 13, color: "#e4e4e7" }}>{p.statement}</div>
+      <Evidence items={(p.evidence || []).slice(-1)} />
+    </div>
+  );
+  return (
+    <div data-testid="position-challenge" style={{ padding: "8px 0", borderBottom: "1px solid #1f1f23" }}>
+      <div style={{ fontSize: 12, color: "#a1a1aa" }}>{challenge.why}</div>
+      {side("You hold", earlier)}
+      {side(later.status === "held" ? "You also hold, from later" : "You wrote later", later)}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+        <button type="button" disabled={busy} style={PRIMARY} title="The earlier one is kept as something you held before"
+          onClick={() => onDecide("changed")}>I changed my mind</button>
+        <button type="button" disabled={busy} style={BTN} onClick={() => onDecide("both")}>I hold both</button>
+        {later.status !== "held" &&
+          <button type="button" disabled={busy} style={BTN} onClick={() => onDecide("earlier")}>Only the earlier one</button>}
+      </div>
+    </div>
+  );
+}
+
 export default function WorldviewPanel() {
   const [data, setData] = useState(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -78,6 +106,7 @@ export default function WorldviewPanel() {
 
   // The Memory page also serves the runtime-only profile, where this route does not exist: say nothing then.
   if (unavailable || !data) return null;
+  const challenges = data.challenges || [];
   const proposed = data.proposed || [];
   const held = data.held || [];
   const abandoned = data.abandoned || [];
@@ -96,6 +125,14 @@ export default function WorldviewPanel() {
         A denied one is never proposed or used again. Never part of a score.
       </div>
       {error && <p role="alert" style={{ fontSize: 12, color: "#f87171", margin: "0 0 8px" }}>{error}</p>}
+
+      {challenges.length > 0 &&
+        <div data-testid="position-challenges" style={{ marginBottom: 12 }}>
+          <div style={{ ...SMALL, textTransform: "uppercase", letterSpacing: 1 }}>Have you changed your mind?</div>
+          {safeMap(challenges, (c) => (
+            <Challenge key={c.id} challenge={c} busy={busy} onDecide={(d) => run(() => decideChallenge(c.id, d))} />
+          ))}
+        </div>}
 
       {proposed.length > 0 &&
         <div data-testid="position-proposals" style={{ marginBottom: 12 }}>
@@ -147,6 +184,7 @@ export default function WorldviewPanel() {
               <li key={p.id} data-testid="position-abandoned" style={{ padding: "4px 0" }}>
                 {p.statement}{" "}
                 <button type="button" disabled={busy} style={BTN} onClick={() => run(() => holdPositionAgain(p.id))}>Hold again</button>
+                {p.replaced_by && <div>now: {p.replaced_by}</div>}
               </li>
             ))}
           </ul>

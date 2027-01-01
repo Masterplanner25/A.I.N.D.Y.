@@ -3298,12 +3298,13 @@ Update task automation settings and queue task automation.
 #### GET /apps/positions
 Positions Overview Route
 
-WORLDVIEW_AND_KNOWLEDGE_SPEC phase A. The caller's positions: `proposed` (waiting for a decision), `held`, `abandoned`
+WORLDVIEW_AND_KNOWLEDGE_SPEC phases A and D. `challenges` are questions, one per held position that something written
+later pushes against: {id, why, earlier, later}, both positions as below. The caller's positions: `proposed` (waiting for a decision), `held`, `abandoned`
 (kept, never deleted), each {id, statement, status, source (writing | stated), first_stated, last_developed, pieces,
-evidence: [{quote, piece_title, piece_url, published_on}], decided_at}; and `denied_count`, `skipped_count`, `pieces_read` (published pieces read for positions, phase B). Never part
-of a score.
+evidence: [{quote, piece_title, piece_url, published_on}], decided_at}; and `denied_count`, `skipped_count`, `pieces_read` (published pieces read for positions, phase B). A proposal a question covers is in `challenges` only; an abandoned position also
+has `replaced_by` (the later statement, or null). Never part of a score.
 
-**Response 200:** `{proposed, held, abandoned, denied_count, skipped_count, pieces_read}`
+**Response 200:** `{challenges, proposed, held, abandoned, denied_count, skipped_count, pieces_read}`
 
 #### POST /apps/positions
 Positions State Route
@@ -3314,6 +3315,19 @@ A position the caller states is held at once; their word outranks an earlier den
 empty statement.
 
 **Response 200:** the position
+
+#### POST /apps/positions/challenges/{challenge_id}/decide
+Positions Challenge Route
+
+**Parameters:** challenge_id (path): string
+
+**Body:** decision: string (changed | both | earlier)
+
+Answers a question. `changed`: the earlier position is abandoned (kept) and the later one held. `both`: both are held.
+`earlier`: only the earlier one; a later one that was a proposal is skipped. 422 for an unknown decision or a question no
+longer open; 404 for one that is not the caller's.
+
+**Response 200:** `{id, decision, earlier, later}`
 
 #### POST /apps/positions/{position_id}/decide
 Positions Decide Route

@@ -38,8 +38,9 @@ MAX_POSITIONS_PER_PIECE = 2
 MAX_QUOTE = 300
 #: A piece's text sent to the model, at most (the archive measured 5-11k characters a piece).
 MAX_PIECE_CHARS = 24_000
-#: How many existing statements the model is shown, numbered, so it can say a position is one of them.
-MAX_KNOWN = 150
+#: How many existing statements the model is shown, numbered, so it can say a position is one of them. Held ones come
+#: first: at 150 newest-first, the 183 of 2027-01-01 had pushed the oldest held positions out, so they gained nothing.
+MAX_KNOWN = 300
 SOURCE = "published_work"
 
 _tick_lock = threading.Lock()
@@ -130,7 +131,8 @@ def unread(db, user_id: Any) -> list[dict[str, Any]]:
 def _known(db, user_id: Any) -> tuple[list[str], list[str]]:
     rows = (db.query(Position.statement, Position.status).filter(Position.user_id == worldview._uid(user_id))
             .order_by(Position.created_at.desc()).all())
-    known = [s for s, status in rows if status != "denied"][:MAX_KNOWN]
+    held = [s for s, status in rows if status == "held"]
+    known = (held + [s for s, status in rows if status not in ("held", "denied")])[:MAX_KNOWN]
     rejected = [s for s, status in rows if status == "denied"][:MAX_KNOWN]
     return known, rejected
 
@@ -145,7 +147,8 @@ def _messages(piece: dict[str, Any], known: list[str], rejected: list[str]) -> l
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
-def _complete(messages: list[dict[str, str]], *, user_id: Any, db=None) -> tuple[str, dict[str, Any]]:
+def _complete(messages: list[dict[str, str]], *, user_id: Any, db=None,
+              purpose: str = "worldview_read") -> tuple[str, dict[str, Any]]:
     from AINDY.config import settings
     from AINDY.platform_layer.external_call_service import perform_external_call
     from AINDY.platform_layer.openai_client import chat_completion
@@ -154,9 +157,11 @@ def _complete(messages: list[dict[str, str]], *, user_id: Any, db=None) -> tuple
 
     model = _model()
     client = llm_client(user_id, db=db)  # whose key pays (FR-59)
+    if db is not None:
+        db.commit()  # nothing is pending; a transaction left open over a slow call is closed by postgres at 60 s
     completion = perform_external_call(
         service_name="openai", db=db, user_id=str(user_id), endpoint="chat.completions.create", model=model,
-        method="openai.chat", extra={"purpose": "worldview_read"},
+        method="openai.chat", extra={"purpose": purpose},
         operation=lambda: chat_completion(
             client, model=model, messages=messages, response_format={"type": "json_object"},
             timeout=max(float(settings.OPENAI_CHAT_TIMEOUT_SECONDS or 0), 120.0), **_sampling(model)),
@@ -297,7 +302,8 @@ def readers(db) -> list[str]:
 
 @outward_job
 def worldview_read_tick() -> dict[str, Any]:
-    """Scheduled: read a few unread pieces per person who can pay. Off (0 a tick) until the backfill is approved."""
+    """Scheduled: read a few unread pieces per person who can pay, then compare what is new with what they held before
+    (`worldview_challenges`). Off (0 a tick) until the backfill is approved."""
     limit = per_tick()
     if limit <= 0:
         return {"skipped": True, "reason": "AINDY_WORLDVIEW_READ_PER_TICK is 0"}
@@ -307,7 +313,9 @@ def worldview_read_tick() -> dict[str, Any]:
     from apps._shared.provider_keys import can_pay
 
     db = SessionLocal()
-    summary: dict[str, Any] = {"people": 0, "read": 0, "kept": 0}
+    from apps.masterplan.services.worldview_challenges import find_challenges
+
+    summary: dict[str, Any] = {"people": 0, "read": 0, "kept": 0, "challenges": 0}
     try:
         for user_id in readers(db):
             if not can_pay(user_id, "openai", db=db):
@@ -316,6 +324,11 @@ def worldview_read_tick() -> dict[str, Any]:
             for result in read_unread(db, user_id, limit):
                 summary["read"] += 0 if "error" in result else 1
                 summary["kept"] += result.get("kept", 0)
+            try:  # phase D: what was just read, and the catalogue a batch at a time until it has been compared
+                summary["challenges"] += find_challenges(db, user_id)["added"]
+            except Exception as exc:  # the reads stand; these positions stay due for the next tick
+                db.rollback()
+                logger.warning("[worldview] comparing positions failed: %s", exc)
     except Exception as exc:
         db.rollback()
         logger.warning("[worldview] read tick failed: %s", exc)

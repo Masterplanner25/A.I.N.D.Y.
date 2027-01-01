@@ -14,9 +14,10 @@ from datetime import datetime, timezone
 from typing import Any
 
 from apps.masterplan.services.resolution_review import _similar, _tokens, claim_key
-from apps.masterplan.worldview import Position, PositionEvidence, WorldviewRead
+from apps.masterplan.worldview import Position, PositionChallenge, PositionEvidence, WorldviewRead
 
 DECISIONS = ("held", "denied", "skipped")
+CHALLENGE_DECISIONS = ("changed", "both", "earlier")
 MAX_STATEMENT = 300
 
 
@@ -88,15 +89,38 @@ def _view(db, row: Position) -> dict[str, Any]:
     }
 
 
+def _challenges(db, user_id: Any, by_id: dict[uuid.UUID, Position]) -> tuple[list[dict[str, Any]], dict, set]:
+    """The questions to ask now, what replaced each abandoned position, and the proposals those questions cover.
+
+    A question is asked only while the earlier position is held and the later one is held or still proposed: one the
+    person skipped or denied challenges nothing. One whose earlier position is only proposed waits until it is held."""
+    rows = (db.query(PositionChallenge).filter(PositionChallenge.user_id == _uid(user_id))
+            .order_by(PositionChallenge.created_at.desc()).all())
+    asked, replaced, covered = [], {}, set()
+    for row in rows:
+        earlier, later = by_id.get(row.earlier_id), by_id.get(row.later_id)
+        if earlier is None or later is None:
+            continue
+        if row.status == "changed":
+            replaced.setdefault(earlier.id, later.statement)
+        elif row.status == "open" and earlier.status == "held" and later.status in ("held", "proposed"):
+            asked.append({"id": str(row.id), "why": row.why, "earlier": _view(db, earlier), "later": _view(db, later)})
+            covered.add(later.id)
+    return asked, replaced, covered
+
+
 def overview(db, user_id: Any) -> dict[str, Any]:
-    """Proposals waiting for the person, held positions, abandoned ones; and how many were denied or skipped."""
+    """Questions where later writing pushes against a held position, proposals waiting for the person, held positions,
+    abandoned ones; and how many were denied or skipped. A proposal a question covers is asked there, not twice."""
     rows = (db.query(Position).filter(Position.user_id == _uid(user_id))
             .order_by(Position.created_at.desc()).all())
     by = {s: [r for r in rows if r.status == s] for s in ("proposed", "held", "abandoned", "denied", "skipped")}
+    challenges, replaced, covered = _challenges(db, user_id, {r.id: r for r in rows})
     return {
-        "proposed": [_view(db, r) for r in by["proposed"]],
+        "challenges": challenges,
+        "proposed": [_view(db, r) for r in by["proposed"] if r.id not in covered],
         "held": [_view(db, r) for r in by["held"]],
-        "abandoned": [_view(db, r) for r in by["abandoned"]],
+        "abandoned": [{**_view(db, r), "replaced_by": replaced.get(r.id)} for r in by["abandoned"]],
         "denied_count": len(by["denied"]),
         "skipped_count": len(by["skipped"]),
         "pieces_read": db.query(WorldviewRead).filter(WorldviewRead.user_id == _uid(user_id)).count(),
@@ -163,6 +187,40 @@ def hold_again(db, user_id: Any, position_id: Any) -> dict[str, Any]:
     row.decided_at = datetime.now(timezone.utc)
     db.commit()
     return _view(db, row)
+
+
+def decide_challenge(db, user_id: Any, challenge_id: Any, decision: Any) -> dict[str, Any]:
+    """The person's answer where later writing pushes against a position they hold (§4.2, phase D):
+
+    - `changed`: they changed their mind. The earlier one is abandoned (kept), the later one held.
+    - `both`: they hold both.
+    - `earlier`: they still hold the earlier one. A later one that was only proposed is skipped, not denied: they did
+      write it."""
+    choice = str(decision or "").strip().lower()
+    if choice not in CHALLENGE_DECISIONS:
+        raise ValueError(f"decision must be one of: {', '.join(CHALLENGE_DECISIONS)}")
+    try:
+        cid = uuid.UUID(str(challenge_id))
+    except ValueError:
+        raise LookupError(challenge_id) from None
+    row = (db.query(PositionChallenge)
+           .filter(PositionChallenge.id == cid, PositionChallenge.user_id == _uid(user_id)).first())
+    if row is None:
+        raise LookupError(challenge_id)
+    earlier, later = _owned(db, user_id, row.earlier_id), _owned(db, user_id, row.later_id)
+    if row.status != "open" or earlier.status != "held" or later.status not in ("held", "proposed"):
+        raise ValueError("this question is no longer open")
+    now = datetime.now(timezone.utc)
+    if later.status == "proposed":
+        later.status = "skipped" if choice == "earlier" else "held"
+        later.decided_at = now
+    if choice == "changed":
+        earlier.status = "abandoned"
+        earlier.decided_at = now
+    row.status = choice
+    row.decided_at = now
+    db.commit()
+    return {"id": str(row.id), "decision": choice, "earlier": _view(db, earlier), "later": _view(db, later)}
 
 
 def is_refused(db, user_id: Any, statement: str) -> bool:
