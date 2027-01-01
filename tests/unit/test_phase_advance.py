@@ -28,6 +28,8 @@ pytestmark = pytest.mark.app_profile
 
 USER = uuid.uuid4()
 START = datetime(2026, 1, 1)
+MID_PHASE_ONE = datetime(2026, 9, 10, tzinfo=timezone.utc)   # 113 days before phase 1 ends
+AFTER_PHASE_ONE = datetime(2027, 2, 1, tzinfo=timezone.utc)
 
 STRUCTURE = {
     "phases": [
@@ -39,7 +41,10 @@ STRUCTURE = {
 
 
 @pytest.fixture
-def plan(db_session):
+def plan(db_session, monkeypatch):
+    # The clock is pinned inside phase 1: on 2027-01-01 the real one passed the phase's end, and the tests that
+    # expect no proposal failed. A test that needs another moment sets `_now` or passes `now` itself.
+    monkeypatch.setattr(pa, "_now", lambda: MID_PHASE_ONE)
     row = MasterPlan(
         start_date=START, duration_years=3.0, target_date=datetime(2029, 1, 1),
         user_id=USER, status="locked", structure_json=STRUCTURE,
@@ -61,10 +66,6 @@ def _task(db, plan, name, *, phase, status="pending"):
     db.add(row)
     db.commit()
     return row
-
-
-MID_PHASE_ONE = datetime(2026, 9, 10, tzinfo=timezone.utc)   # 113 days before phase 1 ends
-AFTER_PHASE_ONE = datetime(2027, 2, 1, tzinfo=timezone.utc)
 
 
 # ── the evidence ──────────────────────────────────────────────────────────────────────
