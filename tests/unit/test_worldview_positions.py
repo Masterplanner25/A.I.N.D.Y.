@@ -109,6 +109,7 @@ ALLOWED = {
     "apps/masterplan/models.py",
     "apps/masterplan/services/worldview.py",
     "apps/masterplan/services/worldview_reader.py",  # phase B: proposes from writing
+    "apps/masterplan/services/worldview_challenges.py",  # phase D: later positions against earlier ones
     "apps/masterplan/routes/worldview_router.py",
     "apps/masterplan/bootstrap.py",  # phase C: registers the planner's block
     "apps/masterplan/services/draft_service.py",  # phase C: the drafter's lists

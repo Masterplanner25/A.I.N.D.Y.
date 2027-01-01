@@ -14,6 +14,7 @@ async function renderPanel(api) {
   vi.doMock("../api/worldview.js", () => ({
     statePosition: vi.fn().mockResolvedValue({}),
     decidePosition: vi.fn().mockResolvedValue({}),
+    decideChallenge: vi.fn().mockResolvedValue({}),
     abandonPosition: vi.fn().mockResolvedValue({}),
     holdPositionAgain: vi.fn().mockResolvedValue({}),
     ...api,
@@ -65,6 +66,34 @@ describe("WorldviewPanel", () => {
     await waitFor(() => expect(statePosition).toHaveBeenCalledWith("Ship weekly"));
     fireEvent.click(screen.getByRole("button", { name: "No longer hold: Approval alone is not governance" }));
     await waitFor(() => expect(abandonPosition).toHaveBeenCalledWith("h1"));
+  });
+
+  it("asks whether later writing changed a held position, and records the answer", async () => {
+    const decideChallenge = vi.fn().mockResolvedValue({});
+    const challenge = { id: "c1", why: "You later say a partner, not a tool.",
+      earlier: { ...HELD, statement: "AI is a tool", last_developed: "2025-03-25" },
+      later: { ...PROPOSAL, statement: "AI is a partner, not a tool", last_developed: "2025-12-26" } };
+    await renderPanel({
+      getPositions: vi.fn().mockResolvedValue({ challenges: [challenge], proposed: [], held: [HELD],
+        abandoned: [{ ...HELD, id: "a1", statement: "Old view", replaced_by: "New view" }] }),
+      decideChallenge,
+    });
+    const asked = await screen.findByTestId("position-challenge");
+    expect(asked).toHaveTextContent("You later say a partner, not a tool.");
+    expect(asked).toHaveTextContent("You hold (2025-03-25)AI is a tool");
+    expect(asked).toHaveTextContent("You wrote later (2025-12-26)AI is a partner, not a tool");
+    expect(screen.getByTestId("position-abandoned")).toHaveTextContent("now: New view");
+    fireEvent.click(screen.getByRole("button", { name: "I changed my mind" }));
+    await waitFor(() => expect(decideChallenge).toHaveBeenCalledWith("c1", "changed"));
+    fireEvent.click(screen.getByRole("button", { name: "Only the earlier one" }));
+    await waitFor(() => expect(decideChallenge).toHaveBeenCalledWith("c1", "earlier"));
+  });
+
+  it("does not offer to drop a later position that is already held", async () => {
+    await renderPanel({ getPositions: vi.fn().mockResolvedValue({ proposed: [], held: [HELD], abandoned: [],
+      challenges: [{ id: "c1", why: "w", earlier: HELD, later: { ...PROPOSAL, status: "held" } }] }) });
+    expect(await screen.findByTestId("position-challenge")).toHaveTextContent("You also hold, from later");
+    expect(screen.queryByRole("button", { name: "Only the earlier one" })).toBeNull();
   });
 
   it("says there are no positions yet", async () => {

@@ -1,6 +1,6 @@
 ---
 title: "Worldview and Knowledge — what the partner knows, and how it knows it"
-last_verified: "2026-12-23"
+last_verified: "2027-01-01"
 api_version: "1.0"
 status: draft
 owner: "app-team"
@@ -10,8 +10,8 @@ owner: "app-team"
 
 **Status:** written 2026-08-23; **re-scoped 2026-12-23** against what has been built since (§2). Of the five layers,
 three now exist in other specs; **positions** (layers 2–3) are the one still with nothing. **All seven decisions taken
-by the owner 2026-12-23, as recommended** (§6). **Phase A built the same day** (§5); **phases B and C built 2026-12-24** (§5); phase D is not built. The
-backfill read 77 pieces before OpenAI's credits ran out on 2026-12-25; it is paused until they return. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
+by the owner 2026-12-23, as recommended** (§6). **Phase A built the same day** (§5); **phases B and C built 2026-12-24**, **phase D built
+2027-01-01** (§5). The backfill finished 2026-12-31, after OpenAI's credits returned. *(Until 2026-12-23 the status was only the 09-27 note that the Work model answered
 decision 4.)*
 
 **What the re-scope found, in one paragraph.** August assumed positions would come from conversation through a model
@@ -192,7 +192,19 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
    (§4.4) is all of them while they are few and the cap meanwhile. `content.draft` gets *POSITIONS THE PERSON HOLDS*
    and *POSITIONS THE PERSON REJECTED* (`worldview.drafter_lists`, 40 each), and its prompt says a draft may argue
    the first and never the second. Proposed, skipped and abandoned positions reach neither.
-4. **Phase D — evolution.** New writing extends `last_developed` or proposes a challenge.
+4. **Phase D — evolution.** New writing extends `last_developed` or proposes a challenge. **Built 2027-01-01**:
+   `services/worldview_challenges.py`, `position_challenges` and `positions.challenges_checked_at` (migration
+   `wv3challenges0001`), `POST /apps/positions/challenges/{id}/decide`, *Have you changed your mind?* in the panel.
+   - **Extending** was already phase B's. One fault fixed: the reader showed the model the newest 150 known positions,
+     and at 183 the oldest held ones had dropped out and could gain nothing. Held ones now come first, 300 at most.
+   - **Challenging compares positions, not pieces**, in the same job after the reads: each position never compared, or
+     with evidence since, against every one last argued before it, 40 a tick in one model call. All 186 pieces had been
+     read before this existed, so a check while reading would have missed every change already in the catalogue.
+   - **Only a question.** `changed` abandons the earlier one (kept, with what replaced it) and holds the later; `both`
+     holds both; `earlier` keeps the earlier and skips the later. A pair is asked about once, and only while the earlier
+     one is held. Consumers read held positions, so an answer reaches the planner and the drafter with no change there.
+   - **The prompt was judged on the owner's 155 live positions first.** Asked for contradictions it returned none; asked
+     which earlier sentence the author would no longer write unchanged, four to eight in the whole catalogue.
 
 ---
 

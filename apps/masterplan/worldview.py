@@ -25,6 +25,8 @@ class Position(Base):
     first_stated = Column(Date, nullable=True)
     last_developed = Column(Date, nullable=True)
     decided_at = Column(DateTime(timezone=True), nullable=True)
+    #: When it was last compared with the earlier positions (phase D). Null, or older than its newest evidence: due.
+    challenges_checked_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
 
@@ -41,6 +43,24 @@ class PositionEvidence(Base):
     piece_title = Column(Text, nullable=True)
     quote = Column(Text, nullable=False)
     published_on = Column(Date, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+
+
+class PositionChallenge(Base):
+    """A later position that pushes against an earlier one (WORLDVIEW_AND_KNOWLEDGE_SPEC §4.2, phase D): a question for
+    the person, never a change of state by itself. `open` until they answer: `changed` (the earlier is abandoned, the
+    later held), `both`, or `earlier` (they still hold the earlier one). A pair is asked about once."""
+
+    __tablename__ = "position_challenges"
+    __table_args__ = (UniqueConstraint("earlier_id", "later_id", name="uq_position_challenges_pair"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
+    earlier_id = Column(UUID(as_uuid=True), ForeignKey("positions.id", ondelete="CASCADE"), nullable=False, index=True)
+    later_id = Column(UUID(as_uuid=True), ForeignKey("positions.id", ondelete="CASCADE"), nullable=False, index=True)
+    why = Column(Text, nullable=False)
+    status = Column(String(16), nullable=False, default="open", server_default="open", index=True)
+    decided_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
 

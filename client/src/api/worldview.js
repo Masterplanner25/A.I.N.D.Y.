@@ -18,6 +18,14 @@ export function decidePosition(id, decision) {
   });
 }
 
+// Where later writing pushes against a position you hold: changed (the earlier one is given up) | both | earlier
+export function decideChallenge(id, decision) {
+  return authRequest(`/apps/positions/challenges/${encodeURIComponent(id)}/decide`, {
+    method: "POST",
+    body: JSON.stringify({ decision }),
+  });
+}
+
 export function abandonPosition(id) {
   return authRequest(`/apps/positions/${encodeURIComponent(id)}/abandon`, { method: "POST" });
 }
