@@ -364,6 +364,17 @@ file name, and had to be replaced.
 
 ---
 
+### OPS-046: a one-off script on the server left junk in the owner's memory
+**Applies when:** you run a script in the api container that makes model calls. **Seen:** 2027-01-02 (49 notes).
+**Retire when:** the runtime stops capturing latency spikes as memory.
+A model call slower than 2.5 s raises `feedback.latency_spike`, and memory capture saves that as an owner's `insight`
+node ("Latency spike detected at N ms"), which recall can return. A script that only reads our tables still causes this
+when it makes many calls. **After one:** count those nodes from the run's minutes. To remove them, match each to the
+call that caused it (the same duration on an `external.call.completed` event carrying the script's own `purpose`), ask
+the owner, save a copy, then delete by exact id. Give every such script a `purpose` nothing else uses: that is what
+proves which notes are its own. **The same script also fails at its first call** if it imports only part of `apps`:
+"One or more mappers failed to initialize" means `apps.masterplan.masterplan` was not imported.
+
 ## Obsolete
 
 Kept so the old lesson is not re-learned. Each says what replaced it.
