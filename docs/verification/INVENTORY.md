@@ -17,7 +17,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | | ours | runtime's |
 |---|---|---|
 | Domains | 16 (3 core) | |
-| `/apps` routes | 322 (220 called by the client, 102 not) | 35 (mounted under `/apps`) |
+| `/apps` routes | 323 (221 called by the client, 102 not) | 35 (mounted under `/apps`) |
 | Syscalls | 99 | 24 |
 | Agent tools | 26 | 0 |
 | Scheduled jobs | 18 | 0 |
@@ -40,7 +40,7 @@ the audit's question. Live row counts are not here (they change): `python script
 | dashboard |  |  | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | freelance |  | automation, search, tasks | 22 | 18 | 3 | 2 | 0 | 1 | 16 | 0 | 9 |
 | identity | yes |  | 6 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 1 |
-| masterplan |  | identity | 97 | 12 | 19 | 4 | 5 | 15 | 16 | 1 | 32 |
+| masterplan |  | identity | 98 | 12 | 19 | 4 | 5 | 15 | 16 | 1 | 32 |
 | memory |  |  | 8 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | network_bridge |  | authorship, automation | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | rippletrace |  | analytics, automation | 54 | 4 | 14 | 3 | 5 | 2 | 0 | 3 | 9 |
@@ -258,7 +258,7 @@ the audit's question. Live row counts are not here (they change): `python script
 
 ## masterplan
 
-**Routes (97).** — = no client code calls it.
+**Routes (98).** — = no client code calls it.
 
 - `GET /apps/capacity`
 - `POST /apps/capacity`
@@ -331,6 +331,7 @@ the audit's question. Live row counts are not here (they change): `python script
 - `POST /apps/positions/{position_id}/abandon`
 - `POST /apps/positions/{position_id}/decide`
 - `POST /apps/positions/{position_id}/hold`
+- `POST /apps/positions/{position_id}/reword`
 - `GET /apps/resolution`
 - `POST /apps/resolution/claims`
 - `POST /apps/resolution/runs`

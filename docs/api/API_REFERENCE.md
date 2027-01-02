@@ -3301,8 +3301,9 @@ Positions Overview Route
 WORLDVIEW_AND_KNOWLEDGE_SPEC phases A and D. `challenges` are questions, one per held position that something written
 later pushes against: {id, why, earlier, later}, both positions as below. The caller's positions: `proposed` (waiting for a decision), `held`, `abandoned`
 (kept, never deleted), each {id, statement, status, source (writing | stated), first_stated, last_developed, pieces,
-evidence: [{quote, piece_title, piece_url, published_on}], decided_at}; and `denied_count`, `skipped_count`, `pieces_read` (published pieces read for positions, phase B). A proposal a question covers is in `challenges` only; an abandoned position also
-has `replaced_by` (the later statement, or null). Never part of a score.
+evidence: [{quote, piece_title, piece_url, memory_node_id, published_on}], decided_at}; and `denied_count`, `skipped_count`, `pieces_read` (published pieces read for positions, phase B). A proposal a question covers is in `challenges` only; an abandoned position also
+has `replaced_by` (the later statement, or null). In `challenges` and `proposed`, evidence also has `context`: the quote with
+the text around it in the piece, or null. Never part of a score.
 
 **Response 200:** `{challenges, proposed, held, abandoned, denied_count, skipped_count, pieces_read}`
 
@@ -3321,7 +3322,8 @@ Positions Challenge Route
 
 **Parameters:** challenge_id (path): string
 
-**Body:** decision: string (changed | both | earlier)
+**Body:** decision: string (changed | both | earlier), statement: string (optional, 300 at most: the later position in
+the caller's own words, held in place of the words it was read as; 422 with `earlier`)
 
 Answers a question. `changed`: the earlier position is abandoned (kept) and the later one held. `both`: both are held.
 `earlier`: only the earlier one; a later one that was a proposal is skipped. 422 for an unknown decision or a question no
@@ -3338,6 +3340,19 @@ Positions Decide Route
 
 Decides a proposal; a denied one is never proposed or used again, reworded or not. 422 for a position that is not a
 proposal or an unknown decision; 404 for one that is not the caller's.
+
+**Response 200:** the position
+
+#### POST /apps/positions/{position_id}/reword
+Positions Reword Route
+
+**Parameters:** position_id (path): string
+
+**Body:** statement: string (one sentence, 300 at most)
+
+Puts a proposed or held position in the caller's own words and holds it; its evidence and dates stay. Open questions about
+the old words are dropped and the position is compared again. 422 for an empty statement, one the caller already has as
+another position, or a position that is neither proposed nor held; 404 for one that is not the caller's.
 
 **Response 200:** the position
 

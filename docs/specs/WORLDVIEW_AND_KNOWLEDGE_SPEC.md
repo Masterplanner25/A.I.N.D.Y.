@@ -205,6 +205,13 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
      one is held. Consumers read held positions, so an answer reaches the planner and the drafter with no change there.
    - **The prompt was judged on the owner's 155 live positions first.** Asked for contradictions it returned none; asked
      which earlier sentence the author would no longer write unchanged, four to eight in the whole catalogue.
+   - **Whole positions, in the person's words (2027-01-02).** The first question the owner answered showed a claim cut from its
+     point: *"An agent can create enormous progress without your continuous involvement"*, where the piece's next line is
+     the limit (*"if you do not have the methods to evaluate that progress, capability can outrun understanding"*). The
+     reader had proposed the two halves separately. Now the prompt asks for the whole position, and a quote may run over
+     both sides; a proposal, a held position or a question's later side can be put **in the person's own words**
+     (`/reword`, or `statement` with an answer), keeping its evidence; and each quote can be opened in its surrounding text.
+     Pieces already read are not read again, so proposals from before this keep their wording until the person rewords them.
 
 ---
 
