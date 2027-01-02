@@ -77,7 +77,7 @@ def _owned(db, user_id: Any, position_id: Any) -> Position:
 CONTEXT_CHARS = 280
 
 
-def _around(content: str, quote: str) -> str | None:
+def _around(content: str, quote: str, chars: int = CONTEXT_CHARS) -> str | None:
     """The quote with what the piece says just before and after it, so a line lifted out of its point can be seen for
     what it is. None when the quote is not found, or nothing surrounds it."""
     _head, sep, body = (content or "").partition("\n\n")  # the archive's header line ("Title (platform, date; ...)")
@@ -90,7 +90,7 @@ def _around(content: str, quote: str) -> str | None:
     hit = re.search(r"\s+".join(loose), body, re.IGNORECASE)
     if hit is None:
         return None
-    start, end = max(0, hit.start() - CONTEXT_CHARS), min(len(body), hit.end() + CONTEXT_CHARS)
+    start, end = max(0, hit.start() - chars), min(len(body), hit.end() + chars)
     before, after = body[start:hit.start()], body[hit.end():end]
     if start:  # cut at a word, not inside one
         before = "…" + before.partition(" ")[2]
@@ -101,7 +101,7 @@ def _around(content: str, quote: str) -> str | None:
     return " ".join(f"{before}{hit.group(0)}{after}".split())
 
 
-def _with_context(db, user_id: Any, views: list[dict[str, Any]]) -> None:
+def _with_context(db, user_id: Any, views: list[dict[str, Any]], chars: int = CONTEXT_CHARS) -> None:
     """Adds `context` to the evidence of the positions the person is asked about."""
     from AINDY.memory.memory_persistence import MemoryNodeModel
 
@@ -118,7 +118,7 @@ def _with_context(db, user_id: Any, views: list[dict[str, Any]]) -> None:
                    db.query(MemoryNodeModel.id, MemoryNodeModel.content)
                    .filter(MemoryNodeModel.id.in_(ids), MemoryNodeModel.user_id == _uid(user_id)).all()}
     for item in items:
-        item["context"] = _around(content.get(str(item["memory_node_id"]), ""), item["quote"])
+        item["context"] = _around(content.get(str(item["memory_node_id"]), ""), item["quote"], chars)
 
 
 def _view(db, row: Position) -> dict[str, Any]:
@@ -221,7 +221,7 @@ def decide(db, user_id: Any, position_id: Any, decision: Any) -> dict[str, Any]:
 
 def _reword(db, user_id: Any, row: Position, statement: Any, answered: uuid.UUID | None = None) -> None:
     """Puts the position in the person's own words, keeping its evidence and dates. It is then compared afresh, and the
-    questions still open about the old words are dropped (not `answered`, the one being decided). Does not commit."""
+    questions about the old words that wait, or were found not worth asking, are dropped (not `answered`, the one being decided). Does not commit."""
     text = _clean(statement)
     key = position_key(text)
     twin = (db.query(Position).filter(Position.user_id == _uid(user_id), Position.position_key == key,
@@ -232,7 +232,7 @@ def _reword(db, user_id: Any, row: Position, statement: Any, answered: uuid.UUID
         return
     row.statement, row.position_key, row.challenges_checked_at = text, key, None
     open_ones = (db.query(PositionChallenge)
-                 .filter(PositionChallenge.status == "open",
+                 .filter(PositionChallenge.status.in_(("open", "unrelated")),
                          (PositionChallenge.earlier_id == row.id) | (PositionChallenge.later_id == row.id)).all())
     for question in open_ones:
         if question.id == answered:
