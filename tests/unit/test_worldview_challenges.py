@@ -42,8 +42,12 @@ def _pair(db, owner, earlier="held", later="proposed"):
             _position(db, owner, PARTNER, later, date(2025, 12, 26)))
 
 
-def _answer(monkeypatch, *items, calls=None):
+def _answer(monkeypatch, *items, calls=None, ask=True):
     def fake(messages, *, user_id, db=None, purpose="worldview_read"):
+        if purpose == "worldview_challenge_check":
+            if calls is not None:
+                calls.append((purpose, messages[1]["content"]))
+            return json.dumps({"same_question": ask, "ask": ask, "why": items[0][2]}), {}
         if calls is not None:
             calls.append((purpose, messages[1]["content"]))
         return json.dumps({"challenges": [{"new": n, "earlier": e, "why": w} for n, e, w in items]}), {}
@@ -200,6 +204,39 @@ def test_the_route(app, client, mock_db, owner, monkeypatch):
     assert body.get("data", body)["earlier"]["status"] == "abandoned"
     assert client.post(f"/apps/positions/challenges/{uuid.uuid4()}/decide",
                        json={"decision": "both"}).status_code == 404
+
+
+def test_a_pair_about_different_things_is_never_asked_nor_checked_twice(monkeypatch, db_session, owner):
+    """2027-01-02: a line on being found in AI search was set against one on fact-checking."""
+    earlier, later = _pair(db_session, owner)
+    calls = []
+    _answer(monkeypatch, ("P2", "P1", "They look opposed."), calls=calls, ask=False)
+    assert ch.find_challenges(db_session, owner) == {"compared": 2, "added": 0}
+    purpose, shown = calls[1]
+    assert purpose == "worldview_challenge_check"
+    assert f"EARLIER (2025-03-25): {TOOL}" in shown and f"LATER (2025-12-26): {PARTNER}" in shown
+    overview = wv.overview(db_session, owner)
+    assert overview["challenges"] == [] and len(overview["proposed"]) == 1
+    assert db_session.query(PositionChallenge).one().status == "unrelated"
+    db_session.add(PositionEvidence(position_id=later, memory_node_id="new", quote=PARTNER,
+                                    created_at=datetime.now(timezone.utc) + timedelta(minutes=1)))
+    db_session.commit()
+    ch.find_challenges(db_session, owner)
+    assert [p for p, _ in calls].count("worldview_challenge_check") == 1
+    wv.reword(db_session, owner, earlier, "AI is a tool and nothing else")
+    assert db_session.query(PositionChallenge).count() == 0  # new words, a new comparison
+
+
+def test_a_check_that_fails_leaves_the_batch_due(monkeypatch, db_session, owner):
+    _pair(db_session, owner)
+
+    def fake(messages, *, purpose="worldview_read", **_kw):
+        return ("{}" if purpose == "worldview_challenge_check" else
+                json.dumps({"challenges": [{"new": "P2", "earlier": "P1", "why": "w"}]})), {}
+    monkeypatch.setattr(reader, "_complete", fake)
+    with pytest.raises(ValueError, match="whether to ask"):
+        ch.find_challenges(db_session, owner)
+    assert len(ch.due(db_session, owner)) == 2 and db_session.query(PositionChallenge).count() == 0
 
 
 # ── In the person's own words ──────────────────────────────────────────────────────────────

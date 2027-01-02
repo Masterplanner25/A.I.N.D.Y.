@@ -64,6 +64,10 @@ back." and, next, "Without boundaries, it takes all of it."), that is ONE positi
 back only if you set boundaries"), never one for each half. Read what comes before and after a line before you lift
 it: would the author object that it leaves out the point?
 
+It must also make sense to someone who has not read the piece. If its subject is only clear from the piece, or the line is
+a figure of speech, NAME the subject in the author's terms: in a piece on hiring, "Stop looking for unicorns" is "When
+hiring, stop looking for unicorns".
+
 Return at most {max_positions}: the piece's central positions, not every line that could be one; none is a fine answer.
 For each, give a QUOTE:
 a passage copied word for word from the piece, at most {max_quote} characters, that states or argues the position.

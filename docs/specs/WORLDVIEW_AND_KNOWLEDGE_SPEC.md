@@ -212,6 +212,13 @@ positions with *first stated / last developed / N pieces*; abandoned ones kept a
      both sides; a proposal, a held position or a question's later side can be put **in the person's own words**
      (`/reword`, or `statement` with an answer), keeping its evidence; and each quote can be opened in its surrounding text.
      Pieces already read are not read again, so proposals from before this keep their wording until the person rewords them.
+   - **Checked in context before it is asked (2027-01-02).** The second question set *"this era is about training the AI to
+     recognize you, not training it to get facts right"* (being found in AI search) against a claim that AI can filter
+     misinformation: two subjects, one vocabulary. Each pair the comparison finds is now read again with the text around
+     its quotes, and asked only if both answer the same question and cannot both stand; otherwise it is kept as
+     `unrelated`. Tried three times each: 0 of 39 on the 13 pairs found so far, 11 of 12 on four invented reversals. So the
+     "four to eight" above were false ones, and **the catalogue holds no change of mind found yet**. The reader is also told
+     to name a position's subject when only its piece makes it clear.
 
 ---
 

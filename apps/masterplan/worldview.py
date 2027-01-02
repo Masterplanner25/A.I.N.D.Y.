@@ -49,7 +49,8 @@ class PositionEvidence(Base):
 class PositionChallenge(Base):
     """A later position that pushes against an earlier one (WORLDVIEW_AND_KNOWLEDGE_SPEC §4.2, phase D): a question for
     the person, never a change of state by itself. `open` until they answer: `changed` (the earlier is abandoned, the
-    later held), `both`, or `earlier` (they still hold the earlier one). A pair is asked about once."""
+    later held), `both`, or `earlier` (they still hold the earlier one). `unrelated` was never asked: read in
+    their pieces, the two did not answer the same question. A pair is asked about once."""
 
     __tablename__ = "position_challenges"
     __table_args__ = (UniqueConstraint("earlier_id", "later_id", name="uq_position_challenges_pair"),)
