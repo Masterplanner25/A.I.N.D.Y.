@@ -1,6 +1,7 @@
 import { reportClientVitals } from "../api/operator.js";
 
-const SESSION_ID = Math.random().toString(36).slice(2);
+// getRandomValues, not randomUUID: the instance is opened over plain http on the tailnet, where randomUUID does not exist.
+const SESSION_ID = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 const _vitals = { lcp_ms: null, cls_score: null, inp_ms: null };
 let _sendScheduled = false;
 

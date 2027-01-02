@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import datetime
 
@@ -48,6 +49,8 @@ from apps.analytics.services.calculations.calculation_services import (
     decision_efficiency,
     save_calculation
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/compute", tags=["Compute"], dependencies=[Depends(get_current_user)])
 legacy_router = APIRouter(tags=["Compute"])
@@ -152,12 +155,12 @@ async def process_task(
                 db=db,
             )
         except Exception as exc:
+            logger.exception("[Analytics] Infinity scoring failed for legacy TWR route")
             raise HTTPException(
                 status_code=500,
                 detail={
                     "error": "infinity_scoring_failed",
                     "message": "Infinity scoring failed for legacy TWR route",
-                    "details": str(exc),
                 },
             ) from exc
 
