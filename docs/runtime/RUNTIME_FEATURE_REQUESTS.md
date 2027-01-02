@@ -20,6 +20,8 @@ owner: "app-team"
 > assigns numbers to findings of its own that never pass through this file (**FR-28**, acknowledge
 > authz, is one), which is how our FR-29 was nearly filed as FR-28. Read the ledger before numbering.
 >
+> **Open as of 2027-01-02:** none of ours. 2.49.2 is a security patch and opened nothing (`RUNTIME_2_49_2_UPGRADE.md`).
+>
 > **Open as of 2026-12-29:** none of ours. 2.49.1 is a security patch and opened nothing; its question about the `mcp`
 > service is answered in `RUNTIME_2_49_1_UPGRADE.md` §2.
 >
