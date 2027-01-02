@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 import math
 from typing import Optional
 import uuid
@@ -30,6 +31,8 @@ from apps.social.services.social_performance_service import (
     compute_engagement_score,
     summarize_social_performance,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/social", tags=["Social Layer"], dependencies=[Depends(get_current_user)])
 
@@ -269,6 +272,12 @@ def _mongo_degraded_payload(reason: str, *, data=None):
     }
 
 
+def _mongo_error_payload(exc: PyMongoError):
+    """A database error's own text can name hosts, collections and documents: it goes to the log, not the response."""
+    logger.warning("[Social] mongo operation failed", exc_info=exc)
+    return _mongo_degraded_payload("mongodb_error")
+
+
 def _resolve_comment_author(
     db: Database, sql_db: Session, user_id: str, supplied: Optional[str]
 ) -> str:
@@ -385,7 +394,7 @@ def upsert_profile(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
 
     result = execute_with_pipeline_sync(
         request=request,
@@ -419,7 +428,7 @@ def get_profile(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
 
     try:
         return execute_with_pipeline_sync(
@@ -431,7 +440,7 @@ def get_profile(
     except ServerSelectionTimeoutError:
         return _mongo_degraded_payload("mongodb_unavailable")
     except PyMongoError as exc:
-        return _mongo_degraded_payload(str(exc))
+        return _mongo_error_payload(exc)
 
 
 @router.post("/post")
@@ -488,7 +497,7 @@ def create_post(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
         # insert_one mutates post_data in place, adding a Mongo `_id` (ObjectId). Returning it
         # raw made FastAPI's JSON encoder raise "'ObjectId' object is not iterable" -> 500 on
         # every successful post. The app keys posts by its own `id`, not `_id`, so drop it (the
@@ -554,7 +563,7 @@ def get_feed(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
         memory_hints: list[dict] = []
 
         if post_docs:
@@ -576,7 +585,7 @@ def get_feed(
                 except ServerSelectionTimeoutError:
                     return _mongo_degraded_payload("mongodb_unavailable")
                 except PyMongoError as exc:
-                    return _mongo_degraded_payload(str(exc))
+                    return _mongo_error_payload(exc)
                 post_docs = [item[0] for item in refreshed_docs]
                 for _, hints in refreshed_docs:
                     memory_hints.extend(hints)
@@ -663,7 +672,7 @@ def record_post_interaction(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
         if not post_doc or not _post_is_visible(post_doc, str(current_user["sub"])):
             raise HTTPException(
                 status_code=404,
@@ -676,7 +685,7 @@ def record_post_interaction(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
         # Record the interaction delta into durable history, attributed to the
         # post owner. Best-effort — never breaks the interaction.
         record_metric_deltas(
@@ -693,7 +702,7 @@ def record_post_interaction(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
         return {
             "data": {
                 "post_id": post_id,
@@ -752,7 +761,7 @@ def create_post_comment(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
 
         # comments_count just changed — refresh derived engagement metrics and
         # collect any high/low performance memory hints, mirroring /interact.
@@ -817,7 +826,7 @@ def list_post_comments(
         except ServerSelectionTimeoutError:
             return _mongo_degraded_payload("mongodb_unavailable")
         except PyMongoError as exc:
-            return _mongo_degraded_payload(str(exc))
+            return _mongo_error_payload(exc)
         return {"data": comments}
 
     result = execute_with_pipeline_sync(

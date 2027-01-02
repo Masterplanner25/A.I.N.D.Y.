@@ -182,3 +182,12 @@ def test_end_to_end_filters_by_origin_and_orders_recent_first(monkeypatch):
         assert all(e["kind"] == "bridge_event" for e in events)
     finally:
         session.close()
+
+
+def test_mongo_error_text_is_logged_not_returned(caplog):
+    from pymongo.errors import OperationFailure
+
+    with caplog.at_level("WARNING"):
+        body = social_router._mongo_error_payload(OperationFailure("not authorized on secret-host.profiles"))
+    assert body == {"status": "degraded", "data": [], "reason": "mongodb_error"}
+    assert "secret-host" in caplog.text

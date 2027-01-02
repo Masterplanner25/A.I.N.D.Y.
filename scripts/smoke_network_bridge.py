@@ -164,7 +164,7 @@ def main():
     print("NETWORK BRIDGE DOMAIN SMOKE TEST")
     print(f"Target: {base}")
     if args.api_key:
-        print(f"API key: provided ({args.api_key[:4]}...)")
+        print("API key: provided")
     else:
         print("API key: NOT provided -- routes will return 503 (AINDY_API_KEY not set in env)")
     print("=" * 60)

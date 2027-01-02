@@ -103,9 +103,8 @@ def test_research_adapter_builds_summary_and_extracts_sources():
     assert resp.results[0].score == pytest.approx(0.84)
     assert resp.results[0].metadata["source"] == "external_search"
     # source URLs surface as additional results
-    urls = [i.url for i in resp.results if i.url]
-    assert "https://a.example.com" in urls
-    assert "https://b.example.com" in urls
+    urls = {i.url for i in resp.results if i.url}
+    assert urls == {"https://a.example.com", "https://b.example.com"}
     # memory count inferred from items length
     assert resp.memory.count == 1
 
