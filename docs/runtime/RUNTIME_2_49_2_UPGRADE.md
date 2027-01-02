@@ -36,4 +36,8 @@ six `.nd` workflows OK.
 
 ## Live
 
-Not yet deployed. Recreate `api` and `mcp`; each must print `2.49.2 6.8.0`.
+Deployed 2027-01-02 08:14:36Z (image `ac9885f`, #752; pre-deploy backup `20270102T081402Z`). The handoff's confirm line
+read `2.49.2 6.8.0` in both the `api` and `mcp` containers; heads `wv3challenges0001` and `0022`, unchanged; `/health`,
+`/ready` and `/api/version` 200; no traceback in either log. Through the public address, `/mcp` answered 401 both without
+a token and with a wrong one. Rollback: `deploy_stack.py 8b5f1a461c18e267c80b1b35d418388a347b91b8` (2.49.1, so public
+MCP can stay up).
