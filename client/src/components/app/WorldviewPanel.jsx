@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  abandonPosition, decideChallenge, decidePosition, getPositions, holdPositionAgain, statePosition,
+  abandonPosition, decideChallenge, decidePosition, getPositions, holdPositionAgain, rewordPosition,
+  statePosition,
 } from "../../api/worldview.js";
 import { safeMap } from "../../utils/safe";
 import { refusalMessage } from "../../lib/apiError.js";
@@ -41,9 +42,37 @@ function Evidence({ items }) {
             ? <a href={e.piece_url} target="_blank" rel="noreferrer" style={{ color: "#a1a1aa" }}>{e.piece_title}</a>
             : e.piece_title)}
           {e.published_on ? ` (${e.published_on})` : ""}
+          {e.context &&
+            <details>
+              <summary style={{ cursor: "pointer" }}>What you wrote around it</summary>
+              <div style={{ color: "#a1a1aa", padding: "2px 0 4px" }}>{e.context}</div>
+            </details>}
         </li>
       ))}
     </ul>
+  );
+}
+
+// The reader can cut a point short or word it badly: say it yourself. The passages it came from stay with it.
+function InMyWords({ position, busy, onSave, label = "In my words", title }) {
+  const [text, setText] = useState(null);
+  if (text === null) {
+    return <button type="button" disabled={busy} style={BTN} title={title} aria-label={`${label}: ${position.statement}`}
+      onClick={() => setText(position.statement)}>{label}</button>;
+  }
+  const submit = async (e) => {
+    e.preventDefault();
+    if (await onSave(text.trim())) setText(null);
+  };
+  return (
+    <form onSubmit={submit} style={{ flexBasis: "100%", display: "flex", flexWrap: "wrap", gap: 6 }}>
+      <textarea aria-label="The position in your words" value={text} maxLength={300} rows={3} autoFocus
+        onChange={(e) => setText(e.target.value)}
+        style={{ flexBasis: "100%", padding: "7px 12px", background: "#0c0c0e", border: "1px solid #27272a",
+          borderRadius: 6, color: "#e4e4e7", fontSize: 12, fontFamily: "inherit", resize: "vertical" }} />
+      <button type="submit" disabled={busy || !text.trim()} style={PRIMARY}>Hold it like this</button>
+      <button type="button" disabled={busy} style={BTN} onClick={() => setText(null)}>Cancel</button>
+    </form>
   );
 }
 
@@ -68,6 +97,8 @@ function Challenge({ challenge, busy, onDecide }) {
         <button type="button" disabled={busy} style={BTN} onClick={() => onDecide("both")}>I hold both</button>
         {later.status !== "held" &&
           <button type="button" disabled={busy} style={BTN} onClick={() => onDecide("earlier")}>Only the earlier one</button>}
+        <InMyWords position={later} busy={busy} label="Both, but in my words"
+          title="Hold both, with the later one put the way you mean it" onSave={(text) => onDecide("both", text)} />
       </div>
     </div>
   );
@@ -130,7 +161,7 @@ export default function WorldviewPanel() {
         <div data-testid="position-challenges" style={{ marginBottom: 12 }}>
           <div style={{ ...SMALL, textTransform: "uppercase", letterSpacing: 1 }}>Have you changed your mind?</div>
           {safeMap(challenges, (c) => (
-            <Challenge key={c.id} challenge={c} busy={busy} onDecide={(d) => run(() => decideChallenge(c.id, d))} />
+            <Challenge key={c.id} challenge={c} busy={busy} onDecide={(...answer) => run(() => decideChallenge(c.id, ...answer))} />
           ))}
         </div>}
 
@@ -142,8 +173,10 @@ export default function WorldviewPanel() {
               <div style={{ fontSize: 13, color: "#e4e4e7" }}>{p.statement}</div>
               <div style={SMALL}>{provenance(p)}</div>
               <Evidence items={p.evidence} />
-              <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                 <button type="button" disabled={busy} style={PRIMARY} onClick={() => run(() => decidePosition(p.id, "held"))}>I hold this</button>
+                <InMyWords position={p} busy={busy} title="Hold it, put the way you mean it"
+                  onSave={(text) => run(() => rewordPosition(p.id, text))} />
                 <button type="button" disabled={busy} style={BTN} onClick={() => run(() => decidePosition(p.id, "denied"))}>I don&apos;t</button>
                 <button type="button" disabled={busy} style={BTN} onClick={() => run(() => decidePosition(p.id, "skipped"))}>Skip</button>
               </div>
@@ -164,6 +197,10 @@ export default function WorldviewPanel() {
               </div>
               <div style={SMALL}>{provenance(p)}</div>
               <Evidence items={p.evidence} />
+              <div style={{ display: "flex", flexWrap: "wrap", marginTop: 4 }}>
+                <InMyWords position={p} busy={busy} label="Reword"
+                  onSave={(text) => run(() => rewordPosition(p.id, text))} />
+              </div>
             </li>
           ))}
         </ul>}

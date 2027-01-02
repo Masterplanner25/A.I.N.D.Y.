@@ -200,3 +200,94 @@ def test_the_route(app, client, mock_db, owner, monkeypatch):
     assert body.get("data", body)["earlier"]["status"] == "abandoned"
     assert client.post(f"/apps/positions/challenges/{uuid.uuid4()}/decide",
                        json={"decision": "both"}).status_code == 404
+
+
+# ── In the person's own words ──────────────────────────────────────────────────────────────
+
+WHOLE = "AI should be a collaboration partner, but only if you can judge what it gives you"
+
+
+def test_hold_both_with_the_later_one_in_their_words(monkeypatch, db_session, owner):
+    earlier, later = _asked(db_session, owner, monkeypatch)
+    cid = wv.overview(db_session, owner)["challenges"][0]["id"]
+    with pytest.raises(ValueError, match="not reworded"):
+        wv.decide_challenge(db_session, owner, cid, "earlier", WHOLE)
+    answer = wv.decide_challenge(db_session, owner, cid, "both", WHOLE)
+    assert answer["later"]["statement"] == WHOLE and answer["later"]["last_developed"] == "2025-12-26"
+    assert [e["quote"] for e in answer["later"]["evidence"]] == [PARTNER]
+    assert (_status(db_session, earlier), _status(db_session, later)) == ("held", "held")
+    assert ch.due(db_session, owner) == [later]  # the new words are compared; the answered pair is not asked again
+    assert ch.find_challenges(db_session, owner) == {"compared": 1, "added": 0}
+
+
+def test_rewording_drops_the_open_question_about_the_old_words(monkeypatch, db_session, owner):
+    earlier, later = _asked(db_session, owner, monkeypatch)
+    wv.reword(db_session, owner, earlier, "AI is a tool, and a good one is also a partner")
+    assert wv.overview(db_session, owner)["challenges"] == []
+    assert set(ch.due(db_session, owner)) == {earlier, later}  # asked again if the new words still leave a question
+    assert ch.find_challenges(db_session, owner) == {"compared": 2, "added": 1}
+
+
+def test_rewording_a_proposal_holds_it(db_session, owner):
+    pid = _position(db_session, owner, PARTNER, "proposed", date(2025, 12, 26))
+    other = _position(db_session, owner, TOOL, "held", date(2025, 3, 25))
+    with pytest.raises(ValueError, match="already have"):
+        wv.reword(db_session, owner, pid, TOOL)
+    with pytest.raises(ValueError):
+        wv.reword(db_session, owner, pid, "  ")
+    with pytest.raises(LookupError):
+        wv.reword(db_session, str(uuid.uuid4()), pid, WHOLE)
+    view = wv.reword(db_session, owner, pid, WHOLE)
+    assert (view["status"], view["statement"], view["source"], view["pieces"]) == ("held", WHOLE, "writing", 1)
+    wv.abandon(db_session, owner, other)
+    with pytest.raises(ValueError, match="abandoned"):
+        wv.reword(db_session, owner, other, "Something else entirely")
+
+
+def test_what_surrounds_a_quote_is_shown(db_session, owner):
+    from AINDY.memory.memory_persistence import MemoryNodeModel
+
+    quote = "An agent can create enormous progress without you."
+    content = ("Title (Medium, 2026-10-23; part 1 of 1)\n\nIt exposed both sides:\n\nAn agent can create enormous "
+               "progress without you.\n\nand:\n\nCapability can outrun understanding.")
+    node = MemoryNodeModel(content=content, node_type="insight", user_id=uuid.UUID(owner), tags=[])
+    db_session.add(node)
+    db_session.flush()
+    pid = _position(db_session, owner, quote, "proposed", date(2026, 10, 23))
+    evidence = db_session.query(PositionEvidence).filter(PositionEvidence.position_id == pid).one()
+    evidence.memory_node_id = str(node.id)
+    db_session.commit()
+    shown = wv.overview(db_session, owner)["proposed"][0]["evidence"][0]["context"]
+    assert shown == f"It exposed both sides: {quote} and: Capability can outrun understanding."
+
+
+def test_the_surrounding_text_is_cut_at_words():
+    long = "Header\n\n" + "before " * 100 + "He said “ship it” — and we did. " + "after " * 100
+    shown = wv._around(long, 'He said "ship it" - and we did.')
+    assert shown.startswith("…before before") and shown.endswith("after after…")
+    assert "He said “ship it” — and we did." in shown
+    assert wv._around("Header\n\nOnly this line.", "Only this line.") is None
+    assert wv._around("Header\n\nSomething else.", "Only this line.") is None
+
+
+def test_the_route_holds_both_in_their_words(app, client, mock_db, owner, monkeypatch):
+    from AINDY.services.auth_service import get_current_user
+
+    _asked(mock_db, owner, monkeypatch)
+    app.dependency_overrides[get_current_user] = lambda: {"sub": owner, "is_admin": False}
+    cid = wv.overview(mock_db, owner)["challenges"][0]["id"]
+    response = client.post(f"/apps/positions/challenges/{cid}/decide", json={"decision": "both", "statement": WHOLE})
+    assert response.status_code == 200, response.text[:300]
+    assert response.json().get("data", response.json())["later"]["statement"] == WHOLE
+
+
+def test_the_reword_route(app, client, mock_db, owner):
+    from AINDY.services.auth_service import get_current_user
+
+    pid = _position(mock_db, owner, PARTNER, "proposed", date(2025, 12, 26))
+    app.dependency_overrides[get_current_user] = lambda: {"sub": owner, "is_admin": False}
+    response = client.post(f"/apps/positions/{pid}/reword", json={"statement": WHOLE})
+    assert response.status_code == 200, response.text[:300]
+    body = response.json().get("data", response.json())
+    assert (body["statement"], body["status"]) == (WHOLE, "held")
+    assert client.post(f"/apps/positions/{uuid.uuid4()}/reword", json={"statement": "x y z"}).status_code == 404

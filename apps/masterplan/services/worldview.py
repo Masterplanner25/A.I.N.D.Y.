@@ -9,6 +9,7 @@ Feeds the loop, never the score: `tests/unit/test_worldview_positions.py` holds 
 """
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any
@@ -72,6 +73,54 @@ def _owned(db, user_id: Any, position_id: Any) -> Position:
     return row
 
 
+#: How much of the piece is shown on each side of a quote.
+CONTEXT_CHARS = 280
+
+
+def _around(content: str, quote: str) -> str | None:
+    """The quote with what the piece says just before and after it, so a line lifted out of its point can be seen for
+    what it is. None when the quote is not found, or nothing surrounds it."""
+    _head, sep, body = (content or "").partition("\n\n")  # the archive's header line ("Title (platform, date; ...)")
+    body = body if sep else content or ""
+    words = quote.split()
+    if not words:
+        return None
+    loose = (re.sub("['‘’]", "['‘’]", re.sub('["“”]', '["“”]', re.sub("[-—–]", "[-—–]", re.escape(w).replace("\\-", "-"))))
+             for w in words)
+    hit = re.search(r"\s+".join(loose), body, re.IGNORECASE)
+    if hit is None:
+        return None
+    start, end = max(0, hit.start() - CONTEXT_CHARS), min(len(body), hit.end() + CONTEXT_CHARS)
+    before, after = body[start:hit.start()], body[hit.end():end]
+    if start:  # cut at a word, not inside one
+        before = "…" + before.partition(" ")[2]
+    if end < len(body):
+        after = after.rpartition(" ")[0] + "…"
+    if not before.strip() and not after.strip():
+        return None
+    return " ".join(f"{before}{hit.group(0)}{after}".split())
+
+
+def _with_context(db, user_id: Any, views: list[dict[str, Any]]) -> None:
+    """Adds `context` to the evidence of the positions the person is asked about."""
+    from AINDY.memory.memory_persistence import MemoryNodeModel
+
+    items = [e for v in views for e in v["evidence"]]
+    ids = set()
+    for item in items:
+        try:
+            ids.add(uuid.UUID(str(item["memory_node_id"])))
+        except ValueError:
+            continue
+    content = {}
+    if ids:
+        content = {str(nid): text for nid, text in
+                   db.query(MemoryNodeModel.id, MemoryNodeModel.content)
+                   .filter(MemoryNodeModel.id.in_(ids), MemoryNodeModel.user_id == _uid(user_id)).all()}
+    for item in items:
+        item["context"] = _around(content.get(str(item["memory_node_id"]), ""), item["quote"])
+
+
 def _view(db, row: Position) -> dict[str, Any]:
     evidence = (db.query(PositionEvidence).filter(PositionEvidence.position_id == row.id)
                 .order_by(PositionEvidence.published_on.asc().nullslast()).all())
@@ -84,6 +133,7 @@ def _view(db, row: Position) -> dict[str, Any]:
         "last_developed": row.last_developed.isoformat() if row.last_developed else None,
         "pieces": len({e.piece_url or e.memory_node_id for e in evidence}),
         "evidence": [{"quote": e.quote, "piece_title": e.piece_title, "piece_url": e.piece_url,
+                      "memory_node_id": e.memory_node_id,
                       "published_on": e.published_on.isoformat() if e.published_on else None} for e in evidence],
         "decided_at": row.decided_at.isoformat() if row.decided_at else None,
     }
@@ -116,9 +166,11 @@ def overview(db, user_id: Any) -> dict[str, Any]:
             .order_by(Position.created_at.desc()).all())
     by = {s: [r for r in rows if r.status == s] for s in ("proposed", "held", "abandoned", "denied", "skipped")}
     challenges, replaced, covered = _challenges(db, user_id, {r.id: r for r in rows})
+    proposed = [_view(db, r) for r in by["proposed"] if r.id not in covered]
+    _with_context(db, user_id, proposed + [c[side] for c in challenges for side in ("earlier", "later")])
     return {
         "challenges": challenges,
-        "proposed": [_view(db, r) for r in by["proposed"] if r.id not in covered],
+        "proposed": proposed,
         "held": [_view(db, r) for r in by["held"]],
         "abandoned": [{**_view(db, r), "replaced_by": replaced.get(r.id)} for r in by["abandoned"]],
         "denied_count": len(by["denied"]),
@@ -167,6 +219,43 @@ def decide(db, user_id: Any, position_id: Any, decision: Any) -> dict[str, Any]:
     return _view(db, row)
 
 
+def _reword(db, user_id: Any, row: Position, statement: Any, answered: uuid.UUID | None = None) -> None:
+    """Puts the position in the person's own words, keeping its evidence and dates. It is then compared afresh, and the
+    questions still open about the old words are dropped (not `answered`, the one being decided). Does not commit."""
+    text = _clean(statement)
+    key = position_key(text)
+    twin = (db.query(Position).filter(Position.user_id == _uid(user_id), Position.position_key == key,
+                                      Position.id != row.id).first())
+    if twin is not None:
+        raise ValueError(f"you already have that position ({twin.status})")
+    if text == row.statement:
+        return
+    row.statement, row.position_key, row.challenges_checked_at = text, key, None
+    open_ones = (db.query(PositionChallenge)
+                 .filter(PositionChallenge.status == "open",
+                         (PositionChallenge.earlier_id == row.id) | (PositionChallenge.later_id == row.id)).all())
+    for question in open_ones:
+        if question.id == answered:
+            continue
+        later = db.query(Position).filter(Position.id == question.later_id).first()
+        if later is not None:
+            later.challenges_checked_at = None  # asked again if the new words still leave a question
+        db.delete(question)
+
+
+def reword(db, user_id: Any, position_id: Any, statement: Any) -> dict[str, Any]:
+    """The person says it in their own words, and so holds it: a proposal the reader worded badly or cut short, or a
+    held position they want to state better."""
+    row = _owned(db, user_id, position_id)
+    if row.status not in ("proposed", "held"):
+        raise ValueError(f"only a proposed or held position can be reworded; this one is {row.status}")
+    _reword(db, user_id, row, statement)
+    row.status = "held"
+    row.decided_at = datetime.now(timezone.utc)
+    db.commit()
+    return _view(db, row)
+
+
 def abandon(db, user_id: Any, position_id: Any) -> dict[str, Any]:
     """The person no longer holds it. Kept, never deleted (§4.2)."""
     row = _owned(db, user_id, position_id)
@@ -189,16 +278,20 @@ def hold_again(db, user_id: Any, position_id: Any) -> dict[str, Any]:
     return _view(db, row)
 
 
-def decide_challenge(db, user_id: Any, challenge_id: Any, decision: Any) -> dict[str, Any]:
+def decide_challenge(db, user_id: Any, challenge_id: Any, decision: Any, statement: Any = None) -> dict[str, Any]:
     """The person's answer where later writing pushes against a position they hold (§4.2, phase D):
 
     - `changed`: they changed their mind. The earlier one is abandoned (kept), the later one held.
     - `both`: they hold both.
     - `earlier`: they still hold the earlier one. A later one that was only proposed is skipped, not denied: they did
-      write it."""
+      write it.
+
+    With a `statement`, the later one is held in those words instead of the ones it was read as."""
     choice = str(decision or "").strip().lower()
     if choice not in CHALLENGE_DECISIONS:
         raise ValueError(f"decision must be one of: {', '.join(CHALLENGE_DECISIONS)}")
+    if statement is not None and choice == "earlier":
+        raise ValueError("the later position is not held, so it is not reworded")
     try:
         cid = uuid.UUID(str(challenge_id))
     except ValueError:
@@ -210,6 +303,8 @@ def decide_challenge(db, user_id: Any, challenge_id: Any, decision: Any) -> dict
     earlier, later = _owned(db, user_id, row.earlier_id), _owned(db, user_id, row.later_id)
     if row.status != "open" or earlier.status != "held" or later.status not in ("held", "proposed"):
         raise ValueError("this question is no longer open")
+    if statement is not None:
+        _reword(db, user_id, later, statement, answered=row.id)
     now = datetime.now(timezone.utc)
     if later.status == "proposed":
         later.status = "skipped" if choice == "earlier" else "held"

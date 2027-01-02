@@ -119,6 +119,7 @@
     "/apps/positions/:p/abandon",
     "/apps/positions/:p/decide",
     "/apps/positions/:p/hold",
+    "/apps/positions/:p/reword",
     "/apps/positions/challenges/:p/decide",
     "/apps/releases",
     "/apps/releases/:p/${decision",

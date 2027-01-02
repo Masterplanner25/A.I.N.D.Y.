@@ -15,6 +15,7 @@ async function renderPanel(api) {
     statePosition: vi.fn().mockResolvedValue({}),
     decidePosition: vi.fn().mockResolvedValue({}),
     decideChallenge: vi.fn().mockResolvedValue({}),
+    rewordPosition: vi.fn().mockResolvedValue({}),
     abandonPosition: vi.fn().mockResolvedValue({}),
     holdPositionAgain: vi.fn().mockResolvedValue({}),
     ...api,
@@ -87,6 +88,41 @@ describe("WorldviewPanel", () => {
     await waitFor(() => expect(decideChallenge).toHaveBeenCalledWith("c1", "changed"));
     fireEvent.click(screen.getByRole("button", { name: "Only the earlier one" }));
     await waitFor(() => expect(decideChallenge).toHaveBeenCalledWith("c1", "earlier"));
+  });
+
+  it("holds both with the later one in the person's words, and shows what surrounded the quote", async () => {
+    const decideChallenge = vi.fn().mockResolvedValue({});
+    const later = { ...PROPOSAL, statement: "An agent can do it alone",
+      evidence: [{ ...PROPOSAL.evidence[0], context: "An agent can do it alone. and: you must be able to check it." }] };
+    await renderPanel({
+      getPositions: vi.fn().mockResolvedValue({ challenges: [{ id: "c1", why: "w", earlier: HELD, later }], proposed: [], held: [] }),
+      decideChallenge,
+    });
+    expect(await screen.findByTestId("position-challenge")).toHaveTextContent("and: you must be able to check it.");
+    fireEvent.click(screen.getByRole("button", { name: "Both, but in my words: An agent can do it alone" }));
+    const box = screen.getByLabelText("The position in your words");
+    expect(box).toHaveValue("An agent can do it alone");
+    fireEvent.change(box, { target: { value: "An agent can do it alone, which is a risk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hold it like this" }));
+    await waitFor(() => expect(decideChallenge).toHaveBeenCalledWith("c1", "both", "An agent can do it alone, which is a risk"));
+  });
+
+  it("rewords a proposal and a held position, and keeps the words when it is refused", async () => {
+    const rewordPosition = vi.fn().mockRejectedValueOnce(new Error("no")).mockResolvedValue({});
+    await renderPanel({
+      getPositions: vi.fn().mockResolvedValue({ proposed: [PROPOSAL], held: [HELD], abandoned: [] }), rewordPosition,
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "In my words: Capability is not a product" }));
+    fireEvent.change(screen.getByLabelText("The position in your words"), { target: { value: "Mine" } });
+    fireEvent.click(screen.getByRole("button", { name: "Hold it like this" }));
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("The position in your words")).toHaveValue("Mine");
+    fireEvent.click(screen.getByRole("button", { name: "Hold it like this" }));
+    await waitFor(() => expect(screen.queryByLabelText("The position in your words")).toBeNull());
+    expect(rewordPosition).toHaveBeenCalledWith("p1", "Mine");
+    fireEvent.click(screen.getByRole("button", { name: "Reword: Approval alone is not governance" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hold it like this" }));
+    await waitFor(() => expect(rewordPosition).toHaveBeenCalledWith("h1", "Approval alone is not governance"));
   });
 
   it("does not offer to drop a later position that is already held", async () => {

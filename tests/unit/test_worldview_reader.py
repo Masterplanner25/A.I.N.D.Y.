@@ -203,3 +203,11 @@ def test_evidence_is_not_added_twice_for_the_same_passage(monkeypatch, db_sessio
     db_session.commit()
     reader.read_piece(db_session, owner, FIRST)
     assert db_session.query(PositionEvidence).count() == 1
+
+
+def test_the_reader_is_told_to_keep_a_position_whole_and_may_quote_both_sides(db_session, owner):
+    """2027-01-02: "An agent can create enormous progress without you" was proposed without the limit its next line sets."""
+    system = reader._messages(FIRST, [], [])[0]["content"]
+    assert "State the WHOLE position" in system and "follow one another" in system
+    piece = _piece("w", None, "Both sides:\n\nAn agent can do a lot alone.\n\nand:\n\nCapability can outrun understanding.")
+    assert reader.find_quote(piece, "An agent can do a lot alone.\n\nand:\n\nCapability can outrun understanding.") == "node-w-1"

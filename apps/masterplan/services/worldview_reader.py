@@ -58,10 +58,17 @@ a product", "A plan nobody can execute is a wish". It is NOT:
 - a line that only restates this piece's headline or its one example ("AI proves better automation means higher
   efficiency"): a position is something the author would still defend in other pieces.
 
+State the WHOLE position: if the author limits it, sets a condition on it or pairs it with its other side, that belongs
+in the sentence. Where a piece sets two lines against each other to make one point ("Remote work gives you your time
+back." and, next, "Without boundaries, it takes all of it."), that is ONE position ("Remote work gives you your time
+back only if you set boundaries"), never one for each half. Read what comes before and after a line before you lift
+it: would the author object that it leaves out the point?
+
 Return at most {max_positions}: the piece's central positions, not every line that could be one; none is a fine answer.
 For each, give a QUOTE:
 a passage copied word for word from the piece, at most {max_quote} characters, that states or argues the position.
-Copy it exactly; do not paraphrase, join separate sentences or add ellipses.
+Copy it exactly; do not paraphrase or add ellipses. It may run over several sentences that follow one another, and should
+when the position has two sides, but never join sentences that are apart.
 
 If a position MEANS the same as one of the KNOWN statements below, even in different words ("AI won't replace you,
 but someone using AI will" and "AI isn't replacing people, it's multiplying them"), set "same_as" to its number

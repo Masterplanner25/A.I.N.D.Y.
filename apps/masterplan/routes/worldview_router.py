@@ -50,6 +50,7 @@ class PositionDecision(BaseModel):
 
 class ChallengeDecision(BaseModel):
     decision: str  # changed | both | earlier
+    statement: str | None = Field(default=None, max_length=300)  # the later position, in the person's own words
 
 
 @router.get("")
@@ -105,7 +106,7 @@ def positions_challenge_route(
     def handler(_ctx):
         from apps.masterplan.services.worldview import decide_challenge
 
-        return _call(lambda: decide_challenge(db, user_id, challenge_id, body.decision))
+        return _call(lambda: decide_challenge(db, user_id, challenge_id, body.decision, body.statement))
 
     return _execute(request, "positions.challenge", handler, db=db, user_id=user_id)
 
@@ -128,6 +129,26 @@ def positions_decide_route(
         return _call(lambda: decide(db, user_id, position_id, body.decision))
 
     return _execute(request, "positions.decide", handler, db=db, user_id=user_id)
+
+
+@router.post("/{position_id}/reword")
+@limiter.limit("30/minute")
+def positions_reword_route(
+    request: Request,
+    position_id: str,
+    body: StatedPosition,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    """Put a proposed or held position in the person's own words, and hold it. Its evidence and dates stay."""
+    user_id = str(current_user["sub"])
+
+    def handler(_ctx):
+        from apps.masterplan.services.worldview import reword
+
+        return _call(lambda: reword(db, user_id, position_id, body.statement))
+
+    return _execute(request, "positions.reword", handler, db=db, user_id=user_id)
 
 
 @router.post("/{position_id}/abandon")

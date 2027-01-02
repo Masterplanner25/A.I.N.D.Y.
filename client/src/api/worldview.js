@@ -18,11 +18,20 @@ export function decidePosition(id, decision) {
   });
 }
 
-// Where later writing pushes against a position you hold: changed (the earlier one is given up) | both | earlier
-export function decideChallenge(id, decision) {
+// Put a proposed or held position in your own words; it is then held, with the evidence it had.
+export function rewordPosition(id, statement) {
+  return authRequest(`/apps/positions/${encodeURIComponent(id)}/reword`, {
+    method: "POST",
+    body: JSON.stringify({ statement }),
+  });
+}
+
+// Where later writing pushes against a position you hold: changed (the earlier one is given up) | both | earlier.
+// With a statement, the later one is held in those words.
+export function decideChallenge(id, decision, statement) {
   return authRequest(`/apps/positions/challenges/${encodeURIComponent(id)}/decide`, {
     method: "POST",
-    body: JSON.stringify({ decision }),
+    body: JSON.stringify(statement ? { decision, statement } : { decision }),
   });
 }
 
